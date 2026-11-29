@@ -1521,10 +1521,13 @@ numlua.put(t, { 8 }, -1, "wrap")               -- writes index 2
 numlua.put(t, { 99 }, 0, "clip")               -- writes index 6
 ```
 
-`numlua.copyto(destination, source)` broadcasts and casts `source` into the
-existing destination tensor and returns it. `numlua.putmask(t, mask, values)`
-writes `values` where `mask` is true (using `where` broadcasting), mutates `t`,
-and returns it.
+`numlua.copyto(destination, source[, where])` broadcasts and casts `source`
+into the existing destination tensor and returns it; with `where`, only masked
+positions are copied. `numlua.putmask(t, mask, values)` writes `values` where
+`mask` is true (using `where` broadcasting), mutates `t`, and returns it.
+`numlua.place(t, mask, values)` fills the masked flat positions, cycling the
+values, and returns `t`. `numlua.fill_diagonal(t, value)` writes a scalar to
+the main diagonal of a 2-D tensor.
 
 `numlua.put_along_axis(t, indices, values, axis)` is the per-slice counterpart
 of `put`: `indices` and `t` must have the same rank, non-axis dimensions may
@@ -1675,6 +1678,14 @@ it is not full NumPy type-promotion parity.
 Compares a concrete dtype/tensor against another concrete dtype or a group:
 `"integer"`, `"signedinteger"`, `"unsignedinteger"`, `"floating"`, `"inexact"`,
 `"number"`, or `"generic"`. `issubclass_` is an alias.
+
+### `numlua.typename(rep)`, `numlua.obj2sctype(rep[, default])`, `numlua.sctype2char(rep)`, `numlua.common_type(...)`
+
+`typename` maps a supported type character (such as `"i"`, `"d"`, or `"?"`) or
+dtype name to a dtype name. `obj2sctype` returns a dtype name for a tensor,
+dtype string, or dtype id, or `default`/`nil` when invalid. `sctype2char`
+returns the facade's type character for a dtype. `common_type` promotes all
+supplied tensors/dtypes with `result_type`.
 
 ## NumPy `.npy` / `.npz` I/O
 
@@ -2265,8 +2276,12 @@ dtype, or backend constraints are forwarded as-is.
   the whole match) per value.
 - No complex dtype is supported, so `isrealobj` is always true and
   `iscomplexobj`/`isfortran` always false.
-- `copyto`/`putmask` mutate their destination; `putmask` requires broadcastable
-  replacement values.
+- `copyto`/`putmask` mutate their destination; `copyto` accepts an optional
+  `where` mask, `putmask` requires broadcastable replacement values, `place`
+  cycles values over masked flat positions, and `fill_diagonal` supports 2-D
+  tensors with scalar values only.
+- `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
+  dtypes and type characters.
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D input,
   `rowvar = false`, and optional `y`; `corrcoef` clips round-off to `[-1, 1]`.
 - `polyval`/`polyfit` use descending-degree coefficients; `polyfit` uses the

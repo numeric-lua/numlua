@@ -313,9 +313,9 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
-| Mutation | `copyto`, `putmask` |
+| Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
 | Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm` |
-| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_` |
+| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `typename`, `obj2sctype`, `sctype2char`, `common_type` |
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
 | Text/CSV I/O | `loadtxt`, `savetxt`, `genfromtxt` |
 
@@ -403,9 +403,10 @@ determinant sign and log-absolute value. `numlua.linalg.kron` supports 1-D and
 numbers. Most square-matrix helpers accept leading batch dimensions: `inv`,
 `det`, `slogdet`, `cholesky`, `eigh`/`eigvalsh`, `svd`/`svdvals`, `lu`,
 `lu_solve`, `solve`, `qr`, `cond`, `matrix_rank`, `matrix_power`, `pinv`,
-`lstsq`, and `matrix_norm` are batched. `numlua.issubdtype`/`numlua.issubclass_` classify
-dtype names and groups such as `"integer"`, `"floating"`, `"number"`, and
-`"generic"`. `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape
+`lstsq`, and `matrix_norm` are batched. `numlua.issubdtype`/`numlua.issubclass_` classify dtype names and groups such
+as `"integer"`, `"floating"`, `"number"`, and `"generic"`.
+`numlua.typename`, `numlua.obj2sctype`, `numlua.sctype2char`, and
+`numlua.common_type` expose the facade's dtype-character helpers. `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape
 tensor systems into matrix operations. `numlua.linalg.lu` returns `P, L, U`,
 `numlua.linalg.lu_solve` solves using
 existing factors, `numlua.linalg.svdvals` returns the singular-value vector,
@@ -441,8 +442,11 @@ second-order one-sided edges.
 begin/end values. `numlua.broadcast_shapes(...)` exposes the same right-aligned
 shape arithmetic as `broadcast_arrays` without allocating tensors.
 
-`numlua.copyto` broadcasts and casts a source into a destination tensor, and
-`numlua.putmask` writes a replacement where a boolean/numeric mask is true.
+`numlua.copyto` broadcasts and casts a source into a destination tensor,
+optionally only where a `where` mask is true; `numlua.putmask` writes a
+replacement where a boolean/numeric mask is true. `numlua.place` fills masked
+flat positions with cyclically repeated values, and `numlua.fill_diagonal`
+writes the main diagonal of a 2-D tensor.
 `numlua.put_along_axis` writes per-slice values in place (broadcasting singleton
 input dimensions and scalar or matching values). `numlua.delete` removes
 1-based or negative indices, flattening when no axis is given.
@@ -763,7 +767,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 635 tests.
+It currently contains 640 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -868,7 +872,11 @@ This is an MVP, not a complete NumPy replacement:
   (which may reuse already-contiguous storage);
 - `binary_repr` is limited to widths up to 53 bits and `base_repr` supports
   bases 2..36; `copyto`/`putmask` mutate their destination and `putmask`
-  requires broadcastable replacement values;
+  requires broadcastable replacement values. `copyto` accepts an optional
+  `where` mask, `place` cycles values over masked flat positions, and
+  `fill_diagonal` supports 2-D tensors and scalar values only;
+- `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
+  dtypes and supported type characters;
 - `vectorize` broadcasts tensor/table/scalar arguments, applies a Lua callback
   per element, and returns a tensor; it does not implement `excluded` or
   output-signature handling beyond `otypes`;

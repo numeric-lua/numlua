@@ -101,10 +101,14 @@
 - Batched `linalg.pinv`, `lstsq`, and `matrix_norm` support matrix stacks.
 - `numlua.array_repr` wraps formatted tensors in `array(...)`.
 - `numlua.issubdtype`/`issubclass_` classify dtype names and groups.
+- `numlua.place` and `numlua.fill_diagonal` add mutation helpers.
+- `numlua.copyto` accepts an optional `where` mask.
+- `numlua.typename`, `obj2sctype`, `sctype2char`, and `common_type` add dtype
+  character utilities.
 
 ### Tests
 
-- 635 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 640 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -150,7 +154,9 @@
   covers batched solve/QR/cond/matrix_rank/LU-solve;
   `test_batched_linalg3.lua` covers batched pinv/lstsq/matrix_norm;
   `test_array_repr.lua` covers array_repr; `test_issubdtype.lua` covers dtype
-  groups and validation.
+  groups and validation; `test_place_fill.lua` covers place/fill_diagonal and
+  masked copyto; `test_dtype_utils.lua` covers type characters and common
+  dtype promotion.
 
 ## 0.26.0 — 2026-11-24
 

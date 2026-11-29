@@ -302,6 +302,9 @@ print("clipped:\n" .. numlua.clip(values, -1, 1):format())
 print("predicates: " .. tostring(numlua.isrealobj(values)) .. "/" ..
   tostring(numlua.isscalar(1)) .. "/" .. tostring(numlua.isfortran(values)))
 print("issubdtype: " .. tostring(numlua.issubdtype("int64", "integer")))
+print("typename/sctype2char: " .. numlua.typename("i") .. "/" ..
+  numlua.sctype2char("float64"))
+print("common_type: " .. numlua.common_type("int32", "float32"))
 print("positive values selected:\n" ..
   numlua.where(values:gt(0), values, 0):format())
 print("choose: " .. table.concat(numlua.choose(
@@ -332,6 +335,13 @@ numlua.copyto(copied, numlua.array({ { 1, 2 } }))
 print("copyto:\n" .. copied:format())
 numlua.putmask(copied, copied:gt(1), 0)
 print("putmask:\n" .. copied:format())
+numlua.place(copied, numlua.array({ true, false, false, true }), { 7, 8 })
+print("place:\n" .. copied:format())
+numlua.fill_diagonal(copied, 9)
+print("fill_diagonal:\n" .. copied:format())
+numlua.copyto(copied, numlua.array({ { 1, 1 }, { 1, 1 } }),
+  copied:eq(9))
+print("copyto where:\n" .. copied:format())
 local cloned = numlua.copy(copied)
 local contiguous = numlua.ascontiguousarray(cloned:t())
 print("copy/contiguous shapes: " .. table.concat(numlua.shape(contiguous), " x "))

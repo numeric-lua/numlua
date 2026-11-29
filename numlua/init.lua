@@ -451,10 +451,15 @@ function numlua.ascontiguousarray(t)
   return t:contiguous()
 end
 
-function numlua.copyto(destination, source)
+function numlua.copyto(destination, source, where)
   check_tensor(destination, "copyto")
   check_tensor(source, "copyto")
-  destination:copy_(source)
+  if where ~= nil then
+    check_tensor(where, "copyto")
+    destination:copy_(numlua.where(where, source, destination))
+  else
+    destination:copy_(source)
+  end
   return destination
 end
 
@@ -463,6 +468,32 @@ function numlua.putmask(t, mask, values)
   check_tensor(mask, "putmask")
   local replacement = numlua.where(mask, values, t)
   t:copy_(replacement)
+  return t
+end
+
+function numlua.place(t, mask, values)
+  check_tensor(t, "place")
+  check_tensor(mask, "place")
+  local flat_mask = mask:reshape(-1)
+  if flat_mask:numel() > t:numel() then
+    error(string.format(
+      "numlua.place: mask has %d elements but the input has only %d",
+      flat_mask:numel(), t:numel()), 2)
+  end
+  local positions = numlua.flatnonzero(flat_mask)
+  return numlua.put(t, positions, values)
+end
+
+function numlua.fill_diagonal(t, value)
+  check_tensor(t, "fill_diagonal")
+  if t:dim() ~= 2 then
+    error("numlua.fill_diagonal expects a 2-D tensor", 2)
+  end
+  if type(value) ~= "number" and type(value) ~= "boolean" then
+    error("numlua.fill_diagonal: value must be a number or boolean", 2)
+  end
+  local length = math.min(t:size(1), t:size(2))
+  for index = 1, length do t:set(index, index, value) end
   return t
 end
 
@@ -4233,6 +4264,53 @@ function numlua.issubdtype(arg1, arg2)
 end
 
 numlua.issubclass_ = numlua.issubdtype
+
+local DTYPE_CHARS = {
+  int8 = "b", uint8 = "B", int16 = "h", int32 = "i", int64 = "l",
+  float16 = "e", float32 = "f", float64 = "d", bool = "?",
+}
+local CHAR_DTYPES = {
+  b = "int8", B = "uint8", h = "int16", i = "int32", l = "int64",
+  q = "int64", e = "float16", f = "float32", d = "float64", ["?"] = "bool",
+}
+
+function numlua.typename(rep)
+  if type(rep) == "string" and #rep == 1 and CHAR_DTYPES[rep] then
+    return CHAR_DTYPES[rep]
+  end
+  return dtype_name(rep, "typename")
+end
+
+function numlua.obj2sctype(rep, default)
+  local ok, value = pcall(dtype_name, rep, "obj2sctype")
+  if ok then return value end
+  if default ~= nil then
+    if type(default) ~= "string" then
+      error("numlua.obj2sctype: default must be a dtype string or nil", 2)
+    end
+    return default
+  end
+  return nil
+end
+
+function numlua.sctype2char(rep)
+  local name = dtype_name(rep, "sctype2char")
+  local char = DTYPE_CHARS[name]
+  if char == nil then
+    error("numlua.sctype2char: no character for dtype '" .. name .. "'", 2)
+  end
+  return char
+end
+
+function numlua.common_type(...)
+  local count = select("#", ...)
+  if count == 0 then error("numlua.common_type expects at least one value", 2) end
+  local types = {}
+  for index = 1, count do
+    types[index] = dtype_name((select(index, ...)), "common_type")
+  end
+  return numlua.result_type(unpack(types, 1, #types))
+end
 
 -- A deliberately small safe-promotion table for the dtypes the facade
 -- exposes.  It is documented in docs/api.md; it is not a claim of complete
