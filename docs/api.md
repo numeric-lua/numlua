@@ -1704,6 +1704,20 @@ dtype string, or dtype id, or `default`/`nil` when invalid. `sctype2char`
 returns the facade's type character for a dtype. `common_type` promotes all
 supplied tensors/dtypes with `result_type`.
 
+### `numlua.issctype(rep)`, `numlua.issubsctype(arg1, arg2)`, `numlua.maximum_sctype(rep)`
+
+`issctype` is true for supported dtype names/ids and false for tensor
+instances. `issubsctype` is an alias for `issubdtype`. `maximum_sctype` returns
+the largest supported dtype in the same kind (`int8` -> `int64`, `float32` ->
+`float64`, `bool`/`uint8` unchanged).
+
+### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`
+
+`mintypecode` promotes a string/table of type characters and returns a type
+character. An optional `typeset` restricts candidates; `default` is the
+fallback character/dtype. `find_common_type` promotes the dtypes in two tables
+and returns a dtype name, defaulting to `"float64"` when both are empty.
+
 ## NumPy `.npy` / `.npz` I/O
 
 ### `numlua.save(path_or_file, tensor[, options])`
@@ -2305,7 +2319,9 @@ dtype, or backend constraints are forwarded as-is.
   cycles values over masked flat positions, and `fill_diagonal` supports 2-D
   tensors with scalar values only.
 - `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
-  dtypes and type characters.
+  dtypes and type characters. `issctype` accepts dtype names/ids, not tensor
+  instances; `maximum_sctype` maps to the supported maximum of the same kind;
+  `mintypecode`/`find_common_type` use the safe-promotion table.
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D input,
   `rowvar = false`, and optional `y`; `corrcoef` clips round-off to `[-1, 1]`.
 - `polyval`/`polyfit` use descending-degree coefficients; `polyfit` uses the

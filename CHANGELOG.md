@@ -112,10 +112,12 @@
 - `fromregex` accepts a dtype table for multiple capture groups.
 - Add `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`/`bitwise_not`,
   and `left_shift`/`right_shift` for supported integer/bool dtypes.
+- Add `issctype`, `issubsctype`, `maximum_sctype`, `mintypecode`, and
+  `find_common_type` dtype introspection helpers.
 
 ### Tests
 
-- 651 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 655 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -167,7 +169,8 @@
   `test_packbits_axis.lua` covers axis packing; `test_multi_dot_batch.lua`
   covers batched chains; `test_genfromtxt_names.lua` covers named columns;
   `test_fromregex_multi.lua` covers multiple captures; `test_bitwise.lua`
-  covers integer/bool bitwise operations and shifts.
+  covers integer/bool bitwise operations and shifts; `test_dtype_meta.lua`
+  covers the additional dtype introspection helpers.
 
 ## 0.26.0 — 2026-11-24
 

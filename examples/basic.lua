@@ -320,6 +320,9 @@ print("issubdtype: " .. tostring(numlua.issubdtype("int64", "integer")))
 print("typename/sctype2char: " .. numlua.typename("i") .. "/" ..
   numlua.sctype2char("float64"))
 print("common_type: " .. numlua.common_type("int32", "float32"))
+print("dtype meta: " .. tostring(numlua.issctype("int32")) .. "/" ..
+  numlua.maximum_sctype("int8") .. "/" .. numlua.mintypecode({ "b", "h" }) ..
+  "/" .. numlua.find_common_type({ "int32" }, { "float32" }))
 print("positive values selected:\n" ..
   numlua.where(values:gt(0), values, 0):format())
 print("choose: " .. table.concat(numlua.choose(

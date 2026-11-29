@@ -4575,6 +4575,87 @@ function numlua.common_type(...)
   return numlua.result_type(unpack(types, 1, #types))
 end
 
+function numlua.issctype(rep)
+  if torch.is_tensor(rep) then return false end
+  local ok = pcall(dtype_name, rep, "issctype")
+  return ok
+end
+
+numlua.issubsctype = numlua.issubdtype
+
+local MAXIMUM_DTYPES = {
+  bool = "bool", int8 = "int64", int16 = "int64", int32 = "int64",
+  int64 = "int64", uint8 = "uint8", float16 = "float64",
+  float32 = "float64", float64 = "float64",
+}
+
+function numlua.maximum_sctype(rep)
+  local name = dtype_name(rep, "maximum_sctype")
+  local result = MAXIMUM_DTYPES[name]
+  if result == nil then
+    error("numlua.maximum_sctype: unsupported dtype '" .. name .. "'", 2)
+  end
+  return result
+end
+
+local function typechar_list(typechars, name)
+  if type(typechars) == "string" then
+    local result = {}
+    for index = 1, #typechars do result[index] = typechars:sub(index, index) end
+    return result
+  end
+  if type(typechars) ~= "table" then
+    error("numlua." .. name .. ": typechars must be a string or table", 2)
+  end
+  return typechars
+end
+
+function numlua.mintypecode(typechars, typeset, default)
+  local chars = typechar_list(typechars, "mintypecode")
+  local names = {}
+  for index = 1, #chars do
+    names[index] = numlua.typename(chars[index])
+  end
+  local fallback = default or "d"
+  fallback = numlua.typename(fallback)
+  if #names == 0 then return numlua.sctype2char(fallback) end
+  if typeset ~= nil then
+    if type(typeset) ~= "string" then
+      error("numlua.mintypecode: typeset must be a string or nil", 2)
+    end
+    for index = 1, #typeset do
+      local candidate = numlua.typename(typeset:sub(index, index))
+      local compatible = true
+      for name_index = 1, #names do
+        if not numlua.can_cast(names[name_index], candidate) then
+          compatible = false
+          break
+        end
+      end
+      if compatible then return numlua.sctype2char(candidate) end
+    end
+    return numlua.sctype2char(fallback)
+  end
+  return numlua.sctype2char(numlua.result_type(unpack(names, 1, #names)))
+end
+
+function numlua.find_common_type(array_types, scalar_types)
+  if array_types ~= nil and type(array_types) ~= "table" then
+    error("numlua.find_common_type: array_types must be a table or nil", 2)
+  end
+  if scalar_types ~= nil and type(scalar_types) ~= "table" then
+    error("numlua.find_common_type: scalar_types must be a table or nil", 2)
+  end
+  local names = {}
+  for _, values in ipairs({ array_types or {}, scalar_types or {} }) do
+    for index = 1, #values do
+      names[#names + 1] = dtype_name(values[index], "find_common_type")
+    end
+  end
+  if #names == 0 then return "float64" end
+  return numlua.result_type(unpack(names, 1, #names))
+end
+
 -- A deliberately small safe-promotion table for the dtypes the facade
 -- exposes.  It is documented in docs/api.md; it is not a claim of complete
 -- NumPy type-promotion parity.

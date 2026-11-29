@@ -315,7 +315,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
 | Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm` |
-| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `typename`, `obj2sctype`, `sctype2char`, `common_type` |
+| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `issctype`, `issubsctype`, `typename`, `obj2sctype`, `sctype2char`, `maximum_sctype`, `common_type`, `mintypecode`, `find_common_type` |
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
 | Text/CSV I/O | `loadtxt`, `savetxt`, `genfromtxt` |
 
@@ -411,7 +411,9 @@ numbers. Most square-matrix helpers accept leading batch dimensions: `inv`,
 `lstsq`, and `matrix_norm` are batched. `numlua.issubdtype`/`numlua.issubclass_` classify dtype names and groups such
 as `"integer"`, `"floating"`, `"number"`, and `"generic"`.
 `numlua.typename`, `numlua.obj2sctype`, `numlua.sctype2char`, and
-`numlua.common_type` expose the facade's dtype-character helpers. `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape
+`numlua.common_type` expose the facade's dtype-character helpers.
+`numlua.issctype`/`issubsctype`, `numlua.maximum_sctype`, `numlua.mintypecode`,
+and `numlua.find_common_type` add dtype introspection/promotion helpers. `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape
 tensor systems into matrix operations. `numlua.linalg.lu` returns `P, L, U`,
 `numlua.linalg.lu_solve` solves using
 existing factors, `numlua.linalg.svdvals` returns the singular-value vector,
@@ -773,7 +775,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 651 tests.
+It currently contains 655 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
