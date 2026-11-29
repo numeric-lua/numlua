@@ -434,6 +434,16 @@ print("deg2rad: " .. table.concat(numlua.deg2rad(
   numlua.array({ 0, 180 })):totable(), ", "))
 print("sinc: " .. table.concat(numlua.sinc(
   numlua.array({ 0, 1 })):totable(), ", "))
+print("expm1/cbrt: " ..
+  table.concat(numlua.expm1(numlua.array({ 1e-6, 1 })):totable(), ", ") ..
+  "/" .. table.concat(numlua.cbrt(numlua.array({ -27, 8 })):totable(), ", "))
+print("logaddexp: " .. tostring(numlua.logaddexp(0, 0):item()) ..
+  "/" .. tostring(numlua.logaddexp2(0, 0):item()))
+print("copysign/ldexp: " ..
+  table.concat(numlua.copysign(numlua.array({ 3, -3 }),
+    numlua.array({ -2, 2 })):totable(), ", ") .. "/" ..
+  table.concat(numlua.ldexp(numlua.array({ 3, 1 }),
+    numlua.array({ 2, -2 })):totable(), ", "))
 
 local special = numlua.array({ 1, math.huge, -math.huge, 0 / 0 })
 print("isinf:\n" .. numlua.isinf(special):format())

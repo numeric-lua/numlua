@@ -100,6 +100,8 @@ test("new public API and format support are documented", function()
       "numlua.set_printoptions", "numlua.get_printoptions",
       "numlua.bitwise_and", "numlua.bitwise_or", "numlua.bitwise_xor",
       "numlua.issctype", "numlua.issubsctype", "numlua.maximum_sctype",
+      "numlua.expm1", "numlua.logaddexp", "numlua.logaddexp2",
+      "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
       "numlua.mintypecode", "numlua.find_common_type",
       "numlua.invert", "numlua.bitwise_not", "numlua.left_shift",
       "numlua.right_shift",
@@ -428,6 +430,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.issctype", 1, true) ~= nil and
       readme:find("numlua.mintypecode", 1, true) ~= nil,
     "README.md does not document dtype introspection helpers")
+  assert_true(readme:find("numlua.expm1", 1, true) ~= nil and
+      readme:find("numlua.ldexp", 1, true) ~= nil,
+    "README.md does not document the extra transcendental ufuncs")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

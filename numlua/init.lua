@@ -687,6 +687,123 @@ function numlua.right_shift(left, right)
   return bitwise_shift(left, right, "right_shift", "right")
 end
 
+local function float_result_dtype(left, right)
+  local dtype
+  if right == nil then
+    dtype = torch.is_tensor(left) and left:dtype() or "float32"
+  elseif torch.is_tensor(left) and torch.is_tensor(right) then
+    dtype = numlua.result_type(left, right)
+  elseif torch.is_tensor(left) then
+    dtype = left:dtype()
+  elseif torch.is_tensor(right) then
+    dtype = right:dtype()
+  else
+    dtype = "float32"
+  end
+  if dtype ~= "float16" and dtype ~= "float32" and dtype ~= "float64" then
+    dtype = "float32"
+  end
+  return dtype
+end
+
+local function float_operand(value, dtype)
+  if torch.is_tensor(value) then return numlua.astype(value, dtype) end
+  return torch.tensor(value, { dtype = dtype })
+end
+
+local function unary_float(value, name, callback)
+  local dtype = float_result_dtype(value)
+  local operand = float_operand(value, dtype)
+  local values = operand:reshape(-1):totable()
+  local result = {}
+  for index = 1, #values do result[index] = callback(values[index]) end
+  return torch.tensor(result, { dtype = dtype }):reshape(operand:sizes())
+end
+
+local function binary_float(left, right, name, callback)
+  local dtype = float_result_dtype(left, right)
+  local a = float_operand(left, dtype)
+  local b = float_operand(right, dtype)
+  a, b = numlua.broadcast_arrays(a, b)
+  local av, bv = a:reshape(-1):totable(), b:reshape(-1):totable()
+  local result = {}
+  for index = 1, #av do result[index] = callback(av[index], bv[index]) end
+  return torch.tensor(result, { dtype = dtype }):reshape(a:sizes())
+end
+
+local function expm1_value(value)
+  if value ~= value then return value end
+  if value == math.huge then return math.huge end
+  if value == -math.huge then return -1 end
+  if math.abs(value) < 1e-5 then
+    return value + value * value / 2 + value * value * value / 6
+  end
+  return math.exp(value) - 1
+end
+
+function numlua.expm1(value)
+  return unary_float(value, "expm1", expm1_value)
+end
+
+local function logaddexp_value(left, right, base)
+  if left == -math.huge and right == -math.huge then return -math.huge end
+  if left == math.huge or right == math.huge then return math.huge end
+  if left == -math.huge then return right end
+  if right == -math.huge then return left end
+  local maximum = math.max(left, right)
+  local delta = math.abs(left - right)
+  local logarithm
+  if base == 2 then
+    logarithm = math.log(1 + 2 ^ (-delta)) / math.log(2)
+  else
+    logarithm = math.log(1 + math.exp(-delta))
+  end
+  return maximum + logarithm
+end
+
+function numlua.logaddexp(left, right)
+  return binary_float(left, right, "logaddexp", function(a, b)
+    return logaddexp_value(a, b, nil)
+  end)
+end
+
+function numlua.logaddexp2(left, right)
+  return binary_float(left, right, "logaddexp2", function(a, b)
+    return logaddexp_value(a, b, 2)
+  end)
+end
+
+local function cbrt_value(value)
+  if value ~= value or value == math.huge or value == -math.huge then
+    return value
+  end
+  if value < 0 then return -((-value) ^ (1 / 3)) end
+  return value ^ (1 / 3)
+end
+
+function numlua.cbrt(value)
+  return unary_float(value, "cbrt", cbrt_value)
+end
+
+local function copysign_value(magnitude, sign)
+  local absolute = math.abs(magnitude)
+  local negative = sign < 0 or (sign == 0 and 1 / sign == -math.huge)
+  return negative and -absolute or absolute
+end
+
+function numlua.copysign(left, right)
+  return binary_float(left, right, "copysign", copysign_value)
+end
+
+function numlua.ldexp(left, right)
+  return binary_float(left, right, "ldexp", function(value, exponent)
+    if exponent % 1 ~= 0 then
+      error("numlua.ldexp: exponents must be integers", 2)
+    end
+    return value * 2 ^ exponent
+  end)
+end
+
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.
 -- The default bit order is most-significant-bit first.
 local function pack_values(values, bitorder)

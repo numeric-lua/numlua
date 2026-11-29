@@ -1014,6 +1014,11 @@ numbers produces a 0-D tensor.
 | `numlua.rad2deg(t)` / `numlua.degrees(t)` | radians to degrees |
 | `numlua.sinc(t)` | normalized sinc, `sin(pi*x)/(pi*x)` with `1` at zero |
 | `numlua.heaviside(x1, x2)` | `0` for negative, `1` for positive, `x2` for zero/NaN |
+| `numlua.expm1(t)` | `exp(t) - 1`, accurate near zero |
+| `numlua.logaddexp(a, b)` / `numlua.logaddexp2(a, b)` | logarithm of summed exponentials (base `e`/`2`) |
+| `numlua.cbrt(t)` | real cube root |
+| `numlua.copysign(a, b)` | magnitude of `a` with the sign of `b` |
+| `numlua.ldexp(a, b)` | `a * 2^b` with integer `b` |
 
 ```lua
 local a = numlua.array({ 1, 2, 3 })
@@ -2333,7 +2338,10 @@ dtype, or backend constraints are forwarded as-is.
   shape while `in1d` flattens. `fromstring` requires a non-empty text separator
   and does not implement binary parsing.
 - `deg2rad`/`rad2deg` and `sinc` promote non-floating input to `float64`;
-  `heaviside` uses the `x2` branch for zero and NaN.
+  `heaviside` uses the `x2` branch for zero and NaN. `expm1`, `logaddexp`,
+  `logaddexp2`, `cbrt`, `copysign`, and `ldexp` keep floating input dtypes and
+  promote non-floating input to `float32`; `ldexp` requires integer
+  exponents.
 - `histogram` edges are `float64`; explicit edges must be strictly increasing,
   and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.
