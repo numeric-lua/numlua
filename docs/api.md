@@ -713,6 +713,15 @@ a shared edge tensor, or a table with one integer/edge entry per axis;
 `range` has one `{min, max}` pair per axis; `weights` and `density` follow
 `histogram`. Returns counts plus a table of per-axis edges, all `float64`.
 
+### `numlua.bitwise_and(left, right)`, `numlua.bitwise_or(left, right)`, `numlua.bitwise_xor(left, right)`, `numlua.invert(t)`, `numlua.bitwise_not`, `numlua.left_shift(left, right)`, `numlua.right_shift(left, right)`
+
+Apply elementwise bitwise operations with luatorch broadcasting. Results keep
+the promoted integer dtype (`bool`, `int8`, `uint8`, `int16`, or `int32`) and
+wrap to that dtype's width. `invert`/`bitwise_not` are unary. Shift counts must
+be non-negative; shifts at or beyond the dtype width follow NumPy's zero/sign
+rules. `int64` is rejected because the LuaJIT `bit` library operates on 32-bit
+words.
+
 ### `numlua.packbits(t[, bitorder[, axis]])`, `numlua.unpackbits(t[, count[, bitorder[, axis]]])`
 
 Pack truthy values into `uint8` bytes, or expand `uint8` bytes into 0/1
@@ -2315,6 +2324,8 @@ dtype, or backend constraints are forwarded as-is.
   `histogramdd` accepts an `(N, D)` sample tensor or D 1-D column tensors.
 - `packbits`/`unpackbits` flatten by default or accept a trailing `axis`, and
   use `uint8` output;
+- bitwise operations support `bool`, `int8`, `uint8`, `int16`, and `int32`
+  only, wrap to the operand width, and use LuaJIT's 32-bit `bit` semantics;
   `fromiter` requires a dtype and stops early at `nil`; `mask_indices` requires
   an `n x n` mask callback.
 - `ravel_multi_index`/`unravel_index` use 1-based coordinates and flat indices,

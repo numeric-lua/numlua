@@ -310,7 +310,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
 | Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
-| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
+| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `left_shift`, `right_shift`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
@@ -365,7 +365,9 @@ arithmetic; `numlua.polyder`/`polyint` differentiate or integrate polynomials.
 `numlua.histogram`/`numlua.histogram_bin_edges` provide counts, explicit or
 integer bin edges, weights, and density normalization; `numlua.histogram2d`
 adds the two-sample form with per-axis edges; `numlua.histogramdd` generalizes
-that to an arbitrary number of sample dimensions. `numlua.packbits` and
+that to an arbitrary number of sample dimensions. `numlua.bitwise_and`/`bitwise_or`/`bitwise_xor`, `numlua.invert`
+(`bitwise_not`), and `numlua.left_shift`/`right_shift` apply integer bitwise
+operations with broadcast support. `numlua.packbits` and
 `numlua.unpackbits` convert binary data to/from `uint8` bytes with big- or
 little-endian bit order; an optional trailing `axis` packs/unpacks along one
 dimension instead of flattening. `numlua.binary_repr` formats an integer in
@@ -771,7 +773,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 646 tests.
+It currently contains 651 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -905,6 +907,9 @@ This is an MVP, not a complete NumPy replacement:
   `histogramdd` accepts a `(N, D)` sample tensor or D 1-D column tensors;
 - `packbits`/`unpackbits` flatten by default or accept a trailing `axis`,
   use `uint8` output, and default to most-significant-bit-first order;
+- bitwise operations support `bool`, `int8`, `uint8`, `int16`, and `int32`
+  (not `int64`), wrap results to the operand dtype width, and reject negative
+  shift counts;
   `fromiter` requires a dtype and stops early at `nil`; `mask_indices` requires
   an `n x n` mask callback;
 - `numlua.ravel_multi_index`/`numlua.unravel_index` use 1-based coordinates and flat indices,

@@ -110,10 +110,12 @@
 - `linalg.multi_dot` accepts aligned matrix batches.
 - `genfromtxt` supports `names` for named column tables.
 - `fromregex` accepts a dtype table for multiple capture groups.
+- Add `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`/`bitwise_not`,
+  and `left_shift`/`right_shift` for supported integer/bool dtypes.
 
 ### Tests
 
-- 646 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 651 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -164,7 +166,8 @@
   dtype promotion; `test_printoptions.lua` covers global formatting;
   `test_packbits_axis.lua` covers axis packing; `test_multi_dot_batch.lua`
   covers batched chains; `test_genfromtxt_names.lua` covers named columns;
-  `test_fromregex_multi.lua` covers multiple captures.
+  `test_fromregex_multi.lua` covers multiple captures; `test_bitwise.lua`
+  covers integer/bool bitwise operations and shifts.
 
 ## 0.26.0 — 2026-11-24
 

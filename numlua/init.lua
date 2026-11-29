@@ -15,6 +15,7 @@
 --
 
 local torch = require("torch")
+local bit = require("bit")
 local npy = require("numlua.npy")
 local text = require("numlua.text")
 local linalg = require("numlua.linalg")
@@ -550,6 +551,140 @@ function numlua.fill_diagonal(t, value)
   local length = math.min(t:size(1), t:size(2))
   for index = 1, length do t:set(index, index, value) end
   return t
+end
+
+local BITWISE_BITS = { int8 = 8, uint8 = 8, int16 = 16, int32 = 32 }
+
+local function bitwise_dtype(left, right, name)
+  local dtype
+  if torch.is_tensor(left) and torch.is_tensor(right) then
+    dtype = numlua.result_type(left, right)
+  elseif torch.is_tensor(left) then
+    dtype = left:dtype()
+  elseif torch.is_tensor(right) then
+    dtype = right:dtype()
+  else
+    dtype = numlua.result_type(left, right)
+  end
+  if dtype ~= "bool" and not BITWISE_BITS[dtype] then
+    error("numlua." .. name .. ": dtype '" .. tostring(dtype) ..
+      "' is not supported (use bool/int8/uint8/int16/int32)", 3)
+  end
+  return dtype
+end
+
+local function bitwise_operand(value, dtype)
+  if torch.is_tensor(value) then return numlua.astype(value, dtype) end
+  return torch.tensor(value, { dtype = dtype })
+end
+
+local function wrap_integer(value, dtype)
+  if dtype == "uint8" then return value % 256 end
+  local bits = BITWISE_BITS[dtype]
+  local modulus = 2 ^ bits
+  local result = value % modulus
+  if result >= modulus / 2 then result = result - modulus end
+  return result
+end
+
+local function boolean_value(value)
+  return value == true or value == 1 or value == 1.0
+end
+
+local function bitwise_binary(left, right, name, operation)
+  local dtype = bitwise_dtype(left, right, name)
+  local a = bitwise_operand(left, dtype)
+  local b = bitwise_operand(right, dtype)
+  a, b = numlua.broadcast_arrays(a, b)
+  local av, bv = a:reshape(-1):totable(), b:reshape(-1):totable()
+  local result = {}
+  if dtype == "bool" then
+    for index = 1, #av do
+      local x, y = boolean_value(av[index]), boolean_value(bv[index])
+      if operation == "and" then result[index] = x and y
+      elseif operation == "or" then result[index] = x or y
+      else result[index] = x ~= y end
+    end
+  else
+    for index = 1, #av do
+      local x, y = av[index], bv[index]
+      local value
+      if operation == "and" then value = bit.band(x, y)
+      elseif operation == "or" then value = bit.bor(x, y)
+      else value = bit.bxor(x, y) end
+      result[index] = wrap_integer(value, dtype)
+    end
+  end
+  return torch.tensor(result, { dtype = dtype }):reshape(a:sizes())
+end
+
+function numlua.bitwise_and(left, right)
+  return bitwise_binary(left, right, "bitwise_and", "and")
+end
+
+function numlua.bitwise_or(left, right)
+  return bitwise_binary(left, right, "bitwise_or", "or")
+end
+
+function numlua.bitwise_xor(left, right)
+  return bitwise_binary(left, right, "bitwise_xor", "xor")
+end
+
+function numlua.invert(t)
+  local dtype = bitwise_dtype(t, t, "invert")
+  local value = bitwise_operand(t, dtype)
+  local values = value:reshape(-1):totable()
+  local result = {}
+  if dtype == "bool" then
+    for index = 1, #values do result[index] = not boolean_value(values[index]) end
+  else
+    for index = 1, #values do
+      result[index] = wrap_integer(bit.bnot(values[index]), dtype)
+    end
+  end
+  return torch.tensor(result, { dtype = dtype }):reshape(value:sizes())
+end
+
+numlua.bitwise_not = numlua.invert
+
+local function bitwise_shift(left, right, name, direction)
+  local dtype = bitwise_dtype(left, right, name)
+  if dtype == "bool" then
+    error("numlua." .. name .. ": shifts require integer input", 2)
+  end
+  local a = bitwise_operand(left, dtype)
+  local b = bitwise_operand(right, dtype)
+  a, b = numlua.broadcast_arrays(a, b)
+  local av, bv = a:reshape(-1):totable(), b:reshape(-1):totable()
+  local result, width = {}, BITWISE_BITS[dtype]
+  for index = 1, #av do
+    local count = bv[index]
+    if count < 0 then
+      error("numlua." .. name .. ": shift counts must be non-negative", 2)
+    end
+    local value
+    if direction == "left" then
+      value = count >= width and 0 or bit.lshift(av[index], count)
+    else
+      if count >= width then
+        value = dtype ~= "uint8" and av[index] < 0 and -1 or 0
+      elseif dtype == "uint8" then
+        value = bit.rshift(av[index], count)
+      else
+        value = bit.arshift(av[index], count)
+      end
+    end
+    result[index] = wrap_integer(value, dtype)
+  end
+  return torch.tensor(result, { dtype = dtype }):reshape(a:sizes())
+end
+
+function numlua.left_shift(left, right)
+  return bitwise_shift(left, right, "left_shift", "left")
+end
+
+function numlua.right_shift(left, right)
+  return bitwise_shift(left, right, "right_shift", "right")
 end
 
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.

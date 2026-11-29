@@ -175,6 +175,13 @@ print("packbits axis: " .. table.concat(numlua.packbits(numlua.array({
   { 1, 0, 1, 0, 0, 0, 0, 1 },
   { 0, 1, 0, 0, 1, 1, 0, 1 },
 }, { dtype = "uint8" }), "big", 2):reshape(-1):totable(), ", "))
+local ints = numlua.array({ 6, 5 }, { dtype = "int32" })
+print("bitwise and/or/xor: " ..
+  table.concat(numlua.bitwise_and(ints, 3):totable(), ", ") .. "/" ..
+  table.concat(numlua.bitwise_or(ints, 3):totable(), ", ") .. "/" ..
+  table.concat(numlua.bitwise_xor(ints, 3):totable(), ", "))
+print("invert/shift: " .. table.concat(numlua.invert(ints):totable(), ", ") ..
+  "/" .. table.concat(numlua.left_shift(ints, 1):totable(), ", "))
 print("binary_repr: " .. numlua.binary_repr(-5, 8))
 print("array2string: " .. numlua.array2string(numlua.array({ 1, 2, 3 })))
 print("array_repr: " .. numlua.array_repr(numlua.array({ 1, 2, 3 })))

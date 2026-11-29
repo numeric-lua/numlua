@@ -98,6 +98,9 @@ test("new public API and format support are documented", function()
       "numlua.typename", "numlua.obj2sctype", "numlua.sctype2char",
       "numlua.common_type", "numlua.place", "numlua.fill_diagonal",
       "numlua.set_printoptions", "numlua.get_printoptions",
+      "numlua.bitwise_and", "numlua.bitwise_or", "numlua.bitwise_xor",
+      "numlua.invert", "numlua.bitwise_not", "numlua.left_shift",
+      "numlua.right_shift",
       "numlua.fromregex", "numlua.isrealobj", "numlua.iscomplexobj",
       "numlua.isscalar", "numlua.isfortran",
       "numlua.binary_repr", "numlua.copyto", "numlua.putmask",
@@ -417,6 +420,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.set_printoptions", 1, true) ~= nil and
       readme:find("names = true", 1, true) ~= nil,
     "README.md does not document print options or genfromtxt names")
+  assert_true(readme:find("numlua.bitwise_and", 1, true) ~= nil and
+      readme:find("numlua.left_shift", 1, true) ~= nil,
+    "README.md does not document bitwise operations")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

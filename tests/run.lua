@@ -182,6 +182,7 @@ local files = {
   "test_genfromtxt_invalid.lua",
   "test_genfromtxt_names.lua",
   "test_packbits.lua",
+  "test_bitwise.lua",
   "test_packbits_axis.lua",
   "test_logspace.lua",
   "test_meshgrid.lua",
