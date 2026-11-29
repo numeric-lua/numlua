@@ -98,10 +98,13 @@
 - Batched `linalg.matrix_power` and `linalg.lu` support matrix stacks.
 - Batched `linalg.solve`, `qr`, and `lu_solve` handle stacked systems.
 - Batched `linalg.cond` and `matrix_rank` compute per-matrix results.
+- Batched `linalg.pinv`, `lstsq`, and `matrix_norm` support matrix stacks.
+- `numlua.array_repr` wraps formatted tensors in `array(...)`.
+- `numlua.issubdtype`/`issubclass_` classify dtype names and groups.
 
 ### Tests
 
-- 629 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 635 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -144,7 +147,10 @@
   cover reshaped systems; `test_einsum.lua` covers contractions and errors;
   `test_batched_linalg.lua` covers batch inv/det/slogdet, Cholesky/eigh,
   SVD/svdvals, matrix_power, LU, and validation; `test_batched_linalg2.lua`
-  covers batched solve/QR/cond/matrix_rank/LU-solve.
+  covers batched solve/QR/cond/matrix_rank/LU-solve;
+  `test_batched_linalg3.lua` covers batched pinv/lstsq/matrix_norm;
+  `test_array_repr.lua` covers array_repr; `test_issubdtype.lua` covers dtype
+  groups and validation.
 
 ## 0.26.0 — 2026-11-24
 

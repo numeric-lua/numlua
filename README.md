@@ -310,12 +310,12 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
 | Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
-| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
+| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask` |
 | Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm` |
-| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast` |
+| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_` |
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
 | Text/CSV I/O | `loadtxt`, `savetxt`, `genfromtxt` |
 
@@ -370,8 +370,9 @@ that to an arbitrary number of sample dimensions. `numlua.packbits` and
 big- or little-endian bit order. `numlua.binary_repr` formats an integer in
 binary, optionally with a fixed width/two's-complement field, and
 `numlua.base_repr` formats an integer in bases 2..36. `numlua.array2string`
-(and its `array_str` alias) formats tensors without the `tensor(...)` prefix,
-and `numlua.fromregex` extracts values from text using Lua patterns.
+(and its `array_str` alias) formats tensors without the `tensor(...)` prefix;
+`numlua.array_repr` wraps that output in `array(...)`. `numlua.fromregex`
+extracts values from text using Lua patterns.
 `numlua.searchsorted`
 accepts an optional 1-based `sorter` permutation as a fourth argument.
 
@@ -401,8 +402,10 @@ determinant sign and log-absolute value. `numlua.linalg.kron` supports 1-D and
 `numlua.linalg.matrix_power` and `numlua.linalg.cond` add powers and condition
 numbers. Most square-matrix helpers accept leading batch dimensions: `inv`,
 `det`, `slogdet`, `cholesky`, `eigh`/`eigvalsh`, `svd`/`svdvals`, `lu`,
-`lu_solve`, `solve`, `qr`, `cond`, `matrix_rank`, and `matrix_power` are
-batched. `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape
+`lu_solve`, `solve`, `qr`, `cond`, `matrix_rank`, `matrix_power`, `pinv`,
+`lstsq`, and `matrix_norm` are batched. `numlua.issubdtype`/`numlua.issubclass_` classify
+dtype names and groups such as `"integer"`, `"floating"`, `"number"`, and
+`"generic"`. `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape
 tensor systems into matrix operations. `numlua.linalg.lu` returns `P, L, U`,
 `numlua.linalg.lu_solve` solves using
 existing factors, `numlua.linalg.svdvals` returns the singular-value vector,
@@ -760,7 +763,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 629 tests.
+It currently contains 635 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

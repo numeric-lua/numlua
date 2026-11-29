@@ -45,6 +45,18 @@ local function batch_prefix_matches(a, b, count)
   return true
 end
 
+local function batch_shape(value)
+  local shape = {}
+  for index = 1, value:dim() - 2 do shape[index] = value:size(index) end
+  return shape
+end
+
+local function batch_count(value)
+  local count = 1
+  for index = 1, value:dim() - 2 do count = count * value:size(index) end
+  return count
+end
+
 local function matrix(value, name)
   tensor(value, name)
   if value:dim() ~= 2 then
@@ -123,44 +135,109 @@ end
 -- pinv(t[, rcond]) is the Moore-Penrose pseudoinverse via SVD.  Singular
 -- values at or below rcond * largest_singular_value are treated as zero.
 function linalg.pinv(t, rcond)
-  matrix(t, "pinv")
+  batch_matrix(t, "pinv")
   rcond = rcond or 1e-15
   if type(rcond) ~= "number" or rcond < 0 then
     error("numlua.linalg.pinv: rcond must be a non-negative number", 2)
   end
-  local u, s, vh = t:svd(false)
-  local singular = s:reshape({ s:numel() })
-  local count = singular:numel()
-  local largest = singular:max():item()
-  local cutoff = rcond * (largest > 0 and largest or 1)
-  local inverse = torch.zeros(count, count, { dtype = t:dtype() })
-  for index = 1, count do
-    local value = singular:get(index)
-    if value > cutoff then inverse:set(index, index, 1 / value) end
+  local ndim = t:dim()
+  local rows, columns = t:size(ndim - 1), t:size(ndim)
+  if ndim == 2 then
+    local u, s, vh = t:svd(false)
+    local singular = s:reshape({ s:numel() })
+    local count = singular:numel()
+    local largest = singular:max():item()
+    local cutoff = rcond * (largest > 0 and largest or 1)
+    local inverse = torch.zeros(count, count, { dtype = t:dtype() })
+    for index = 1, count do
+      local value = singular:get(index)
+      if value > cutoff then inverse:set(index, index, 1 / value) end
+    end
+    return vh:t():matmul(inverse):matmul(u:t())
   end
-  return vh:t():matmul(inverse):matmul(u:t())
+  local count = batch_count(t)
+  local flat = t:reshape(count, rows, columns)
+  local outputs = {}
+  for index = 1, count do
+    outputs[index] = linalg.pinv(flat:select(1, index), rcond)
+  end
+  local shape = batch_shape(t)
+  shape[#shape + 1] = columns
+  shape[#shape + 1] = rows
+  if count == 0 then return torch.empty(shape, { dtype = t:dtype() }) end
+  return torch.stack(outputs, 1):reshape(shape)
 end
 
 -- lstsq(a, b[, rcond]) returns the minimum-norm least-squares solution using
 -- the SVD pseudoinverse.  It is a convenience wrapper, not a LAPACK driver.
 function linalg.lstsq(a, b, rcond)
-  matrix(a, "lstsq")
+  batch_matrix(a, "lstsq")
   tensor(b, "lstsq")
+  local ndim = a:dim()
+  local rows = a:size(ndim - 1)
+  local batch_rank = ndim - 2
   local bdims = b:sizes()
-  if (#bdims ~= 1 and #bdims ~= 2) or bdims[1] ~= a:size(1) then
+  local mode
+  if #bdims == 1 and bdims[1] == rows then
+    mode = "shared_vector"
+  elseif #bdims == batch_rank + 1 and bdims[#bdims] == rows and
+      batch_prefix_matches(a, b, batch_rank) then
+    mode = "batch_vector"
+  elseif #bdims == batch_rank + 2 and bdims[#bdims - 1] == rows and
+      batch_prefix_matches(a, b, batch_rank) then
+    mode = "batch_matrix"
+  else
     error(string.format(
-      "numlua.linalg.lstsq: b must be a vector or matrix with first " ..
-      "dimension %d", a:size(1)), 2)
+      "numlua.linalg.lstsq: incompatible right-hand side shape %s for %s",
+      table.concat(bdims, "x"), table.concat(a:sizes(), "x")), 2)
   end
-  return linalg.pinv(a, rcond):matmul(b)
+  if ndim == 2 and mode ~= "shared_vector" and mode ~= "batch_matrix" then
+    error("numlua.linalg.lstsq: invalid right-hand side", 2)
+  end
+  local count = batch_count(a)
+  if ndim == 2 then return linalg.pinv(a, rcond):matmul(b) end
+  local flat_a = a:reshape(count, rows, a:size(ndim))
+  local flat_b
+  if mode == "batch_vector" then
+    flat_b = b:reshape(count, rows)
+  elseif mode == "batch_matrix" then
+    flat_b = b:reshape(count, rows, b:size(b:dim()))
+  end
+  local outputs = {}
+  for index = 1, count do
+    local right = mode == "shared_vector" and b
+      or flat_b:select(1, index)
+    outputs[index] = linalg.lstsq(flat_a:select(1, index), right, rcond)
+  end
+  local shape = batch_shape(a)
+  if mode == "batch_matrix" then
+    shape[#shape + 1] = a:size(ndim)
+    shape[#shape + 1] = b:size(b:dim())
+  else
+    shape[#shape + 1] = a:size(ndim)
+  end
+  if count == 0 then return torch.empty(shape, { dtype = a:dtype() }) end
+  return torch.stack(outputs, 1):reshape(shape)
 end
 
 -- matrix_norm(t[, ord]) supports the Frobenius norm (default), the spectral
 -- and smallest-singular-value norms (2 and -2), 1, infinity, and the nuclear
 -- norm for a 2-D matrix.  ord=2, ord=-2, and "nuc" use the SVD.
 function linalg.matrix_norm(t, ord)
-  matrix(t, "matrix_norm")
+  batch_matrix(t, "matrix_norm")
   ord = ord or "fro"
+  local ndim = t:dim()
+  if ndim > 2 then
+    local count = batch_count(t)
+    local flat = t:reshape(count, t:size(ndim - 1), t:size(ndim))
+    local outputs = {}
+    for index = 1, count do
+      outputs[index] = linalg.matrix_norm(flat:select(1, index), ord)
+    end
+    local shape = batch_shape(t)
+    if count == 0 then return torch.empty(shape, { dtype = t:dtype() }) end
+    return torch.stack(outputs, 1):reshape(shape)
+  end
   if ord == "fro" or ord == "f" then
     return t:norm(2)
   elseif ord == 1 then

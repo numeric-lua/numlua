@@ -173,6 +173,7 @@ print("packbits: " .. table.concat(numlua.packbits(
   numlua.array({ 1, 0, 1, 0, 0, 0, 0, 1 })):totable(), ", "))
 print("binary_repr: " .. numlua.binary_repr(-5, 8))
 print("array2string: " .. numlua.array2string(numlua.array({ 1, 2, 3 })))
+print("array_repr: " .. numlua.array_repr(numlua.array({ 1, 2, 3 })))
 print("base_repr: " .. numlua.base_repr(255, 16))
 local double = numlua.vectorize(function(value) return value * 2 end)
 print("vectorize: " .. table.concat(double(
@@ -286,6 +287,11 @@ print("batched qr shapes: " .. table.concat(numlua.shape(qb), "x") .. "/" ..
   table.concat(numlua.shape(rb), "x"))
 print("batched cond: " .. table.concat(la.cond(stacked):totable(), ", "))
 print("batched rank: " .. table.concat(la.matrix_rank(stacked):totable(), ", "))
+print("batched pinv:\n" .. la.pinv(stacked):format())
+print("batched lstsq:\n" .. la.lstsq(stacked,
+  numlua.array({ { 2, 8 }, { 3, 10 } }, { dtype = "float64" })):format())
+print("batched matrix_norm: " ..
+  table.concat(la.matrix_norm(stacked):totable(), ", "))
 local bp, bl, bu = la.lu(stacked)
 print("batched lu_solve:\n" .. la.lu_solve(bp, bl, bu,
   numlua.array({ { 2, 8 }, { 3, 10 } }, { dtype = "float64" })):format())
@@ -295,6 +301,7 @@ local values = numlua.array({ -2.0, -0.5, 0.0, 0.5, 2.0 })
 print("clipped:\n" .. numlua.clip(values, -1, 1):format())
 print("predicates: " .. tostring(numlua.isrealobj(values)) .. "/" ..
   tostring(numlua.isscalar(1)) .. "/" .. tostring(numlua.isfortran(values)))
+print("issubdtype: " .. tostring(numlua.issubdtype("int64", "integer")))
 print("positive values selected:\n" ..
   numlua.where(values:gt(0), values, 0):format())
 print("choose: " .. table.concat(numlua.choose(

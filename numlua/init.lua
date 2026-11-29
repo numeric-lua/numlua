@@ -354,6 +354,11 @@ end
 
 numlua.array_str = numlua.array2string
 
+function numlua.array_repr(t, options)
+  check_tensor(t, "array_repr")
+  return "array(" .. numlua.array2string(t, options) .. ")"
+end
+
 function numlua.isrealobj(value)
   return not (torch.is_tensor(value) and value:dtype() == "complex64") and
     not (torch.is_tensor(value) and value:dtype() == "complex128")
@@ -4203,6 +4208,31 @@ local function dtype_name(value, name)
   end
   error("numlua." .. name .. " expects a dtype name, dtype id, or tensor", 2)
 end
+
+local DTYPE_GROUPS = {
+  integer = { int8 = true, int16 = true, int32 = true, int64 = true,
+    uint8 = true },
+  signedinteger = { int8 = true, int16 = true, int32 = true, int64 = true },
+  unsignedinteger = { uint8 = true },
+  floating = { float16 = true, float32 = true, float64 = true },
+  inexact = { float16 = true, float32 = true, float64 = true },
+  number = { int8 = true, int16 = true, int32 = true, int64 = true,
+    uint8 = true, float16 = true, float32 = true, float64 = true },
+  generic = { bool = true, uint8 = true, int8 = true, int16 = true,
+    int32 = true, int64 = true, float16 = true, float32 = true,
+    float64 = true },
+}
+
+function numlua.issubdtype(arg1, arg2)
+  local left = dtype_name(arg1, "issubdtype")
+  if type(arg2) == "string" and DTYPE_GROUPS[arg2] then
+    return DTYPE_GROUPS[arg2][left] == true
+  end
+  local right = dtype_name(arg2, "issubdtype")
+  return left == right
+end
+
+numlua.issubclass_ = numlua.issubdtype
 
 -- A deliberately small safe-promotion table for the dtypes the facade
 -- exposes.  It is documented in docs/api.md; it is not a claim of complete

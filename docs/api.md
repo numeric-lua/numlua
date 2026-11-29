@@ -738,6 +738,11 @@ Options are `precision` (default `8`), `separator` (default `" "`), `prefix`,
 and `suffix`; `array_str` is an alias. Multi-dimensional rows are separated by
 newlines. This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
 
+### `numlua.array_repr(t[, options])`
+
+Wraps `array2string` output as `array(...)`, accepting the same formatting
+options.
+
 ### `numlua.percentile(t, q[, axis[, keepdims]])`
 
 Percent-scaled alias for `numlua.quantile`; `q` is in `[0, 100]` and may also
@@ -1168,15 +1173,16 @@ Additional matrix helpers:
 
 | Function | Result |
 | --- | --- |
-| `linalg.pinv(t[, rcond])` | Moore-Penrose pseudoinverse via SVD |
-| `linalg.lstsq(a, b[, rcond])` | minimum-norm least-squares solution |
-| `linalg.matrix_norm(t[, ord])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` |
+| `linalg.pinv(t[, rcond])` | Moore-Penrose pseudoinverse via SVD (batched) |
+| `linalg.lstsq(a, b[, rcond])` | minimum-norm least-squares solution (batched) |
+| `linalg.matrix_norm(t[, ord])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched) |
 
-`matrix_norm` returns a 0-D tensor. `ord=2` is the spectral norm (largest
-singular value), `ord=-2` the smallest singular value, and `"nuc"` the nuclear
-norm; all three use the SVD. `"fro"` is the default Frobenius norm, and the
-remaining orders follow NumPy's max/min absolute column- or row-sum rules.
-Unsupported orders raise a `numlua.linalg.matrix_norm:` error.
+`matrix_norm` returns a 0-D tensor for a matrix and a batch tensor for stacks.
+`ord=2` is the spectral norm (largest singular value), `ord=-2` the smallest
+singular value, and `"nuc"` the nuclear norm; all three use the SVD. `"fro"` is
+the default Frobenius norm, and the remaining orders follow NumPy's max/min
+absolute column- or row-sum rules. Unsupported orders raise a
+`numlua.linalg.matrix_norm:` error.
 `vdot` flattens both operands first. `multi_dot` accepts only 2-D matrices and
 multiplies left-to-right. `matrix_rank` uses the SVD with an optional absolute
 tolerance and accepts batches. `slogdet` returns `sign, logabsdet` as Lua
@@ -1187,7 +1193,8 @@ eigenvalues, eigenvectors and `eigvalsh` returns only the eigenvalues;
 both require symmetric input. `matrix_power` accepts integer exponents
 (including zero and negatives). `cond` supports `p = 2` (default), `-2`, `1`,
 `infinity`, and `"fro"` and accepts batches; singular matrices return `inf` for
-1/inf/fro. `solve`/`qr`/`lu_solve` also accept leading batches.
+1/inf/fro. `solve`/`qr`/`lu_solve`/`pinv`/`lstsq` also accept leading
+batches.
 `tensorinv`/`tensorsolve` reshape tensor systems into matrix pinv/solve
 operations. `lu` returns the ATen `P, L, U` factors, `lu_solve` solves a
 vector/matrix right-hand side from those factors, `svdvals` returns the
@@ -1662,6 +1669,12 @@ numlua.can_cast("int8", "int64") -- true
 
 This is a deliberately small safe-promotion table, documented in the README;
 it is not full NumPy type-promotion parity.
+
+### `numlua.issubdtype(arg1, arg2)`, `numlua.issubclass_`
+
+Compares a concrete dtype/tensor against another concrete dtype or a group:
+`"integer"`, `"signedinteger"`, `"unsignedinteger"`, `"floating"`, `"inexact"`,
+`"number"`, or `"generic"`. `issubclass_` is an alias.
 
 ## NumPy `.npy` / `.npz` I/O
 
@@ -2217,7 +2230,8 @@ dtype, or backend constraints are forwarded as-is.
   returns a 1-D vector for a matrix (or `batch .. min` for stacks), and
   `vector_norm` delegates to `norm`. `inv`/`det`/`slogdet`/`cholesky`/`eigh`/
   `eigvalsh`/`svd`/`svdvals`/`lu`/`lu_solve`/`solve`/`qr`/`cond`/
-  `matrix_rank`/`matrix_power` accept leading batch axes.
+  `matrix_rank`/`matrix_power`/`pinv`/`lstsq`/`matrix_norm` accept leading
+  batch axes.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
   be 1-D for the selected axis or have the full input shape; integer input
   follows ATen's promotion to `float32`.
