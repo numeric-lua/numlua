@@ -713,11 +713,13 @@ a shared edge tensor, or a table with one integer/edge entry per axis;
 `range` has one `{min, max}` pair per axis; `weights` and `density` follow
 `histogram`. Returns counts plus a table of per-axis edges, all `float64`.
 
-### `numlua.packbits(t[, bitorder])`, `numlua.unpackbits(t[, count[, bitorder]])`
+### `numlua.packbits(t[, bitorder[, axis]])`, `numlua.unpackbits(t[, count[, bitorder[, axis]]])`
 
-Pack flattened truthy values into `uint8` bytes, or expand `uint8` bytes into
-0/1 elements. `bitorder` is `"big"` (default, most-significant bit first) or
-`"little"`. `unpackbits` uses `count` to truncate or zero-pad the output.
+Pack truthy values into `uint8` bytes, or expand `uint8` bytes into 0/1
+elements. `bitorder` is `"big"` (default, most-significant bit first) or
+`"little"`. `unpackbits` uses `count` to truncate or zero-pad the output. With
+`axis`, packing/unpacking is applied along that 1-based dimension and other
+dimensions are preserved; without it the input is flattened.
 
 ### `numlua.binary_repr(value[, width])`
 
@@ -742,6 +744,12 @@ newlines. This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
 
 Wraps `array2string` output as `array(...)`, accepting the same formatting
 options.
+
+### `numlua.set_printoptions([options])`, `numlua.get_printoptions()`
+
+Updates or returns the process-wide defaults used by `array2string`,
+`array_str`, and `array_repr`: `precision`, `separator`, `prefix`, and `suffix`.
+Passing `nil` resets the defaults.
 
 ### `numlua.percentile(t, q[, axis[, keepdims]])`
 
@@ -1157,7 +1165,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.matrix_power(t, n)` | integer matrix power (batched) |
 | `numlua.linalg.cond(t[, p])` | condition number (2/-2/1/inf/fro), batched |
 | `numlua.linalg.vdot(a, b)` | flattened inner product |
-| `numlua.linalg.multi_dot(arrays)` | left-to-right product of 2-D matrices |
+| `numlua.linalg.multi_dot(arrays)` | left-to-right product of 2-D matrices or aligned batches |
 | `numlua.linalg.matrix_rank(t[, tolerance])` | SVD-based numerical rank (0-D int64 tensor for a matrix, batched for stacks) |
 | `numlua.linalg.slogdet(t)` | sign/log-absolute determinant; Lua numbers for a matrix, tensors for batches |
 | `numlua.linalg.kron(a, b)` | 1-D/2-D Kronecker product, following `b`'s dtype |
@@ -1183,8 +1191,8 @@ singular value, and `"nuc"` the nuclear norm; all three use the SVD. `"fro"` is
 the default Frobenius norm, and the remaining orders follow NumPy's max/min
 absolute column- or row-sum rules. Unsupported orders raise a
 `numlua.linalg.matrix_norm:` error.
-`vdot` flattens both operands first. `multi_dot` accepts only 2-D matrices and
-multiplies left-to-right. `matrix_rank` uses the SVD with an optional absolute
+`vdot` flattens both operands first. `multi_dot` multiplies left-to-right and
+accepts either 2-D matrices or matching batch shapes. `matrix_rank` uses the SVD with an optional absolute
 tolerance and accepts batches. `slogdet` returns `sign, logabsdet` as Lua
 numbers for a single matrix and as tensors for batches. `kron` supports 1-D and
 2-D operands and keeps the right operand's dtype.
@@ -1951,8 +1959,10 @@ result when supplied. Numeric and bool spellings match `loadtxt`.
 
 Extracts all non-overlapping Lua-pattern matches from a path or open handle and
 parses the first capture (or the whole match when there is no capture) as a 1-D
-tensor. `dtype` defaults to `"float64"`; `count` truncates. Python regular
-expression syntax and multiple capture groups are not supported.
+tensor. `dtype` defaults to `"float64"`; `count` truncates. When `dtype` is a
+table of one to four matching dtype strings, each match contributes one row
+from the corresponding captures and the result is 2-D. Python regular
+expression syntax is not supported.
 
 ### `numlua.loadtxt(path_or_file[, options])`
 
@@ -2101,6 +2111,7 @@ position and is never closed. Options:
 | `ndmin` | `0` | minimum result rank: `0`, `1`, or `2` |
 | `quotechar` | none | single-character quote for fields containing delimiters or spaces |
 | `invalid_raise` | `true` | when `false`, skip malformed rows instead of raising |
+| `names` | none | `true` or a table of column names; returns named column tensors |
 
 `missing_values` may be a string (commas split multiple markers), a number, a
 list of markers applied to every column, or a table mapping **1-based physical
@@ -2119,9 +2130,12 @@ no converter handles that physical column. `usecols` is applied for output,
 but `converters`, `missing_values`, and `filling_values` refer to physical input
 columns. A field that is neither converted nor missing must still parse as a
 number; `genfromtxt` does not silently replace unrelated malformed fields.
-Structured dtypes, names, string columns, and masked-array output are not
-supported; text I/O remains numeric/bool-only. `max_rows = 0` returns an empty
-tensor, and `max_rows` together with `skip_footer` is rejected.
+`names = true` uses `f0`, `f1`, ...; a name table must have one unique non-empty
+string per output column. Named output is a Lua table of 1-D tensors and cannot
+be combined with `unpack` or `ndmin=2`. Structured dtypes, string columns, and
+masked-array output are not supported; text I/O remains numeric/bool-only.
+`max_rows = 0` returns an empty tensor, and `max_rows` together with
+`skip_footer` is rejected.
 
 ```lua
 -- data.csv:
@@ -2231,7 +2245,7 @@ dtype, or backend constraints are forwarded as-is.
   supports 3-component vectors only (not NumPy's 2-component form), requires
   the same rank for both operands, and broadcasts batch axes through ATen.
 - `linalg.vdot` flattens both operands; `linalg.multi_dot` chains 2-D matrices
-  left-to-right; `linalg.matrix_rank` uses the SVD with an optional absolute
+  left-to-right or aligned batches; `linalg.matrix_rank` uses the SVD with an optional absolute
   tolerance; `linalg.slogdet` returns Lua sign/log numbers for one matrix and
   tensors for batches; `linalg.kron` supports 1-D/2-D operands and follows the
   right operand's dtype. `linalg.cholesky` needs positive-definite input,
@@ -2272,8 +2286,9 @@ dtype, or backend constraints are forwarded as-is.
   callback per element; it does not implement `excluded` or full output
   signatures beyond `otypes`.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
-  line wrapping/alignment; `fromregex` uses Lua patterns and one capture (or
-  the whole match) per value.
+  line wrapping/alignment; `set_printoptions` changes process-wide defaults.
+  `fromregex` uses Lua patterns and one capture (or the whole match) per value,
+  or up to four same-dtype columns from a dtype table.
 - No complex dtype is supported, so `isrealobj` is always true and
   `iscomplexobj`/`isfortran` always false.
 - `copyto`/`putmask` mutate their destination; `copyto` accepts an optional
@@ -2298,7 +2313,8 @@ dtype, or backend constraints are forwarded as-is.
   and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.
   `histogramdd` accepts an `(N, D)` sample tensor or D 1-D column tensors.
-- `packbits`/`unpackbits` flatten their input and use `uint8` output;
+- `packbits`/`unpackbits` flatten by default or accept a trailing `axis`, and
+  use `uint8` output;
   `fromiter` requires a dtype and stops early at `nil`; `mask_indices` requires
   an `n x n` mask callback.
 - `ravel_multi_index`/`unravel_index` use 1-based coordinates and flat indices,
@@ -2406,8 +2422,9 @@ dtype, or backend constraints are forwarded as-is.
   exactly representable double range; use `.npy` when exact large integers
   matter.
 - `genfromtxt` keeps the numeric/bool-only text scope: no structured dtypes,
-  `names`, string columns, masked-array output, `usemask`, `loose`, or
-  `skiprows` alias. Missing/filling/converters use 1-based physical column
+  string columns, masked-array output, `usemask`, `loose`, or `skiprows` alias.
+  `names` returns a Lua table of 1-D columns and cannot be combined with
+  `unpack`/`ndmin=2`. Missing/filling/converters use 1-based physical column
   numbers (NumPy uses 0-based keys), default dtype is `float32`, and a
   malformed field that is neither converted nor missing is an error unless
   `invalid_raise = false` skips the row. `max_rows` and `skip_footer` cannot be

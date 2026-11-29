@@ -97,6 +97,7 @@ test("new public API and format support are documented", function()
       "numlua.array_repr", "numlua.issubdtype", "numlua.issubclass_",
       "numlua.typename", "numlua.obj2sctype", "numlua.sctype2char",
       "numlua.common_type", "numlua.place", "numlua.fill_diagonal",
+      "numlua.set_printoptions", "numlua.get_printoptions",
       "numlua.fromregex", "numlua.isrealobj", "numlua.iscomplexobj",
       "numlua.isscalar", "numlua.isfortran",
       "numlua.binary_repr", "numlua.copyto", "numlua.putmask",
@@ -413,6 +414,9 @@ test("new public API and format support are documented", function()
       readme:find("numlua.fill_diagonal", 1, true) ~= nil and
       readme:find("numlua.typename", 1, true) ~= nil,
     "README.md does not document place/fill_diagonal/dtype utilities")
+  assert_true(readme:find("numlua.set_printoptions", 1, true) ~= nil and
+      readme:find("names = true", 1, true) ~= nil,
+    "README.md does not document print options or genfromtxt names")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

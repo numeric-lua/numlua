@@ -309,6 +309,57 @@ local ARRAY2STRING_OPTIONS = {
   precision = true, separator = true, prefix = true, suffix = true,
 }
 
+local PRINT_OPTIONS = {
+  precision = 8, separator = " ", prefix = "", suffix = "",
+}
+
+local function validate_print_options(options, name)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua." .. name .. ": options must be a table or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if not ARRAY2STRING_OPTIONS[key] then
+      error("numlua." .. name .. ": unknown option '" .. tostring(key) .. "'", 2)
+    end
+  end
+  return options
+end
+
+function numlua.get_printoptions()
+  local result = {}
+  for key, value in pairs(PRINT_OPTIONS) do result[key] = value end
+  return result
+end
+
+function numlua.set_printoptions(options)
+  if options == nil then
+    PRINT_OPTIONS = { precision = 8, separator = " ", prefix = "", suffix = "" }
+    return
+  end
+  options = validate_print_options(options, "set_printoptions")
+  local precision = options.precision == nil and PRINT_OPTIONS.precision
+    or options.precision
+  if type(precision) ~= "number" or precision % 1 ~= 0 or precision < 0 then
+    error("numlua.set_printoptions: precision must be a non-negative integer", 2)
+  end
+  local separator = options.separator == nil and PRINT_OPTIONS.separator
+    or options.separator
+  local prefix = options.prefix == nil and PRINT_OPTIONS.prefix
+    or options.prefix
+  local suffix = options.suffix == nil and PRINT_OPTIONS.suffix
+    or options.suffix
+  if type(separator) ~= "string" or type(prefix) ~= "string" or
+      type(suffix) ~= "string" then
+    error("numlua.set_printoptions: separator, prefix, and suffix must be " ..
+      "strings", 2)
+  end
+  PRINT_OPTIONS = {
+    precision = precision, separator = separator,
+    prefix = prefix, suffix = suffix,
+  }
+end
+
 function numlua.array2string(t, options)
   check_tensor(t, "array2string")
   if options ~= nil and type(options) ~= "table" then
@@ -320,13 +371,17 @@ function numlua.array2string(t, options)
       error("numlua.array2string: unknown option '" .. tostring(key) .. "'", 2)
     end
   end
-  local precision = options.precision == nil and 8 or options.precision
+  local precision = options.precision == nil and PRINT_OPTIONS.precision
+    or options.precision
   if type(precision) ~= "number" or precision % 1 ~= 0 or precision < 0 then
     error("numlua.array2string: precision must be a non-negative integer", 2)
   end
-  local separator = options.separator == nil and " " or options.separator
-  local prefix = options.prefix == nil and "" or options.prefix
-  local suffix = options.suffix == nil and "" or options.suffix
+  local separator = options.separator == nil and PRINT_OPTIONS.separator
+    or options.separator
+  local prefix = options.prefix == nil and PRINT_OPTIONS.prefix
+    or options.prefix
+  local suffix = options.suffix == nil and PRINT_OPTIONS.suffix
+    or options.suffix
   if type(separator) ~= "string" or type(prefix) ~= "string" or
       type(suffix) ~= "string" then
     error("numlua.array2string: separator, prefix, and suffix must be strings",
@@ -499,13 +554,7 @@ end
 
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.
 -- The default bit order is most-significant-bit first.
-function numlua.packbits(t, bitorder)
-  check_tensor(t, "packbits")
-  bitorder = bitorder or "big"
-  if bitorder ~= "big" and bitorder ~= "little" then
-    error("numlua.packbits: bitorder must be 'big' or 'little'", 2)
-  end
-  local values = t:reshape(-1):totable()
+local function pack_values(values, bitorder)
   local result = {}
   for start = 1, #values, 8 do
     local byte = 0
@@ -521,20 +570,10 @@ function numlua.packbits(t, bitorder)
     end
     result[#result + 1] = byte
   end
-  return torch.tensor(result, { dtype = "uint8" })
+  return result
 end
 
-function numlua.unpackbits(t, count, bitorder)
-  check_tensor(t, "unpackbits")
-  bitorder = bitorder or "big"
-  if bitorder ~= "big" and bitorder ~= "little" then
-    error("numlua.unpackbits: bitorder must be 'big' or 'little'", 2)
-  end
-  if count ~= nil and (type(count) ~= "number" or count % 1 ~= 0 or
-      count < 0) then
-    error("numlua.unpackbits: count must be a non-negative integer or nil", 2)
-  end
-  local values = t:reshape(-1):totable()
+local function unpack_values(values, count, bitorder)
   local total = count or #values * 8
   local result = {}
   for index = 1, #values do
@@ -555,7 +594,96 @@ function numlua.unpackbits(t, count, bitorder)
     if #result >= total then break end
   end
   while #result < total do result[#result + 1] = 0 end
-  return torch.tensor(result, { dtype = "uint8" })
+  return result
+end
+
+local function bits_axis(t, axis_value, name)
+  check_axis(axis_value, name)
+  local dim = axis_value > 0 and axis_value or t:dim() + axis_value + 1
+  if dim < 1 or dim > t:dim() then
+    error(string.format(
+      "numlua.%s: axis %d is out of range for a %d-D tensor",
+      name, axis_value, t:dim()), 2)
+  end
+  return dim
+end
+
+function numlua.packbits(t, bitorder, axis_value)
+  check_tensor(t, "packbits")
+  if type(bitorder) == "number" then
+    axis_value, bitorder = bitorder, axis_value
+  end
+  bitorder = bitorder or "big"
+  if bitorder ~= "big" and bitorder ~= "little" then
+    error("numlua.packbits: bitorder must be 'big' or 'little'", 2)
+  end
+  if axis_value == nil then
+    return torch.tensor(pack_values(t:reshape(-1):totable(), bitorder),
+      { dtype = "uint8" })
+  end
+  local dim = bits_axis(t, axis_value, "packbits")
+  local moved = numlua.moveaxis(t, dim, t:dim())
+  local batch_shape, count = {}, 1
+  for index = 1, t:dim() - 1 do
+    batch_shape[index] = moved:size(index)
+    count = count * moved:size(index)
+  end
+  local length = moved:size(t:dim())
+  local rows = moved:reshape(count, length)
+  local result = {}
+  for row = 1, count do
+    result[row] = pack_values(rows:select(1, row):totable(), bitorder)
+  end
+  local shape = {}
+  for index = 1, #batch_shape do shape[index] = batch_shape[index] end
+  shape[#shape + 1] = math.ceil(length / 8)
+  if count == 0 or length == 0 then
+    return torch.empty(shape, { dtype = "uint8" })
+  end
+  local output = torch.tensor(result, { dtype = "uint8" }):reshape(shape)
+  return numlua.moveaxis(output, output:dim(), dim)
+end
+
+function numlua.unpackbits(t, count, bitorder, axis_value)
+  check_tensor(t, "unpackbits")
+  if type(bitorder) == "number" then
+    axis_value, bitorder = bitorder, nil
+  end
+  bitorder = bitorder or "big"
+  if bitorder ~= "big" and bitorder ~= "little" then
+    error("numlua.unpackbits: bitorder must be 'big' or 'little'", 2)
+  end
+  if count ~= nil and (type(count) ~= "number" or count % 1 ~= 0 or
+      count < 0) then
+    error("numlua.unpackbits: count must be a non-negative integer or nil", 2)
+  end
+  if axis_value == nil then
+    return torch.tensor(unpack_values(t:reshape(-1):totable(), count,
+      bitorder), { dtype = "uint8" })
+  end
+  local dim = bits_axis(t, axis_value, "unpackbits")
+  local moved = numlua.moveaxis(t, dim, t:dim())
+  local batch_shape, batch_count = {}, 1
+  for index = 1, t:dim() - 1 do
+    batch_shape[index] = moved:size(index)
+    batch_count = batch_count * moved:size(index)
+  end
+  local length = moved:size(t:dim())
+  local rows = moved:reshape(batch_count, length)
+  local output_length = count or length * 8
+  local result = {}
+  for row = 1, batch_count do
+    result[row] = unpack_values(rows:select(1, row):totable(), output_length,
+      bitorder)
+  end
+  local shape = {}
+  for index = 1, #batch_shape do shape[index] = batch_shape[index] end
+  shape[#shape + 1] = output_length
+  if batch_count == 0 or output_length == 0 then
+    return torch.empty(shape, { dtype = "uint8" })
+  end
+  local output = torch.tensor(result, { dtype = "uint8" }):reshape(shape)
+  return numlua.moveaxis(output, output:dim(), dim)
 end
 
 function numlua.zeros(...)

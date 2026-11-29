@@ -464,10 +464,7 @@ function linalg.vdot(a, b)
   return a:reshape({ a:numel() }):dot(b:reshape({ b:numel() }))
 end
 
-function linalg.multi_dot(arrays)
-  if type(arrays) ~= "table" or #arrays == 0 then
-    error("numlua.linalg.multi_dot expects a non-empty table", 2)
-  end
+local function multi_dot_2d(arrays)
   local result = matrix(arrays[1], "multi_dot")
   for index = 2, #arrays do
     local next_matrix = matrix(arrays[index], "multi_dot")
@@ -480,6 +477,54 @@ function linalg.multi_dot(arrays)
     result = result:matmul(next_matrix)
   end
   return result
+end
+
+function linalg.multi_dot(arrays)
+  if type(arrays) ~= "table" or #arrays == 0 then
+    error("numlua.linalg.multi_dot expects a non-empty table", 2)
+  end
+  local first = arrays[1]
+  tensor(first, "multi_dot")
+  if first:dim() == 2 then return multi_dot_2d(arrays) end
+  if first:dim() < 2 then
+    error("numlua.linalg.multi_dot expects matrix operands", 2)
+  end
+  local batch_rank = first:dim() - 2
+  local shape = {}
+  local count = 1
+  for index = 1, batch_rank do
+    shape[index] = first:size(index)
+    count = count * first:size(index)
+  end
+  local rows = first:size(first:dim() - 1)
+  local last = arrays[#arrays]
+  tensor(last, "multi_dot")
+  local columns = last:size(last:dim())
+  local slices = {}
+  for index = 1, #arrays do
+    local value = arrays[index]
+    tensor(value, "multi_dot")
+    if value:dim() ~= first:dim() then
+      error("numlua.linalg.multi_dot expects matching batch ranks", 2)
+    end
+    for dim = 1, batch_rank do
+      if value:size(dim) ~= first:size(dim) then
+        error("numlua.linalg.multi_dot expects matching batch shapes", 2)
+      end
+    end
+    slices[index] = value:reshape(count, value:size(value:dim() - 1),
+      value:size(value:dim()))
+  end
+  local outputs = {}
+  for batch = 1, count do
+    local operands = {}
+    for index = 1, #slices do operands[index] = slices[index]:select(1, batch) end
+    outputs[batch] = multi_dot_2d(operands)
+  end
+  shape[#shape + 1] = rows
+  shape[#shape + 1] = columns
+  if count == 0 then return torch.empty(shape, { dtype = first:dtype() }) end
+  return torch.stack(outputs, 1):reshape(shape)
 end
 
 function linalg.matrix_rank(t, tolerance)

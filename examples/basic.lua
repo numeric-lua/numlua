@@ -171,9 +171,16 @@ print("fromiter: " .. table.concat(numlua.fromiter(function()
 end, "int64"):totable(), ", "))
 print("packbits: " .. table.concat(numlua.packbits(
   numlua.array({ 1, 0, 1, 0, 0, 0, 0, 1 })):totable(), ", "))
+print("packbits axis: " .. table.concat(numlua.packbits(numlua.array({
+  { 1, 0, 1, 0, 0, 0, 0, 1 },
+  { 0, 1, 0, 0, 1, 1, 0, 1 },
+}, { dtype = "uint8" }), "big", 2):reshape(-1):totable(), ", "))
 print("binary_repr: " .. numlua.binary_repr(-5, 8))
 print("array2string: " .. numlua.array2string(numlua.array({ 1, 2, 3 })))
 print("array_repr: " .. numlua.array_repr(numlua.array({ 1, 2, 3 })))
+numlua.set_printoptions({ precision = 3, separator = ", " })
+print("printoptions: " .. numlua.array2string(numlua.array({ 1.2345 })))
+numlua.set_printoptions(nil)
 print("base_repr: " .. numlua.base_repr(255, 16))
 local double = numlua.vectorize(function(value) return value * 2 end)
 print("vectorize: " .. table.concat(double(
@@ -292,6 +299,7 @@ print("batched lstsq:\n" .. la.lstsq(stacked,
   numlua.array({ { 2, 8 }, { 3, 10 } }, { dtype = "float64" })):format())
 print("batched matrix_norm: " ..
   table.concat(la.matrix_norm(stacked):totable(), ", "))
+print("batched multi_dot:\n" .. la.multi_dot({ stacked, stacked }):format())
 local bp, bl, bu = la.lu(stacked)
 print("batched lu_solve:\n" .. la.lu_solve(bp, bl, bu,
   numlua.array({ { 2, 8 }, { 3, 10 } }, { dtype = "float64" })):format())
@@ -532,6 +540,9 @@ regex_handle:write("x=1; y=2; z=30")
 regex_handle:close()
 print("fromregex: " .. table.concat(numlua.fromregex(
   regex_path, "(%d+)", "int64"):totable(), ", "))
+print("fromregex multi: " .. table.concat(numlua.fromregex(
+  regex_path, "(%d+); y=(%d+)", { "int64", "int64" }):reshape(-1):totable(),
+  ", "))
 os.remove(regex_path)
 print("fromstring: " .. table.concat(numlua.fromstring(
   "1 2 3", "int64", nil, " "):totable(), ", "))
@@ -546,6 +557,11 @@ local filled = numlua.genfromtxt(genfromtxt_path, {
 })
 print("genfromtxt filled missing value: " .. tostring(filled:get(1, 2)))
 assert(filled:get(1, 2) == -1 and filled:get(2, 2) == 3)
+local named = numlua.genfromtxt(genfromtxt_path, {
+  delimiter = ",", missing_values = "NA", filling_values = 0,
+  names = { "left", "right" },
+})
+print("genfromtxt names: " .. table.concat(named.left:totable(), ", "))
 os.remove(genfromtxt_path)
 
 print("\nnumlua example finished successfully.")

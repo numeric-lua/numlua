@@ -105,10 +105,15 @@
 - `numlua.copyto` accepts an optional `where` mask.
 - `numlua.typename`, `obj2sctype`, `sctype2char`, and `common_type` add dtype
   character utilities.
+- `numlua.set_printoptions`/`get_printoptions` manage global formatting defaults.
+- `packbits`/`unpackbits` accept an `axis`.
+- `linalg.multi_dot` accepts aligned matrix batches.
+- `genfromtxt` supports `names` for named column tables.
+- `fromregex` accepts a dtype table for multiple capture groups.
 
 ### Tests
 
-- 640 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 646 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -156,7 +161,10 @@
   `test_array_repr.lua` covers array_repr; `test_issubdtype.lua` covers dtype
   groups and validation; `test_place_fill.lua` covers place/fill_diagonal and
   masked copyto; `test_dtype_utils.lua` covers type characters and common
-  dtype promotion.
+  dtype promotion; `test_printoptions.lua` covers global formatting;
+  `test_packbits_axis.lua` covers axis packing; `test_multi_dot_batch.lua`
+  covers batched chains; `test_genfromtxt_names.lua` covers named columns;
+  `test_fromregex_multi.lua` covers multiple captures.
 
 ## 0.26.0 — 2026-11-24
 

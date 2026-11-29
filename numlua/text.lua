@@ -85,6 +85,7 @@ local GENFROMTXT_OPTIONS = {
   filling_values = true,
   quotechar = true,
   invalid_raise = true,
+  names = true,
 }
 
 local SAVE_OPTIONS = {
@@ -708,6 +709,9 @@ function text.loadtxt(path, options)
   end
 
   if #rows == 0 then
+    if names ~= nil then
+      error("numlua.genfromtxt: names requires at least one data row", 2)
+    end
     local empty = ndmin == 2 and torch.empty({ 0, 1 }, { dtype = dtype })
       or torch.empty({ 0 }, { dtype = dtype })
     if unpack and empty:dim() == 2 then
@@ -905,6 +909,12 @@ function text.genfromtxt(path, options)
     error("numlua.genfromtxt: invalid_raise must be a boolean or nil", 2)
   end
   if invalid_raise == nil then invalid_raise = true end
+  local names = options.names
+  if names ~= nil and names ~= false and type(names) ~= "boolean" and
+      type(names) ~= "table" then
+    error("numlua.genfromtxt: names must be a boolean, table, or nil", 2)
+  end
+  if names == false then names = nil end
 
   local data = read_input(path, "genfromtxt")
   data = data:gsub("\r\n", "\n"):gsub("\r", "\n")
@@ -1045,6 +1055,41 @@ function text.genfromtxt(path, options)
   end
   if dtype == "bool" then bool_rows(rows) end
   local output_columns = selected ~= nil and #selected or columns
+  if names ~= nil then
+    if unpack then
+      error("numlua.genfromtxt: names and unpack cannot be combined", 2)
+    end
+    if ndmin == 2 then
+      error("numlua.genfromtxt: names and ndmin=2 cannot be combined", 2)
+    end
+    local labels
+    if names == true then
+      labels = {}
+      for index = 1, output_columns do labels[index] = "f" .. (index - 1) end
+    else
+      if #names ~= output_columns then
+        error(string.format(
+          "numlua.genfromtxt: names has %d entries but %d columns were read",
+          #names, output_columns), 2)
+      end
+      labels = names
+    end
+    local named, seen = {}, {}
+    for column = 1, output_columns do
+      local label = labels[column]
+      if type(label) ~= "string" or label == "" then
+        error("numlua.genfromtxt: names entries must be non-empty strings", 2)
+      end
+      if seen[label] then
+        error("numlua.genfromtxt: duplicate column name '" .. label .. "'", 2)
+      end
+      seen[label] = true
+      local values = {}
+      for row = 1, #rows do values[row] = rows[row][column] end
+      named[label] = torch.tensor(values, { dtype = dtype })
+    end
+    return named
+  end
   local result
   if ndmin < 2 and (output_columns == 1 or #rows == 1) then
     local values = {}
@@ -1332,7 +1377,23 @@ function text.fromregex(source, pattern, dtype, count)
     error("numlua.fromregex expects a non-empty Lua pattern", 2)
   end
   dtype = dtype or "float64"
-  if not SUPPORTED_DTYPES[dtype] then
+  local multi = type(dtype) == "table"
+  local columns = 1
+  if multi then
+    columns = #dtype
+    if columns == 0 or columns > 4 then
+      error("numlua.fromregex: dtype table must have 1..4 entries", 2)
+    end
+    for index = 1, columns do
+      if not SUPPORTED_DTYPES[dtype[index]] then
+        error("numlua.fromregex: unsupported dtype '" ..
+          tostring(dtype[index]) .. "'", 2)
+      end
+      if dtype[index] ~= dtype[1] then
+        error("numlua.fromregex: all dtype columns must match", 2)
+      end
+    end
+  elseif not SUPPORTED_DTYPES[dtype] then
     error("numlua.fromregex: unsupported dtype '" .. tostring(dtype) .. "'", 2)
   end
   if count == -1 then count = nil end
@@ -1341,15 +1402,42 @@ function text.fromregex(source, pattern, dtype, count)
     error("numlua.fromregex: count must be a non-negative integer or nil", 2)
   end
   local data = read_input(source, "fromregex")
-  local values = {}
-  for field in data:gmatch(pattern) do
-    local value = dtype == "bool" and parse_bool(field) or parse_number(field)
+
+  local function parse(field, field_dtype)
+    local value = field_dtype == "bool" and parse_bool(field)
+      or parse_number(field)
     if value == nil then
       error("numlua.fromregex: cannot parse match '" .. tostring(field) ..
         "'", 2)
     end
-    if dtype == "bool" then value = value ~= 0 end
-    values[#values + 1] = value
+    if field_dtype == "bool" then value = value ~= 0 end
+    return value
+  end
+
+  if multi then
+    local rows = {}
+    for first, second, third, fourth in data:gmatch(pattern) do
+      local fields = { first, second, third, fourth }
+      local row = {}
+      for column = 1, columns do
+        if fields[column] == nil then
+          error("numlua.fromregex: pattern did not provide capture " ..
+            column, 2)
+        end
+        row[column] = parse(fields[column], dtype[column])
+      end
+      rows[#rows + 1] = row
+      if count ~= nil and #rows >= count then break end
+    end
+    if #rows == 0 and columns > 0 then
+      return torch.empty({ 0, columns }, { dtype = dtype[1] })
+    end
+    return torch.tensor(rows, { dtype = dtype[1] })
+  end
+
+  local values = {}
+  for field in data:gmatch(pattern) do
+    values[#values + 1] = parse(field, dtype)
     if count ~= nil and #values >= count then break end
   end
   return torch.tensor(values, { dtype = dtype })

@@ -310,7 +310,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
 | Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
-| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
+| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
@@ -366,13 +366,16 @@ arithmetic; `numlua.polyder`/`polyint` differentiate or integrate polynomials.
 integer bin edges, weights, and density normalization; `numlua.histogram2d`
 adds the two-sample form with per-axis edges; `numlua.histogramdd` generalizes
 that to an arbitrary number of sample dimensions. `numlua.packbits` and
-`numlua.unpackbits` convert flattened binary data to/from `uint8` bytes with
-big- or little-endian bit order. `numlua.binary_repr` formats an integer in
+`numlua.unpackbits` convert binary data to/from `uint8` bytes with big- or
+little-endian bit order; an optional trailing `axis` packs/unpacks along one
+dimension instead of flattening. `numlua.binary_repr` formats an integer in
 binary, optionally with a fixed width/two's-complement field, and
 `numlua.base_repr` formats an integer in bases 2..36. `numlua.array2string`
 (and its `array_str` alias) formats tensors without the `tensor(...)` prefix;
-`numlua.array_repr` wraps that output in `array(...)`. `numlua.fromregex`
-extracts values from text using Lua patterns.
+`numlua.array_repr` wraps that output in `array(...)`.
+`numlua.set_printoptions`/`numlua.get_printoptions` manage the global defaults
+used by those formatters. `numlua.fromregex` extracts values from text using Lua
+patterns, including a table of matching dtypes for multiple captures.
 `numlua.searchsorted`
 accepts an optional 1-based `sorter` permutation as a fourth argument.
 
@@ -394,7 +397,7 @@ pair tables, and `numlua.einsum` supports one/two-operand letter subscripts. `nu
 flattens both operands before forming the product, and `numlua.cross` computes
 3-vector cross products over a 1-based axis (ATen batch broadcasting).
 `numlua.linalg.vdot` flattens both operands before the inner product,
-`numlua.linalg.multi_dot` chains 2-D matrices, `numlua.linalg.matrix_rank`
+`numlua.linalg.multi_dot` chains matrices (including aligned batches), `numlua.linalg.matrix_rank`
 counts significant singular values, and `numlua.linalg.slogdet` returns the
 determinant sign and log-absolute value. `numlua.linalg.kron` supports 1-D and
 2-D Kronecker products. `numlua.linalg.cholesky`, `numlua.linalg.eigh`, and
@@ -494,7 +497,8 @@ directly through its tensor adapter. See `examples/plot.lua`.
 into a 1-D tensor. It requires a non-empty text separator (binary mode is not
 implemented), supports the same numeric/bool spellings as `loadtxt`, and
 stops after `count` values when supplied. `genfromtxt` accepts
-`invalid_raise = false` to skip malformed rows instead of raising.
+`invalid_raise = false` to skip malformed rows and `names = true` or a name
+table to return named column tensors.
 
 ## `.npz` I/O
 
@@ -767,7 +771,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 640 tests.
+It currently contains 646 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -837,7 +841,7 @@ This is an MVP, not a complete NumPy replacement:
   requires the same rank for both operands, and broadcasts batch axes through
   ATen;
 - `linalg.vdot` flattens both operands; `linalg.multi_dot` chains 2-D matrices
-  left-to-right; `linalg.matrix_rank` uses the SVD and an optional absolute
+  left-to-right or aligned matrix batches; `linalg.matrix_rank` uses the SVD and an optional absolute
   tolerance; `linalg.slogdet` returns Lua sign/log numbers; `linalg.kron`
   supports 1-D and 2-D operands and follows the right operand's dtype;
   `linalg.cholesky` requires positive-definite input, `eigh`/`eigvalsh` require
@@ -881,8 +885,9 @@ This is an MVP, not a complete NumPy replacement:
   per element, and returns a tensor; it does not implement `excluded` or
   output-signature handling beyond `otypes`;
 - `array2string`/`array_str` produce a simple `[...]` representation without
-  NumPy's line wrapping/alignment; `fromregex` uses Lua patterns and extracts
-  one capture (or the whole match) per value;
+  NumPy's line wrapping/alignment; `set_printoptions` updates process-wide
+  defaults. `fromregex` uses Lua patterns and extracts one capture (or the
+  whole match) per value, or up to four same-dtype columns from a dtype table;
 - `isrealobj` is always true and `iscomplexobj` always false because no complex
   dtypes are supported; `isfortran` is always false;
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D inputs,
@@ -898,9 +903,10 @@ This is an MVP, not a complete NumPy replacement:
   and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.
   `histogramdd` accepts a `(N, D)` sample tensor or D 1-D column tensors;
-- `packbits`/`unpackbits` flatten their input, use `uint8` output, and default
-  to most-significant-bit-first order; `fromiter` requires a dtype and stops
-  early at `nil`; `mask_indices` requires an `n x n` mask callback;
+- `packbits`/`unpackbits` flatten by default or accept a trailing `axis`,
+  use `uint8` output, and default to most-significant-bit-first order;
+  `fromiter` requires a dtype and stops early at `nil`; `mask_indices` requires
+  an `n x n` mask callback;
 - `numlua.ravel_multi_index`/`numlua.unravel_index` use 1-based coordinates and flat indices,
   support `"C"`/`"F"` order, and return `int64` tensors;
 - elementwise ufuncs delegate dtype promotion to ATen, not NumPy's promotion
@@ -960,12 +966,13 @@ This is an MVP, not a complete NumPy replacement:
   `int64` text output can round values beyond the exact double range (use
   `.npy` for those). All three text functions accept caller-owned file handles
   at their current position and leave them open;
-- `genfromtxt` stays numeric/bool-only: it has no structured dtypes, `names`, string
+- `genfromtxt` stays numeric/bool-only: it has no structured dtypes, string
   columns, masked output, `usemask`, `loose`, or a `skiprows` alias.
-  Missing/filling/converters use 1-based physical columns, default dtype is
-  `float32`, a malformed non-missing field is an error unless
-  `invalid_raise = false`, and `max_rows` cannot be combined with
-  `skip_footer`;
+  `names` returns a Lua table of 1-D column tensors rather than a structured
+  array and cannot be combined with `unpack`/`ndmin=2`. Missing/filling/
+  converters use 1-based physical columns, default dtype is `float32`, a
+  malformed non-missing field is an error unless `invalid_raise = false`, and
+  `max_rows` cannot be combined with `skip_footer`;
 - LuaRocks packaging is provided by `numlua-0.26.0-1.rockspec`; the native
   luatorch shim must still be built separately.
 
