@@ -98,6 +98,7 @@ test("new public API and format support are documented", function()
       "numlua.typename", "numlua.obj2sctype", "numlua.sctype2char",
       "numlua.common_type", "numlua.place", "numlua.fill_diagonal",
       "numlua.set_printoptions", "numlua.get_printoptions",
+      "numlua.printoptions",
       "numlua.bitwise_and", "numlua.bitwise_or", "numlua.bitwise_xor",
       "numlua.issctype", "numlua.issubsctype", "numlua.maximum_sctype",
       "numlua.expm1", "numlua.logaddexp", "numlua.logaddexp2",
@@ -454,6 +455,8 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.convolve", 1, true) ~= nil and
       readme:find("numlua.nextafter", 1, true) ~= nil,
     "README.md does not document convolution/i0/nextafter helpers")
+  assert_true(readme:find("numlua.printoptions", 1, true) ~= nil,
+    "README.md does not document scoped print options")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

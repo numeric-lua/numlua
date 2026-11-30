@@ -762,8 +762,11 @@ Negative values receive a leading `-`.
 
 Formats a tensor as a simple bracketed string rather than `tensor(...)`.
 Options are `precision` (default `8`), `separator` (default `" "`), `prefix`,
-and `suffix`; `array_str` is an alias. Multi-dimensional rows are separated by
-newlines. This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
+`suffix`, `threshold` (default `0`, disabled), `edgeitems` (default `3`),
+`max_line_width` (default `nil`, disabled), and `sign` (`"-"`, `"+"`, or `" "`).
+`array_str` is an alias. Multi-dimensional rows are separated by newlines;
+`threshold` summarizes flattened output and `max_line_width` wraps flat output.
+This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
 
 ### `numlua.array_repr(t[, options])`
 
@@ -773,8 +776,15 @@ options.
 ### `numlua.set_printoptions([options])`, `numlua.get_printoptions()`
 
 Updates or returns the process-wide defaults used by `array2string`,
-`array_str`, and `array_repr`: `precision`, `separator`, `prefix`, and `suffix`.
-Passing `nil` resets the defaults.
+`array_str`, and `array_repr`: `precision`, `separator`, `prefix`, `suffix`,
+`threshold`, `edgeitems`, `max_line_width`, and `sign`. Passing `nil` resets
+the defaults.
+
+### `numlua.printoptions(options[, callback])`
+
+Applies temporary formatting options. With `callback`, calls it and restores
+the previous options afterward, returning the callback's results; without a
+callback, returns a restore function.
 
 ### `numlua.percentile(t, q[, axis[, keepdims]])`
 
@@ -2347,9 +2357,11 @@ dtype, or backend constraints are forwarded as-is.
   callback per element; it does not implement `excluded` or full output
   signatures beyond `otypes`.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
-  line wrapping/alignment; `set_printoptions` changes process-wide defaults.
-  `fromregex` uses Lua patterns and one capture (or the whole match) per value,
-  or up to four same-dtype columns from a dtype table.
+  full alignment; `set_printoptions` changes process-wide defaults and
+  `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened
+  output, and `max_line_width` wraps flat output only. `fromregex` uses Lua
+  patterns and one capture (or the whole match) per value, or up to four
+  same-dtype columns from a dtype table.
 - No complex dtype is supported, so `isrealobj` is always true and
   `iscomplexobj`/`isfortran` always false.
 - `copyto`/`putmask` mutate their destination; `copyto` accepts an optional

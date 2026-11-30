@@ -187,6 +187,12 @@ print("array2string: " .. numlua.array2string(numlua.array({ 1, 2, 3 })))
 print("array_repr: " .. numlua.array_repr(numlua.array({ 1, 2, 3 })))
 numlua.set_printoptions({ precision = 3, separator = ", " })
 print("printoptions: " .. numlua.array2string(numlua.array({ 1.2345 })))
+print("print threshold: " .. numlua.printoptions({
+  threshold = 5, edgeitems = 2,
+}, function() return numlua.array2string(numlua.arange(1, 11)) end))
+print("print wrap: " .. numlua.printoptions({
+  max_line_width = 4,
+}, function() return numlua.array2string(numlua.array({ 1, 2, 3 })) end))
 numlua.set_printoptions(nil)
 print("base_repr: " .. numlua.base_repr(255, 16))
 local double = numlua.vectorize(function(value) return value * 2 end)

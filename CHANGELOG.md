@@ -120,10 +120,12 @@
 - Add `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, and `frexp`.
 - Add `fmin`/`fmax`, `signbit`, `divmod`, and `gcd`/`lcm`.
 - Add `convolve`/`correlate`, `i0`, and `nextafter`/`spacing`.
+- Expand printing with threshold/edgeitems, flat wrapping, sign, and scoped
+  `printoptions`.
 
 ### Tests
 
-- 680 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 685 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -182,7 +184,8 @@
   covers base-2/10, inverse hyperbolic, modf, and frexp;
   `test_misc_ufuncs.lua` covers fmin/fmax, signbit, divmod, gcd, and lcm;
   `test_convolve_i0.lua` covers convolution/correlation, i0, and
-  nextafter/spacing.
+  nextafter/spacing; `test_printoptions2.lua` covers expanded formatting and
+  scoped options.
 
 ## 0.26.0 — 2026-11-24
 

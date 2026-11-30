@@ -308,10 +308,12 @@ end
 -- string; when omitted, the first result's Lua type drives tensor inference.
 local ARRAY2STRING_OPTIONS = {
   precision = true, separator = true, prefix = true, suffix = true,
+  threshold = true, edgeitems = true, max_line_width = true, sign = true,
 }
 
 local PRINT_OPTIONS = {
   precision = 8, separator = " ", prefix = "", suffix = "",
+  threshold = 0, edgeitems = 3, max_line_width = nil, sign = "-",
 }
 
 local function validate_print_options(options, name)
@@ -327,6 +329,13 @@ local function validate_print_options(options, name)
   return options
 end
 
+local function nonnegative_integer(value, name, option)
+  if type(value) ~= "number" or value % 1 ~= 0 or value < 0 then
+    error("numlua." .. name .. ": " .. option ..
+      " must be a non-negative integer", 2)
+  end
+end
+
 function numlua.get_printoptions()
   local result = {}
   for key, value in pairs(PRINT_OPTIONS) do result[key] = value end
@@ -335,66 +344,86 @@ end
 
 function numlua.set_printoptions(options)
   if options == nil then
-    PRINT_OPTIONS = { precision = 8, separator = " ", prefix = "", suffix = "" }
+    PRINT_OPTIONS = {
+      precision = 8, separator = " ", prefix = "", suffix = "",
+      threshold = 0, edgeitems = 3, max_line_width = nil, sign = "-",
+    }
     return
   end
   options = validate_print_options(options, "set_printoptions")
-  local precision = options.precision == nil and PRINT_OPTIONS.precision
-    or options.precision
-  if type(precision) ~= "number" or precision % 1 ~= 0 or precision < 0 then
-    error("numlua.set_printoptions: precision must be a non-negative integer", 2)
+  local updated = {}
+  for key, value in pairs(PRINT_OPTIONS) do updated[key] = value end
+  for key, value in pairs(options) do updated[key] = value end
+  nonnegative_integer(updated.precision, "set_printoptions", "precision")
+  nonnegative_integer(updated.threshold, "set_printoptions", "threshold")
+  nonnegative_integer(updated.edgeitems, "set_printoptions", "edgeitems")
+  if updated.max_line_width ~= nil then
+    nonnegative_integer(updated.max_line_width, "set_printoptions",
+      "max_line_width")
   end
-  local separator = options.separator == nil and PRINT_OPTIONS.separator
-    or options.separator
-  local prefix = options.prefix == nil and PRINT_OPTIONS.prefix
-    or options.prefix
-  local suffix = options.suffix == nil and PRINT_OPTIONS.suffix
-    or options.suffix
-  if type(separator) ~= "string" or type(prefix) ~= "string" or
-      type(suffix) ~= "string" then
+  if type(updated.separator) ~= "string" or type(updated.prefix) ~= "string" or
+      type(updated.suffix) ~= "string" then
     error("numlua.set_printoptions: separator, prefix, and suffix must be " ..
       "strings", 2)
   end
-  PRINT_OPTIONS = {
-    precision = precision, separator = separator,
-    prefix = prefix, suffix = suffix,
-  }
+  if updated.sign ~= "-" and updated.sign ~= "+" and updated.sign ~= " " then
+    error("numlua.set_printoptions: sign must be '-', '+', or ' '", 2)
+  end
+  PRINT_OPTIONS = updated
+end
+
+function numlua.printoptions(options, callback)
+  local previous = numlua.get_printoptions()
+  numlua.set_printoptions(options)
+  if callback == nil then
+    return function() numlua.set_printoptions(previous) end
+  end
+  if type(callback) ~= "function" then
+    numlua.set_printoptions(previous)
+    error("numlua.printoptions: callback must be a function or nil", 2)
+  end
+  local results = { pcall(callback) }
+  numlua.set_printoptions(previous)
+  if not results[1] then error(results[2], 0) end
+  return unpack(results, 2)
 end
 
 function numlua.array2string(t, options)
   check_tensor(t, "array2string")
-  if options ~= nil and type(options) ~= "table" then
-    error("numlua.array2string: options must be a table or nil", 2)
+  options = validate_print_options(options, "array2string")
+  local settings = {}
+  for key, value in pairs(PRINT_OPTIONS) do settings[key] = value end
+  for key, value in pairs(options) do settings[key] = value end
+  nonnegative_integer(settings.precision, "array2string", "precision")
+  nonnegative_integer(settings.threshold, "array2string", "threshold")
+  nonnegative_integer(settings.edgeitems, "array2string", "edgeitems")
+  if settings.max_line_width ~= nil then
+    nonnegative_integer(settings.max_line_width, "array2string",
+      "max_line_width")
   end
-  options = options or {}
-  for key in pairs(options) do
-    if not ARRAY2STRING_OPTIONS[key] then
-      error("numlua.array2string: unknown option '" .. tostring(key) .. "'", 2)
-    end
-  end
-  local precision = options.precision == nil and PRINT_OPTIONS.precision
-    or options.precision
-  if type(precision) ~= "number" or precision % 1 ~= 0 or precision < 0 then
-    error("numlua.array2string: precision must be a non-negative integer", 2)
-  end
-  local separator = options.separator == nil and PRINT_OPTIONS.separator
-    or options.separator
-  local prefix = options.prefix == nil and PRINT_OPTIONS.prefix
-    or options.prefix
-  local suffix = options.suffix == nil and PRINT_OPTIONS.suffix
-    or options.suffix
+  local separator, prefix, suffix = settings.separator, settings.prefix,
+    settings.suffix
   if type(separator) ~= "string" or type(prefix) ~= "string" or
       type(suffix) ~= "string" then
     error("numlua.array2string: separator, prefix, and suffix must be strings",
       2)
   end
+  if settings.sign ~= "-" and settings.sign ~= "+" and settings.sign ~= " " then
+    error("numlua.array2string: sign must be '-', '+', or ' '", 2)
+  end
   local dtype = t:dtype()
   local integer = dtype == "int64" or dtype == "int32" or dtype == "int16"
     or dtype == "int8" or dtype == "uint8"
   local function format_value(value)
+    if type(value) == "string" then return value end
     if type(value) == "boolean" then return value and "True" or "False" end
-    if integer then return tostring(math.floor(value)) end
-    return string.format("%." .. precision .. "g", value)
+    local text
+    if integer then text = tostring(math.floor(value))
+    else text = string.format("%." .. settings.precision .. "g", value) end
+    if value >= 0 and settings.sign ~= "-" then
+      text = settings.sign .. text
+    end
+    return text
   end
   local function render(value, depth)
     if type(value) ~= "table" then return format_value(value) end
@@ -405,7 +434,43 @@ function numlua.array2string(t, options)
       or separator
     return "[" .. table.concat(parts, joiner) .. "]"
   end
-  return prefix .. render(t:totable(), 1) .. suffix
+  local function wrap_flat(parts)
+    local width = settings.max_line_width
+    if width == nil or width == 0 then return table.concat(parts, separator) end
+    local lines, current = {}, ""
+    for index = 1, #parts do
+      local part = parts[index]
+      if current == "" then
+        current = part
+      elseif #current + #separator + #part > width then
+        lines[#lines + 1] = current
+        current = part
+      else
+        current = current .. separator .. part
+      end
+    end
+    lines[#lines + 1] = current
+    return table.concat(lines, "\n")
+  end
+  local root
+  if settings.threshold > 0 and t:numel() > settings.threshold then
+    local flat = t:reshape(-1):totable()
+    root = {}
+    local first = math.min(settings.edgeitems, #flat)
+    for index = 1, first do root[#root + 1] = flat[index] end
+    root[#root + 1] = "..."
+    local last_start = math.max(first + 1, #flat - settings.edgeitems + 1)
+    for index = last_start, #flat do root[#root + 1] = flat[index] end
+  else
+    root = t:totable()
+  end
+  if type(root) ~= "table" then return prefix .. format_value(root) .. suffix end
+  if type(root[1]) ~= "table" then
+    local parts = {}
+    for index = 1, #root do parts[index] = format_value(root[index]) end
+    return prefix .. "[" .. wrap_flat(parts) .. "]" .. suffix
+  end
+  return prefix .. render(root, 1) .. suffix
 end
 
 numlua.array_str = numlua.array2string

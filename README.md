@@ -310,7 +310,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
 | Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside`, `expm1`, `logaddexp`, `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`, `arcsin`, `acos`, `arccos`, `atan`, `arctan`, `atan2`, `arctan2`, `sinh`, `cosh`, `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, `frexp`, `fmin`, `fmax`, `signbit`, `divmod`, `gcd`, `lcm` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
-| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `convolve`, `correlate`, `i0`, `nextafter`, `spacing`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `left_shift`, `right_shift`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
+| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `printoptions`, `convolve`, `correlate`, `i0`, `nextafter`, `spacing`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `left_shift`, `right_shift`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
@@ -376,7 +376,9 @@ binary, optionally with a fixed width/two's-complement field, and
 (and its `array_str` alias) formats tensors without the `tensor(...)` prefix;
 `numlua.array_repr` wraps that output in `array(...)`.
 `numlua.set_printoptions`/`numlua.get_printoptions` manage the global defaults
-used by those formatters. `numlua.fromregex` extracts values from text using Lua
+used by those formatters; `numlua.printoptions` applies temporary settings and
+restores them. Formatting supports `threshold`/`edgeitems`, flat
+`max_line_width`, and a `sign` prefix. `numlua.fromregex` extracts values from text using Lua
 patterns, including a table of matching dtypes for multiple captures.
 `numlua.searchsorted`
 accepts an optional 1-based `sorter` permutation as a fourth argument.
@@ -788,7 +790,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 680 tests.
+It currently contains 685 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -903,8 +905,10 @@ This is an MVP, not a complete NumPy replacement:
   output-signature handling beyond `otypes`;
 - `array2string`/`array_str` produce a simple `[...]` representation without
   NumPy's line wrapping/alignment; `set_printoptions` updates process-wide
-  defaults. `fromregex` uses Lua patterns and extracts one capture (or the
-  whole match) per value, or up to four same-dtype columns from a dtype table;
+  defaults, `printoptions` scopes them, and `threshold`/`edgeitems` summarize
+  flattened output. `max_line_width` wraps flat output only. `fromregex` uses
+  Lua patterns and extracts one capture (or the whole match) per value, or up
+  to four same-dtype columns from a dtype table;
 - `isrealobj` is always true and `iscomplexobj` always false because no complex
   dtypes are supported; `isfortran` is always false;
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D inputs,
