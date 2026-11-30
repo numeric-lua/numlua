@@ -226,6 +226,7 @@ local files = {
   "test_trig_extra.lua",
   "test_extra_math2.lua",
   "test_misc_ufuncs.lua",
+  "test_convolve_i0.lua",
   "test_angle_sinc.lua",
   "test_heaviside_iqr.lua",
   "test_manipulation.lua",

@@ -579,6 +579,22 @@ numlua.trapezoid(numlua.array({ 1, 2, 3 }), nil, 2)  -- 8
 numlua.trapezoid(numlua.array({ 1, 2, 3 }), { 0, 1, 3 }) -- 6.5
 ```
 
+### `numlua.convolve(a, v[, mode])`, `numlua.correlate(a, v[, mode])`
+
+Compute 1-D discrete convolution/correlation with `mode = "full"` (default),
+`"same"`, or `"valid"`. Results use the promoted numeric dtype; boolean
+operands and empty/non-1-D inputs are rejected.
+
+### `numlua.i0(t)`
+
+Evaluates the modified Bessel function of order zero using its power series.
+
+### `numlua.nextafter(x, y)`, `numlua.spacing(x)`
+
+Return the next representable Lua double toward `y`, or the distance to the
+adjacent double in the direction of infinity. These are scalar helpers, not
+tensor ufuncs.
+
 ### `numlua.interp(x, xp, fp[, left[, right]])`
 
 Linear interpolation of the 1-D strictly increasing grid `xp`/`fp` at `x`.
@@ -2302,6 +2318,9 @@ dtype, or backend constraints are forwarded as-is.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
   be 1-D for the selected axis or have the full input shape; integer input
   follows ATen's promotion to `float32`.
+- `convolve`/`correlate` are 1-D only and reject empty or boolean operands;
+  `i0` uses a truncated power series. `nextafter`/`spacing` are scalar Lua
+  helpers and do not cover every subnormal/overflow boundary.
 - `interp` requires a strictly increasing 1-D `xp` grid and returns `float64`;
   `left`/`right` are positional scalars and default to the first/last `fp`
   value.

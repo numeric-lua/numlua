@@ -1037,6 +1037,111 @@ function numlua.lcm(left, right)
   return gcd_lcm(left, right, "lcm", true)
 end
 
+local function vector_1d(value, name)
+  local result = torch.is_tensor(value) and value or numlua.array(value)
+  if result:dim() ~= 1 then
+    error("numlua." .. name .. " expects 1-D operands", 2)
+  end
+  if result:numel() == 0 then
+    error("numlua." .. name .. " expects non-empty operands", 2)
+  end
+  return result
+end
+
+local function convolution(left, right, name, reverse)
+  local a = vector_1d(left, name)
+  local b = vector_1d(right, name)
+  local dtype = numlua.result_type(a, b)
+  if dtype == "bool" then
+    error("numlua." .. name .. ": boolean operands are not supported", 2)
+  end
+  a, b = numlua.astype(a, dtype), numlua.astype(b, dtype)
+  local av, bv = a:totable(), b:totable()
+  local n, m = #av, #bv
+  local full = {}
+  for index = 1, n + m - 1 do full[index] = 0 end
+  for i = 1, n do
+    for j = 1, m do
+      local value = reverse and bv[m - j + 1] or bv[j]
+      full[i + j - 1] = full[i + j - 1] + av[i] * value
+    end
+  end
+  return full, n, m
+end
+
+local function convolution_mode(left, right, mode, name, reverse)
+  if mode == nil then mode = "full" end
+  if mode ~= "full" and mode ~= "same" and mode ~= "valid" then
+    error("numlua." .. name .. ": mode must be 'full', 'same', or 'valid'", 2)
+  end
+  local full, n, m = convolution(left, right, name, reverse)
+  local start, length
+  if mode == "full" then
+    start, length = 1, n + m - 1
+  elseif mode == "same" then
+    start, length = math.floor((math.min(n, m) - 1) / 2) + 1,
+      math.max(n, m)
+  else
+    start, length = math.min(n, m), math.abs(n - m) + 1
+  end
+  local result = {}
+  for index = 1, length do result[index] = full[start + index - 1] end
+  local dtype = numlua.result_type(vector_1d(left, name), vector_1d(right, name))
+  return torch.tensor(result, { dtype = dtype })
+end
+
+function numlua.convolve(left, right, mode)
+  return convolution_mode(left, right, mode, "convolve", false)
+end
+
+function numlua.correlate(left, right, mode)
+  return convolution_mode(left, right, mode, "correlate", true)
+end
+
+function numlua.i0(value)
+  return unary_float(value, "i0", function(argument)
+    local term, sum = 1, 1
+    local scaled = argument * argument / 4
+    for index = 1, 256 do
+      term = term * scaled / (index * index)
+      sum = sum + term
+      if math.abs(term) <= math.abs(sum) * 1e-16 then break end
+    end
+    return sum
+  end)
+end
+
+local SMALLEST_SUBNORMAL = 2 ^ -1074
+
+function numlua.nextafter(x, y)
+  if type(x) ~= "number" or type(y) ~= "number" then
+    error("numlua.nextafter expects two numbers", 2)
+  end
+  if x ~= x or y ~= y then return 0 / 0 end
+  if x == y then return y end
+  if x == 0 then return y > 0 and SMALLEST_SUBNORMAL or -SMALLEST_SUBNORMAL end
+  if x == math.huge or x == -math.huge then return x end
+  local mantissa, exponent = math.frexp(x)
+  local up = y > x
+  local ulp = 2 ^ (exponent - 53)
+  local power_of_two = math.abs(mantissa) == 0.5
+  if (up and x < 0 and power_of_two) or
+      (not up and x > 0 and power_of_two) then
+    ulp = ulp / 2
+  end
+  return x + (up and ulp or -ulp)
+end
+
+function numlua.spacing(value)
+  if type(value) ~= "number" then
+    error("numlua.spacing expects a number", 2)
+  end
+  if value ~= value then return value end
+  if value == math.huge or value == -math.huge then return 0 / 0 end
+  local target = value >= 0 and math.huge or -math.huge
+  return numlua.nextafter(value, target) - value
+end
+
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.
 -- The default bit order is most-significant-bit first.
 local function pack_values(values, bitorder)

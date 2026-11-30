@@ -473,6 +473,13 @@ print("divmod: " .. table.concat(quotient:totable(), ", ") .. " | " ..
 print("gcd/lcm: " .. tostring(numlua.gcd(
   numlua.array({ 12 }, { dtype = "int16" }), 18):item()) .. "/" ..
   tostring(numlua.lcm(numlua.array({ 12 }, { dtype = "int16" }), 18):item()))
+print("convolve/correlate: " ..
+  table.concat(numlua.convolve(numlua.array({ 1, 2, 3 }),
+    numlua.array({ 1, 1 })):totable(), ", ") .. "/" ..
+  table.concat(numlua.correlate(numlua.array({ 1, 2, 3 }),
+    numlua.array({ 1, 2 })):totable(), ", "))
+print("i0/nextafter: " .. tostring(numlua.i0(1):item()) .. "/" ..
+  tostring(numlua.nextafter(1, 2) - 1) .. "/" .. tostring(numlua.spacing(1)))
 
 local special = numlua.array({ 1, math.huge, -math.huge, 0 / 0 })
 print("isinf:\n" .. numlua.isinf(special):format())

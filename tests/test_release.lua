@@ -107,6 +107,8 @@ test("new public API and format support are documented", function()
       "numlua.exp2", "numlua.log2", "numlua.log10", "numlua.asinh",
       "numlua.acosh", "numlua.atanh", "numlua.modf", "numlua.frexp",
       "numlua.fmin", "numlua.fmax", "numlua.signbit", "numlua.divmod",
+      "numlua.convolve", "numlua.correlate", "numlua.i0", "numlua.nextafter",
+      "numlua.spacing",
       "numlua.gcd", "numlua.lcm",
       "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
       "numlua.mintypecode", "numlua.find_common_type",
@@ -449,6 +451,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.fmin", 1, true) ~= nil and
       readme:find("numlua.gcd", 1, true) ~= nil,
     "README.md does not document fmin/divmod/gcd helpers")
+  assert_true(readme:find("numlua.convolve", 1, true) ~= nil and
+      readme:find("numlua.nextafter", 1, true) ~= nil,
+    "README.md does not document convolution/i0/nextafter helpers")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,
