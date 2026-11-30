@@ -1019,6 +1019,12 @@ numbers produces a 0-D tensor.
 | `numlua.cbrt(t)` | real cube root |
 | `numlua.copysign(a, b)` | magnitude of `a` with the sign of `b` |
 | `numlua.ldexp(a, b)` | `a * 2^b` with integer `b` |
+| `numlua.tan(t)` | tangent |
+| `numlua.asin(t)` / `numlua.arcsin(t)` | inverse sine |
+| `numlua.acos(t)` / `numlua.arccos(t)` | inverse cosine |
+| `numlua.atan(t)` / `numlua.arctan(t)` | inverse tangent |
+| `numlua.atan2(y, x)` / `numlua.arctan2(y, x)` | quadrant-aware inverse tangent |
+| `numlua.sinh(t)` / `numlua.cosh(t)` | hyperbolic sine/cosine |
 
 ```lua
 local a = numlua.array({ 1, 2, 3 })
@@ -2339,9 +2345,10 @@ dtype, or backend constraints are forwarded as-is.
   and does not implement binary parsing.
 - `deg2rad`/`rad2deg` and `sinc` promote non-floating input to `float64`;
   `heaviside` uses the `x2` branch for zero and NaN. `expm1`, `logaddexp`,
-  `logaddexp2`, `cbrt`, `copysign`, and `ldexp` keep floating input dtypes and
-  promote non-floating input to `float32`; `ldexp` requires integer
-  exponents.
+  `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`/`arcsin`,
+  `acos`/`arccos`, `atan`/`arctan`, `atan2`/`arctan2`, `sinh`, and `cosh`
+  keep floating input dtypes and promote non-floating input to `float32`;
+  `ldexp` requires integer exponents.
 - `histogram` edges are `float64`; explicit edges must be strictly increasing,
   and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.

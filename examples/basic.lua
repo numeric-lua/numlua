@@ -444,6 +444,10 @@ print("copysign/ldexp: " ..
     numlua.array({ -2, 2 })):totable(), ", ") .. "/" ..
   table.concat(numlua.ldexp(numlua.array({ 3, 1 }),
     numlua.array({ 2, -2 })):totable(), ", "))
+print("trig: " .. tostring(numlua.tan(math.pi / 4):item()) .. "/" ..
+  tostring(numlua.asin(1):item()) .. "/" .. tostring(numlua.atan2(1, 1):item()))
+print("hyperbolic: " .. tostring(numlua.sinh(0):item()) .. "/" ..
+  tostring(numlua.cosh(0):item()))
 
 local special = numlua.array({ 1, math.huge, -math.huge, 0 / 0 })
 print("isinf:\n" .. numlua.isinf(special):format())

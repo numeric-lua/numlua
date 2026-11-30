@@ -223,6 +223,7 @@ local files = {
   "test_ufunc_extras.lua",
   "test_ufunc_more.lua",
   "test_extra_ufuncs.lua",
+  "test_trig_extra.lua",
   "test_angle_sinc.lua",
   "test_heaviside_iqr.lua",
   "test_manipulation.lua",

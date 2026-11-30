@@ -804,6 +804,46 @@ function numlua.ldexp(left, right)
   end)
 end
 
+function numlua.tan(value)
+  return unary_float(value, "tan", math.tan)
+end
+
+function numlua.asin(value)
+  return unary_float(value, "asin", math.asin)
+end
+
+numlua.arcsin = numlua.asin
+
+function numlua.acos(value)
+  return unary_float(value, "acos", math.acos)
+end
+
+numlua.arccos = numlua.acos
+
+function numlua.atan(value)
+  return unary_float(value, "atan", math.atan)
+end
+
+numlua.arctan = numlua.atan
+
+function numlua.atan2(y, x)
+  return binary_float(y, x, "atan2", math.atan2)
+end
+
+numlua.arctan2 = numlua.atan2
+
+function numlua.sinh(value)
+  return unary_float(value, "sinh", function(argument)
+    return (math.exp(argument) - math.exp(-argument)) / 2
+  end)
+end
+
+function numlua.cosh(value)
+  return unary_float(value, "cosh", function(argument)
+    return (math.exp(argument) + math.exp(-argument)) / 2
+  end)
+end
+
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.
 -- The default bit order is most-significant-bit first.
 local function pack_values(values, bitorder)
