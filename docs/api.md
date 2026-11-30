@@ -1025,6 +1025,10 @@ numbers produces a 0-D tensor.
 | `numlua.atan(t)` / `numlua.arctan(t)` | inverse tangent |
 | `numlua.atan2(y, x)` / `numlua.arctan2(y, x)` | quadrant-aware inverse tangent |
 | `numlua.sinh(t)` / `numlua.cosh(t)` | hyperbolic sine/cosine |
+| `numlua.exp2(t)` / `numlua.log2(t)` / `numlua.log10(t)` | base-2/10 exponential and logarithms |
+| `numlua.asinh(t)` / `numlua.acosh(t)` / `numlua.atanh(t)` | inverse hyperbolic functions |
+| `numlua.modf(t)` | returns fractional and integral tensors |
+| `numlua.frexp(t)` | returns mantissa and `int32` exponent tensors |
 
 ```lua
 local a = numlua.array({ 1, 2, 3 })
@@ -2346,9 +2350,10 @@ dtype, or backend constraints are forwarded as-is.
 - `deg2rad`/`rad2deg` and `sinc` promote non-floating input to `float64`;
   `heaviside` uses the `x2` branch for zero and NaN. `expm1`, `logaddexp`,
   `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`/`arcsin`,
-  `acos`/`arccos`, `atan`/`arctan`, `atan2`/`arctan2`, `sinh`, and `cosh`
+  `acos`/`arccos`, `atan`/`arctan`, `atan2`/`arctan2`, `sinh`, `cosh`,
+  `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, and `frexp`
   keep floating input dtypes and promote non-floating input to `float32`;
-  `ldexp` requires integer exponents.
+  `ldexp` requires integer exponents; `frexp` returns an `int32` exponent.
 - `histogram` edges are `float64`; explicit edges must be strictly increasing,
   and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.

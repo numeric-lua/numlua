@@ -448,6 +448,16 @@ print("trig: " .. tostring(numlua.tan(math.pi / 4):item()) .. "/" ..
   tostring(numlua.asin(1):item()) .. "/" .. tostring(numlua.atan2(1, 1):item()))
 print("hyperbolic: " .. tostring(numlua.sinh(0):item()) .. "/" ..
   tostring(numlua.cosh(0):item()))
+print("exp2/log2/log10: " .. tostring(numlua.exp2(3):item()) .. "/" ..
+  tostring(numlua.log2(8):item()) .. "/" .. tostring(numlua.log10(100):item()))
+print("inverse hyperbolic: " .. tostring(numlua.asinh(1):item()) .. "/" ..
+  tostring(numlua.acosh(1):item()) .. "/" .. tostring(numlua.atanh(0):item()))
+local frac, intpart = numlua.modf(numlua.array({ -1.25, 2.5 }))
+print("modf: " .. table.concat(frac:totable(), ", ") .. " | " ..
+  table.concat(intpart:totable(), ", "))
+local mantissa, exponent = numlua.frexp(numlua.array({ 8, 0.5 }))
+print("frexp: " .. table.concat(mantissa:totable(), ", ") .. " | " ..
+  table.concat(exponent:totable(), ", "))
 
 local special = numlua.array({ 1, math.huge, -math.huge, 0 / 0 })
 print("isinf:\n" .. numlua.isinf(special):format())

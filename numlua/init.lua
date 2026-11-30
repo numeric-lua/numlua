@@ -720,6 +720,20 @@ local function unary_float(value, name, callback)
   return torch.tensor(result, { dtype = dtype }):reshape(operand:sizes())
 end
 
+local function unary_float_pair(value, name, callback, second_dtype)
+  local dtype = float_result_dtype(value)
+  local operand = float_operand(value, dtype)
+  local values = operand:reshape(-1):totable()
+  local first, second = {}, {}
+  for index = 1, #values do
+    local a, b = callback(values[index])
+    first[index], second[index] = a, b
+  end
+  local shape = operand:sizes()
+  return torch.tensor(first, { dtype = dtype }):reshape(shape),
+    torch.tensor(second, { dtype = second_dtype or dtype }):reshape(shape)
+end
+
 local function binary_float(left, right, name, callback)
   local dtype = float_result_dtype(left, right)
   local a = float_operand(left, dtype)
@@ -842,6 +856,57 @@ function numlua.cosh(value)
   return unary_float(value, "cosh", function(argument)
     return (math.exp(argument) + math.exp(-argument)) / 2
   end)
+end
+
+function numlua.exp2(value)
+  return unary_float(value, "exp2", function(argument)
+    return 2 ^ argument
+  end)
+end
+
+function numlua.log2(value)
+  return unary_float(value, "log2", function(argument)
+    return math.log(argument) / math.log(2)
+  end)
+end
+
+function numlua.log10(value)
+  return unary_float(value, "log10", function(argument)
+    return math.log(argument) / math.log(10)
+  end)
+end
+
+function numlua.asinh(value)
+  return unary_float(value, "asinh", function(argument)
+    local absolute = math.abs(argument)
+    local result = math.log(absolute + math.sqrt(absolute * absolute + 1))
+    return argument < 0 and -result or result
+  end)
+end
+
+function numlua.acosh(value)
+  return unary_float(value, "acosh", function(argument)
+    return math.log(argument + math.sqrt(argument * argument - 1))
+  end)
+end
+
+function numlua.atanh(value)
+  return unary_float(value, "atanh", function(argument)
+    return math.log((1 + argument) / (1 - argument)) / 2
+  end)
+end
+
+function numlua.modf(value)
+  return unary_float_pair(value, "modf", function(argument)
+    local integral, fractional = math.modf(argument)
+    return fractional, integral
+  end)
+end
+
+function numlua.frexp(value)
+  return unary_float_pair(value, "frexp", function(argument)
+    return math.frexp(argument)
+  end, "int32")
 end
 
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.

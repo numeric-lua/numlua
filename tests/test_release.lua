@@ -104,6 +104,8 @@ test("new public API and format support are documented", function()
       "numlua.tan", "numlua.asin", "numlua.arcsin", "numlua.acos",
       "numlua.arccos", "numlua.atan", "numlua.arctan", "numlua.atan2",
       "numlua.arctan2", "numlua.sinh", "numlua.cosh",
+      "numlua.exp2", "numlua.log2", "numlua.log10", "numlua.asinh",
+      "numlua.acosh", "numlua.atanh", "numlua.modf", "numlua.frexp",
       "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
       "numlua.mintypecode", "numlua.find_common_type",
       "numlua.invert", "numlua.bitwise_not", "numlua.left_shift",
@@ -439,6 +441,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.atan2", 1, true) ~= nil and
       readme:find("numlua.sinh", 1, true) ~= nil,
     "README.md does not document the extra trigonometric ufuncs")
+  assert_true(readme:find("numlua.exp2", 1, true) ~= nil and
+      readme:find("numlua.modf", 1, true) ~= nil,
+    "README.md does not document the extra math ufuncs")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,
