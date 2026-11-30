@@ -1029,6 +1029,10 @@ numbers produces a 0-D tensor.
 | `numlua.asinh(t)` / `numlua.acosh(t)` / `numlua.atanh(t)` | inverse hyperbolic functions |
 | `numlua.modf(t)` | returns fractional and integral tensors |
 | `numlua.frexp(t)` | returns mantissa and `int32` exponent tensors |
+| `numlua.fmin(a, b)` / `numlua.fmax(a, b)` | NaN-ignoring minimum/maximum |
+| `numlua.signbit(t)` | boolean sign-bit mask, including negative zero |
+| `numlua.divmod(a, b)` | returns floor quotient and matching remainder |
+| `numlua.gcd(a, b)` / `numlua.lcm(a, b)` | small-integer gcd/lcm |
 
 ```lua
 local a = numlua.array({ 1, 2, 3 })
@@ -2354,6 +2358,9 @@ dtype, or backend constraints are forwarded as-is.
   `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, and `frexp`
   keep floating input dtypes and promote non-floating input to `float32`;
   `ldexp` requires integer exponents; `frexp` returns an `int32` exponent.
+  `fmin`/`fmax` preserve integer/bool dtypes, `signbit` returns `bool`,
+  `divmod` uses floor semantics, and `gcd`/`lcm` accept only
+  `int8`/`uint8`/`int16`.
 - `histogram` edges are `float64`; explicit edges must be strictly increasing,
   and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.

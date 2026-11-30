@@ -118,10 +118,11 @@
   transcendental ufuncs.
 - Add `tan`, inverse trig aliases, `atan2`/`arctan2`, `sinh`, and `cosh`.
 - Add `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, and `frexp`.
+- Add `fmin`/`fmax`, `signbit`, `divmod`, and `gcd`/`lcm`.
 
 ### Tests
 
-- 670 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 675 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -177,7 +178,8 @@
   covers the additional dtype introspection helpers; `test_extra_ufuncs.lua`
   covers the new transcendental ufuncs; `test_trig_extra.lua` covers the
   additional trigonometric and hyperbolic functions; `test_extra_math2.lua`
-  covers base-2/10, inverse hyperbolic, modf, and frexp.
+  covers base-2/10, inverse hyperbolic, modf, and frexp;
+  `test_misc_ufuncs.lua` covers fmin/fmax, signbit, divmod, gcd, and lcm.
 
 ## 0.26.0 — 2026-11-24
 

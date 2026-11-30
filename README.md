@@ -308,7 +308,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Combine | `concatenate`, `stack`, `vstack`, `hstack`, `dstack`, `column_stack`, `row_stack`, `block`, `append`, `split`, `array_split`, `hsplit`, `vsplit`, `dsplit` |
 | Layout | `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `tile`, `repeat_`, `flip`, `fliplr`, `flipud`, `rot90`, `roll`, `rollaxis`, `pad`, `diff`, `ediff1d`, `gradient`, `unwrap`, `cumsum`, `cumprod`, `argsort`, `sort`, `msort`, `unique`, `nonzero`, `argwhere`, `take`, `take_along_axis`, `put`, `put_along_axis`, `delete`, `insert`, `trim_zeros`, `partition`, `argpartition`, `indices`, `diag_indices`, `tril_indices`, `triu_indices`, `diag_indices_from`, `tril_indices_from`, `triu_indices_from`, `mask_indices`, `ravel_multi_index`, `unravel_index` |
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
-| Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside`, `expm1`, `logaddexp`, `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`, `arcsin`, `acos`, `arccos`, `atan`, `arctan`, `atan2`, `arctan2`, `sinh`, `cosh`, `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, `frexp` |
+| Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside`, `expm1`, `logaddexp`, `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`, `arcsin`, `acos`, `arccos`, `atan`, `arctan`, `atan2`, `arctan2`, `sinh`, `cosh`, `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, `frexp`, `fmin`, `fmax`, `signbit`, `divmod`, `gcd`, `lcm` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
 | Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `left_shift`, `right_shift`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
@@ -395,7 +395,10 @@ cover additional transcendental operations. `numlua.tan`, `numlua.asin`/
 `arctan2`, `numlua.sinh`, and `numlua.cosh` extend the trigonometric and
 hyperbolic set. `numlua.exp2`/`numlua.log2`/`numlua.log10`,
 `numlua.asinh`/`numlua.acosh`/`numlua.atanh`, and `numlua.modf`/`numlua.frexp`
-add base-2/10, inverse-hyperbolic, and decomposition helpers. `numlua.sinc` and
+add base-2/10, inverse-hyperbolic, and decomposition helpers.
+`numlua.fmin`/`numlua.fmax` ignore NaNs, `numlua.signbit` reports the sign bit,
+`numlua.divmod` returns quotient/remainder, and `numlua.gcd`/`numlua.lcm`
+provide small-integer arithmetic helpers. `numlua.sinc` and
 `numlua.heaviside` cover
 the corresponding special ufuncs.
 `numlua.nan_to_num` replaces NaN/infinity values, while `numlua.nancumsum` and
@@ -783,7 +786,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 670 tests.
+It currently contains 675 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -915,7 +918,10 @@ This is an MVP, not a complete NumPy replacement:
   `acos`/`arccos`, `atan`/`arctan`, `atan2`/`arctan2`, `sinh`, `cosh`,
   `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, and `frexp`
   keep floating input dtypes and promote non-floating input to `float32`;
-  `ldexp` requires integer exponents; `frexp` returns an `int32` exponent;
+  `ldexp` requires integer exponents; `frexp` returns an `int32` exponent.
+  `fmin`/`fmax` preserve integer/bool dtypes, `signbit` returns `bool`,
+  `divmod` uses floor semantics, and `gcd`/`lcm` are limited to
+  `int8`/`uint8`/`int16`;
 - `histogram` edges are `float64`; explicit edges must be strictly increasing,
   and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.

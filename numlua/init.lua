@@ -909,6 +909,134 @@ function numlua.frexp(value)
   end, "int32")
 end
 
+local function numeric_result_dtype(left, right)
+  local dtype
+  if torch.is_tensor(left) and torch.is_tensor(right) then
+    dtype = numlua.result_type(left, right)
+  elseif torch.is_tensor(left) then
+    dtype = left:dtype()
+  elseif torch.is_tensor(right) then
+    dtype = right:dtype()
+  else
+    dtype = "float32"
+  end
+  return dtype
+end
+
+local function numeric_operand(value, dtype)
+  if torch.is_tensor(value) then return numlua.astype(value, dtype) end
+  return torch.tensor(value, { dtype = dtype })
+end
+
+local function binary_numeric(left, right, name, callback)
+  local dtype = numeric_result_dtype(left, right)
+  local a = numeric_operand(left, dtype)
+  local b = numeric_operand(right, dtype)
+  a, b = numlua.broadcast_arrays(a, b)
+  local av, bv = a:reshape(-1):totable(), b:reshape(-1):totable()
+  local result = {}
+  for index = 1, #av do result[index] = callback(av[index], bv[index]) end
+  return torch.tensor(result, { dtype = dtype }):reshape(a:sizes())
+end
+
+local function fmin_value(left, right)
+  if left ~= left then return right end
+  if right ~= right then return left end
+  if type(left) == "boolean" then return left and right end
+  return math.min(left, right)
+end
+
+local function fmax_value(left, right)
+  if left ~= left then return right end
+  if right ~= right then return left end
+  if type(left) == "boolean" then return left or right end
+  return math.max(left, right)
+end
+
+function numlua.fmin(left, right)
+  return binary_numeric(left, right, "fmin", fmin_value)
+end
+
+function numlua.fmax(left, right)
+  return binary_numeric(left, right, "fmax", fmax_value)
+end
+
+function numlua.signbit(value)
+  local operand = torch.is_tensor(value) and value or torch.tensor(value)
+  local values = operand:reshape(-1):totable()
+  local result = {}
+  for index = 1, #values do
+    local item = values[index]
+    if type(item) == "boolean" then
+      result[index] = false
+    else
+      result[index] = item < 0 or
+        (item == 0 and 1 / item == -math.huge)
+    end
+  end
+  return torch.tensor(result, { dtype = "bool" }):reshape(operand:sizes())
+end
+
+function numlua.divmod(left, right)
+  local dtype = numeric_result_dtype(left, right)
+  if dtype == "bool" then
+    error("numlua.divmod: boolean operands are not supported", 2)
+  end
+  local integer = numlua.issubdtype(dtype, "integer")
+  local a = numeric_operand(left, dtype)
+  local b = numeric_operand(right, dtype)
+  a, b = numlua.broadcast_arrays(a, b)
+  local av, bv = a:reshape(-1):totable(), b:reshape(-1):totable()
+  local quotient, remainder = {}, {}
+  for index = 1, #av do
+    local x, y = av[index], bv[index]
+    if y == 0 and integer then
+      error("numlua.divmod: integer division by zero", 2)
+    end
+    local q = math.floor(x / y)
+    local r = x - q * y
+    if integer and dtype ~= "int64" then
+      q, r = wrap_integer(q, dtype), wrap_integer(r, dtype)
+    end
+    quotient[index], remainder[index] = q, r
+  end
+  return torch.tensor(quotient, { dtype = dtype }):reshape(a:sizes()),
+    torch.tensor(remainder, { dtype = dtype }):reshape(a:sizes())
+end
+
+local function gcd_values(left, right, name)
+  for _, value in ipairs({ left, right }) do
+    if type(value) ~= "number" or value % 1 ~= 0 then
+      error("numlua." .. name .. ": operands must be integers", 2)
+    end
+  end
+  local a, b = math.abs(left), math.abs(right)
+  while b ~= 0 do a, b = b, a % b end
+  return a
+end
+
+local function gcd_lcm(left, right, name, lcm)
+  local dtype = numeric_result_dtype(left, right)
+  if dtype ~= "int8" and dtype ~= "uint8" and dtype ~= "int16" then
+    error("numlua." .. name .. ": only int8/uint8/int16 are supported", 2)
+  end
+  return binary_numeric(left, right, name, function(a, b)
+    local divisor = gcd_values(a, b, name)
+    if not lcm then return wrap_integer(divisor, dtype) end
+    if divisor == 0 then return 0 end
+    local result = (math.abs(a) / divisor) * math.abs(b)
+    return wrap_integer(result, dtype)
+  end)
+end
+
+function numlua.gcd(left, right)
+  return gcd_lcm(left, right, "gcd", false)
+end
+
+function numlua.lcm(left, right)
+  return gcd_lcm(left, right, "lcm", true)
+end
+
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.
 -- The default bit order is most-significant-bit first.
 local function pack_values(values, bitorder)

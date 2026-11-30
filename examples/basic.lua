@@ -458,6 +458,21 @@ print("modf: " .. table.concat(frac:totable(), ", ") .. " | " ..
 local mantissa, exponent = numlua.frexp(numlua.array({ 8, 0.5 }))
 print("frexp: " .. table.concat(mantissa:totable(), ", ") .. " | " ..
   table.concat(exponent:totable(), ", "))
+print("fmin/fmax: " ..
+  table.concat(numlua.fmin(numlua.array({ 1, 0 / 0, 3 }),
+    numlua.array({ 2, 2, 0 / 0 })):totable(), ", ") .. "/" ..
+  table.concat(numlua.fmax(numlua.array({ 1, 0 / 0, 3 }),
+    numlua.array({ 2, 2, 0 / 0 })):totable(), ", "))
+local signs = numlua.signbit(numlua.array({ -1, 0, 1 })):totable()
+for index = 1, #signs do signs[index] = tostring(signs[index]) end
+print("signbit: " .. table.concat(signs, ", "))
+local quotient, remainder = numlua.divmod(numlua.array({ 7, -7 },
+  { dtype = "int32" }), 3)
+print("divmod: " .. table.concat(quotient:totable(), ", ") .. " | " ..
+  table.concat(remainder:totable(), ", "))
+print("gcd/lcm: " .. tostring(numlua.gcd(
+  numlua.array({ 12 }, { dtype = "int16" }), 18):item()) .. "/" ..
+  tostring(numlua.lcm(numlua.array({ 12 }, { dtype = "int16" }), 18):item()))
 
 local special = numlua.array({ 1, math.huge, -math.huge, 0 / 0 })
 print("isinf:\n" .. numlua.isinf(special):format())
