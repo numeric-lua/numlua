@@ -499,23 +499,24 @@ function numlua.isfortran(t)
   return false
 end
 
-function numlua.vectorize(func, otypes)
-  if type(func) ~= "function" then
-    error("numlua.vectorize expects a function", 2)
-  end
-  if otypes ~= nil and type(otypes) ~= "string" then
-    error("numlua.vectorize: otypes must be a dtype string or nil", 2)
-  end
-  return function(...)
-    local count = select("#", ...)
-    if count == 0 then
-      error("numlua.vectorize wrapper expects at least one argument", 2)
+local function vectorize_core(func, arguments, otypes, nout, excluded)
+  local count = #arguments
+  local excluded_set = {}
+  for index = 1, #(excluded or {}) do
+    local position = excluded[index]
+    if type(position) ~= "number" or position % 1 ~= 0 or
+        position < 1 or position > count then
+      error("numlua.vectorize: excluded entries must be valid 1-based " ..
+        "argument positions", 2)
     end
-    local tensors = {}
-    for index = 1, count do
-      local value = select(index, ...)
+    excluded_set[position] = true
+  end
+  local tensors = {}
+  for index = 1, count do
+    if not excluded_set[index] then
+      local value = arguments[index]
       if torch.is_tensor(value) then
-        tensors[index] = value
+        tensors[#tensors + 1] = value
       elseif type(value) == "number" or type(value) == "boolean" or
           type(value) == "table" then
         local ok, converted = pcall(torch.tensor, value)
@@ -523,26 +524,37 @@ function numlua.vectorize(func, otypes)
           error("numlua.vectorize: argument " .. index ..
             " is not numeric: " .. tostring(converted), 2)
         end
-        tensors[index] = converted
+        tensors[#tensors + 1] = converted
       else
         error("numlua.vectorize: argument " .. index ..
           " must be a tensor, number, boolean, or table", 2)
       end
     end
-    local broadcasted = { numlua.broadcast_arrays(
-      unpack(tensors, 1, #tensors)) }
-    local shape = broadcasted[1]:sizes()
-    local total = broadcasted[1]:numel()
-    local values = {}
-    for position = 1, total do
-      local arguments = {}
-      for index = 1, #broadcasted do
-        arguments[index] = broadcasted[index]:reshape(-1):get(position)
+  end
+  if #tensors == 0 then
+    error("numlua.vectorize: at least one argument must be vectorized", 2)
+  end
+  local broadcasted = { numlua.broadcast_arrays(unpack(tensors, 1, #tensors)) }
+  local shape = broadcasted[1]:sizes()
+  local total = broadcasted[1]:numel()
+  local outputs = {}
+  for output = 1, nout do outputs[output] = {} end
+  for position = 1, total do
+    local call_arguments, vectorized = {}, 0
+    for index = 1, count do
+      if excluded_set[index] then
+        call_arguments[index] = arguments[index]
+      else
+        vectorized = vectorized + 1
+        call_arguments[index] = broadcasted[vectorized]:reshape(-1):get(position)
       end
-      local value = func(unpack(arguments, 1, #arguments))
+    end
+    local returned = { func(unpack(call_arguments, 1, count)) }
+    for output = 1, nout do
+      local value = returned[output]
       if torch.is_tensor(value) then
         if value:numel() ~= 1 then
-          error("numlua.vectorize: function must return a scalar", 2)
+          error("numlua.vectorize: function must return scalars", 2)
         end
         value = value:item()
       end
@@ -550,16 +562,113 @@ function numlua.vectorize(func, otypes)
         error("numlua.vectorize: function must return a number, boolean, " ..
           "or scalar tensor", 2)
       end
-      values[position] = value
+      outputs[output][position] = value
     end
-    local ok, result = pcall(torch.tensor, values,
-      otypes and { dtype = otypes } or nil)
+  end
+  local results = {}
+  for output = 1, nout do
+    local dtype = type(otypes) == "table" and otypes[output] or otypes
+    local ok, result = pcall(torch.tensor, outputs[output],
+      dtype and { dtype = dtype } or nil)
     if not ok then
       error("numlua.vectorize: cannot create result tensor: " ..
         tostring(result), 2)
     end
-    return result:reshape(shape)
+    results[output] = result:reshape(shape)
   end
+  return results
+end
+
+function numlua.vectorize(func, otypes, excluded)
+  if type(func) ~= "function" then
+    error("numlua.vectorize expects a function", 2)
+  end
+  local nout = 1
+  if type(otypes) == "table" then
+    nout = #otypes
+    if nout == 0 then
+      error("numlua.vectorize: otypes table must not be empty", 2)
+    end
+    for index = 1, nout do
+      if type(otypes[index]) ~= "string" then
+        error("numlua.vectorize: otypes entries must be dtype strings", 2)
+      end
+    end
+  elseif otypes ~= nil and type(otypes) ~= "string" then
+    error("numlua.vectorize: otypes must be a dtype string, table, or nil", 2)
+  end
+  if excluded ~= nil and type(excluded) ~= "table" then
+    error("numlua.vectorize: excluded must be a table or nil", 2)
+  end
+  return function(...)
+    local count = select("#", ...)
+    if count == 0 then
+      error("numlua.vectorize wrapper expects at least one argument", 2)
+    end
+    local arguments = { ... }
+    local results = vectorize_core(func, arguments, otypes, nout, excluded)
+    if nout == 1 then return results[1] end
+    return unpack(results, 1, nout)
+  end
+end
+
+function numlua.frompyfunc(func, nin, nout)
+  if type(func) ~= "function" then
+    error("numlua.frompyfunc expects a function", 2)
+  end
+  if type(nin) ~= "number" or nin % 1 ~= 0 or nin < 1 then
+    error("numlua.frompyfunc: nin must be a positive integer", 2)
+  end
+  if type(nout) ~= "number" or nout % 1 ~= 0 or nout < 1 then
+    error("numlua.frompyfunc: nout must be a positive integer", 2)
+  end
+  return function(...)
+    if select("#", ...) ~= nin then
+      error(string.format("numlua.frompyfunc wrapper expects %d arguments",
+        nin), 2)
+    end
+    local arguments = { ... }
+    local results = vectorize_core(func, arguments, nil, nout, nil)
+    if nout == 1 then return results[1] end
+    return unpack(results, 1, nout)
+  end
+end
+
+function numlua.fromfunction(func, shape, dtype)
+  if type(func) ~= "function" then
+    error("numlua.fromfunction expects a function", 2)
+  end
+  if type(shape) == "number" then shape = { shape } end
+  if type(shape) ~= "table" or #shape == 0 then
+    error("numlua.fromfunction: shape must be a positive integer or table", 2)
+  end
+  local dimensions = {}
+  for index = 1, #shape do
+    local value = shape[index]
+    if type(value) ~= "number" or value % 1 ~= 0 or value < 0 then
+      error("numlua.fromfunction: shape entries must be non-negative " ..
+        "integers", 2)
+    end
+    dimensions[index] = value
+  end
+  local grid = numlua.indices(dimensions)
+  local coordinates = {}
+  for index = 1, #dimensions do
+    coordinates[index] = grid:select(1, index):sub(1)
+  end
+  local value = func(coordinates)
+  if type(value) == "table" then value = numlua.array(value) end
+  if torch.is_tensor(value) then
+    value = numlua.broadcast_to(value, dimensions)
+  else
+    if type(value) ~= "number" and type(value) ~= "boolean" then
+      error("numlua.fromfunction: function must return a number, table, " ..
+        "or tensor", 2)
+    end
+    value = torch.full(dimensions, value, { dtype = dtype or "float32" })
+  end
+  if dtype ~= nil then value = numlua.astype(value, dtype) end
+  return value
 end
 
 function numlua.copy(t)
@@ -5266,6 +5375,50 @@ local function export(module)
     end
     numlua[name] = fn
   end
+end
+
+function numlua.lexsort(keys, axis_value)
+  if type(keys) ~= "table" or #keys == 0 then
+    error("numlua.lexsort expects a non-empty table of 1-D keys", 2)
+  end
+  if axis_value ~= nil and axis_value ~= 1 and axis_value ~= -1 then
+    error("numlua.lexsort supports only 1-D keys", 2)
+  end
+  local vectors, length = {}, nil
+  for index = 1, #keys do
+    local value = torch.is_tensor(keys[index]) and keys[index]
+      or numlua.array(keys[index])
+    if value:dim() ~= 1 then
+      error("numlua.lexsort expects 1-D keys", 2)
+    end
+    if length == nil then length = value:numel()
+    elseif value:numel() ~= length then
+      error("numlua.lexsort expects keys of equal length", 2)
+    end
+    vectors[index] = value:totable()
+  end
+  local indices = {}
+  for index = 1, length or 0 do indices[index] = index end
+  table.sort(indices, function(left, right)
+    for key = #vectors, 1, -1 do
+      local a, b = vectors[key][left], vectors[key][right]
+      if a ~= b then
+        if a ~= a or b ~= b then
+          if a ~= a and b ~= b then
+            -- NaNs compare equal for tie-breaking.
+          elseif a ~= a then
+            return false
+          else
+            return true
+          end
+        else
+          return a < b
+        end
+      end
+    end
+    return left < right
+  end)
+  return torch.tensor(indices, { dtype = "int64" })
 end
 
 export(manipulation)

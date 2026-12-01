@@ -169,6 +169,7 @@ local files = {
   "test_dtype_meta.lua",
   "test_array_predicates.lua",
   "test_vectorize.lua",
+  "test_vectorize_extra.lua",
   "test_ndindex.lua",
   "test_ndenumerate.lua",
   "test_block.lua",

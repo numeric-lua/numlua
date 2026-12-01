@@ -198,6 +198,20 @@ print("base_repr: " .. numlua.base_repr(255, 16))
 local double = numlua.vectorize(function(value) return value * 2 end)
 print("vectorize: " .. table.concat(double(
   numlua.array({ 1, 2, 3 })):totable(), ", "))
+print("vectorize excluded: " .. table.concat(numlua.vectorize(
+  function(value, offset) return value + offset end, nil, { 2 })(
+  numlua.array({ 1, 2, 3 }), 10):totable(), ", "))
+local pair = numlua.frompyfunc(function(a, b) return a + b, a * b end, 2, 2)
+local pair_sum, pair_product = pair(numlua.array({ 1, 2 }),
+  numlua.array({ 3, 4 }))
+print("frompyfunc: " .. table.concat(pair_sum:totable(), ", ") .. " / " ..
+  table.concat(pair_product:totable(), ", "))
+print("fromfunction: " .. numlua.fromfunction(function(coordinates)
+  return coordinates[1]:mul(10):add(coordinates[2])
+end, { 2, 3 }):format())
+print("lexsort: " .. table.concat(numlua.lexsort({
+  numlua.array({ 1, 1, 0 }), numlua.array({ 0, 1, 0 }),
+}):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

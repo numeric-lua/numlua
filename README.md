@@ -182,9 +182,13 @@ end, 1, rows):format())
 -- tensor([5., 7., 9.])
 ```
 
-`numlua.vectorize(func[, otypes])` returns a wrapper that broadcasts its
-arguments and applies `func` to each scalar tuple; `otypes` optionally selects
-the result dtype.
+`numlua.vectorize(func[, otypes[, excluded]])` returns a wrapper that
+broadcasts its arguments and applies `func` to each scalar tuple; `otypes` may
+be a dtype string or a table for multiple outputs, and `excluded` lists 1-based
+arguments passed through unchanged. `numlua.frompyfunc(func, nin, nout)` wraps
+a fixed-arity callback, while `numlua.fromfunction(func, shape[, dtype])`
+evaluates a callback over 0-based coordinate tensors. `numlua.lexsort(keys)`
+returns stable indices for 1-D multi-key sorts.
 
 `numlua.apply_over_axes` applies a reduction callback over a list of axes and
 restores each reduced axis as size 1, following `np.apply_over_axes` (with
@@ -310,7 +314,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
 | Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside`, `expm1`, `logaddexp`, `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`, `arcsin`, `acos`, `arccos`, `atan`, `arctan`, `atan2`, `arctan2`, `sinh`, `cosh`, `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, `frexp`, `fmin`, `fmax`, `signbit`, `divmod`, `gcd`, `lcm` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
-| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `printoptions`, `convolve`, `correlate`, `i0`, `nextafter`, `spacing`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `left_shift`, `right_shift`, `fromregex`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
+| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `printoptions`, `convolve`, `correlate`, `i0`, `nextafter`, `spacing`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `left_shift`, `right_shift`, `fromregex`, `fromfunction`, `frompyfunc`, `lexsort`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
@@ -790,7 +794,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 685 tests.
+It currently contains 690 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

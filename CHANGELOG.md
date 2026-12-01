@@ -122,10 +122,12 @@
 - Add `convolve`/`correlate`, `i0`, and `nextafter`/`spacing`.
 - Expand printing with threshold/edgeitems, flat wrapping, sign, and scoped
   `printoptions`.
+- Add `lexsort`, `fromfunction`, `frompyfunc`, excluded args, and multi-output
+  `vectorize`.
 
 ### Tests
 
-- 685 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 690 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -185,7 +187,8 @@
   `test_misc_ufuncs.lua` covers fmin/fmax, signbit, divmod, gcd, and lcm;
   `test_convolve_i0.lua` covers convolution/correlation, i0, and
   nextafter/spacing; `test_printoptions2.lua` covers expanded formatting and
-  scoped options.
+  scoped options; `test_vectorize_extra.lua` covers lexsort/fromfunction/
+  frompyfunc and extended vectorize.
 
 ## 0.26.0 — 2026-11-24
 

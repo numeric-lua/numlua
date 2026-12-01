@@ -1701,13 +1701,30 @@ turn a view into a full-size copy or make an allocating helper alias its input.
 and return it.
 `trim_zeros` returns a view created with `narrow`.
 
-### `numlua.vectorize(func[, otypes])`
+### `numlua.vectorize(func[, otypes[, excluded]])`
 
 Returns a wrapper that broadcasts tensor/table/scalar arguments through
 `broadcast_arrays` and calls `func` with each scalar tuple. The callback must
-return a number, boolean, or scalar tensor. `otypes` optionally names the result
-dtype; otherwise tensor inference follows the first value. `excluded` and other
-NumPy vectorize options are not implemented.
+return a number, boolean, or scalar tensor. `otypes` may be a dtype string or a
+table of dtype strings for multiple outputs. `excluded` is a table of 1-based
+argument positions passed through unchanged; at least one argument must remain
+vectorized.
+
+### `numlua.frompyfunc(func, nin, nout)`
+
+Wraps a fixed-arity callback, broadcasting exactly `nin` arguments and
+returning one tensor per `nout` scalar result.
+
+### `numlua.fromfunction(func, shape[, dtype])`
+
+Calls `func` once with a table of 0-based coordinate tensors and broadcasts or
+fills the returned scalar/tensor to `shape`. `dtype` defaults to the callback's
+tensor dtype or `float32` for a scalar result.
+
+### `numlua.lexsort(keys[, axis])`
+
+Returns stable `int64` indices for 1-D keys, using the last key as the primary
+sort key. Only axis 1/-1 (or nil) is supported.
 
 ## Dtype
 
@@ -2354,8 +2371,9 @@ dtype, or backend constraints are forwarded as-is.
   `linalg.tensorinv`/`tensorsolve` reshape tensor systems and do not implement
   the NumPy `axes` permutation.
 - `vectorize` broadcasts scalar/tensor/table arguments and applies a Lua
-  callback per element; it does not implement `excluded` or full output
-  signatures beyond `otypes`.
+  callback per element; `excluded` arguments pass through unchanged and an
+  `otypes` table requests multiple outputs. `frompyfunc` requires fixed arity,
+  and `lexsort` accepts only 1-D keys.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened
