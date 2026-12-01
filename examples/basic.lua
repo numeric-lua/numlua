@@ -221,6 +221,17 @@ print("random uniform: " ..
   table.concat(numlua.random.uniform(-1, 1, { 2 }):totable(), ", "))
 print("random randn: " ..
   table.concat(numlua.random.randn(2):totable(), ", "))
+print("random normal: " ..
+  table.concat(numlua.random.normal(10, 1, { 2 }):totable(), ", "))
+print("random binomial: " ..
+  table.concat(numlua.random.binomial(5, 0.5, { 2 }):totable(), ", "))
+print("random choice: " ..
+  table.concat(numlua.random.choice({ 10, 20, 30 }, 3):totable(), ", "))
+local shuffled = numlua.array({ 1, 2, 3 })
+numlua.random.shuffle(shuffled)
+print("random shuffle: " .. table.concat(shuffled:totable(), ", "))
+print("random permutation: " ..
+  table.concat(numlua.random.permutation(4):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

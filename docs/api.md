@@ -1782,12 +1782,16 @@ and returns a dtype name, defaulting to `"float64"` when both are empty.
 
 ## Random
 
-### `numlua.random.seed(seed)`, `numlua.random.rand(...)`, `numlua.random.randn(...)`, `numlua.random.uniform(low, high[, size])`, `numlua.random.randint(low, high[, size])`
+### `numlua.random.seed(seed)`, `numlua.random.rand(...)`, `numlua.random.randn(...)`, `numlua.random.uniform(low, high[, size])`, `numlua.random.randint(low, high[, size])`, `numlua.random.normal([loc[, scale[, size]]])`, `numlua.random.binomial(trials, probability[, size])`, `numlua.random.choice(source[, size[, replace[, probabilities]]])`, `numlua.random.shuffle(t)`, `numlua.random.permutation(source)`
 
 LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
 `rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
 tensor with no dimensions). `uniform` defaults to `[0, 1)` and accepts a
 number/table size. `randint` uses an exclusive `high` and returns `int64`.
+`normal` adds a location/scale transform; `binomial` counts Bernoulli trials.
+`choice` samples from a 1-D tensor/table (or `1..n` for an integer) with
+optional weights and replacement. `shuffle` mutates a 1-D tensor, and
+`permutation` returns a shuffled copy (or `1..n` for an integer).
 
 ## NumPy `.npy` / `.npz` I/O
 
@@ -2383,9 +2387,10 @@ dtype, or backend constraints are forwarded as-is.
   callback per element; `excluded` arguments pass through unchanged and an
   `otypes` table requests multiple outputs. `frompyfunc` requires fixed arity,
   and `lexsort` accepts only 1-D keys.
-- `numlua.random` uses the global `math.random` state; `rand`/`randn`/`uniform`
-  return `float64`, and `randint` uses an exclusive upper bound and returns
-  `int64`.
+- `numlua.random` uses the global `math.random` state; `rand`/`randn`/`uniform`/
+  `normal` return `float64`, and `randint`/`binomial` return `int64`
+  (`randint` uses an exclusive upper bound). `shuffle` supports only 1-D
+  tensors, and `permutation` returns `1..n` for an integer source.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened

@@ -188,9 +188,9 @@ be a dtype string or a table for multiple outputs, and `excluded` lists 1-based
 arguments passed through unchanged. `numlua.frompyfunc(func, nin, nout)` wraps
 a fixed-arity callback, while `numlua.fromfunction(func, shape[, dtype])`
 evaluates a callback over 0-based coordinate tensors. `numlua.lexsort(keys)`
-returns stable indices for 1-D multi-key sorts. `numlua.random` provides
-`seed`, `rand`, `randn`, `uniform`, and `randint` with NumPy-like shape
-arguments.
+returns stable indices for 1-D multi-key sorts. `numlua.random` provides `seed`, `rand`, `randn`, `uniform`, `randint`,
+`normal`, `binomial`, `choice`, `shuffle`, and `permutation` with NumPy-like
+shape arguments.
 
 `numlua.apply_over_axes` applies a reduction callback over a list of axes and
 restores each reduced axis as size 1, following `np.apply_over_axes` (with
@@ -321,7 +321,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
 | Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm` |
-| Random | `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint` |
+| Random | `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation` |
 | Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `issctype`, `issubsctype`, `typename`, `obj2sctype`, `sctype2char`, `maximum_sctype`, `common_type`, `mintypecode`, `find_common_type` |
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
 | Text/CSV I/O | `loadtxt`, `savetxt`, `genfromtxt` |
@@ -797,7 +797,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 695 tests.
+It currently contains 700 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -912,8 +912,10 @@ This is an MVP, not a complete NumPy replacement:
   via an `otypes` table. `frompyfunc` requires fixed arity, and `lexsort`
   accepts only 1-D keys;
 - `numlua.random` uses LuaJIT's global `math.random` state; `seed` affects the
-  whole process, `rand`/`randn`/`uniform` return `float64`, and `randint` uses
-  an exclusive upper bound and returns `int64`;
+  whole process, `rand`/`randn`/`uniform`/`normal` return `float64`, and
+  `randint`/`binomial` return `int64` (`randint` uses an exclusive upper
+  bound). `shuffle` supports 1-D tensors only; `permutation` returns 1..n for
+  an integer source;
 - `array2string`/`array_str` produce a simple `[...]` representation without
   NumPy's line wrapping/alignment; `set_printoptions` updates process-wide
   defaults, `printoptions` scopes them, and `threshold`/`edgeitems` summarize

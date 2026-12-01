@@ -5449,6 +5449,158 @@ function random_api.randint(low, high, size)
   end, "int64")
 end
 
+function random_api.normal(loc, scale, size)
+  loc, scale = loc or 0, scale or 1
+  if type(loc) ~= "number" or type(scale) ~= "number" then
+    error("numlua.random.normal: loc and scale must be numbers", 2)
+  end
+  if scale < 0 then
+    error("numlua.random.normal: scale must be non-negative", 2)
+  end
+  local shape = random_shape(size, "normal")
+  return random_tensor(shape, function()
+    local u1 = 1 - math.random()
+    local u2 = math.random()
+    local z = math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+    return loc + scale * z
+  end, "float64")
+end
+
+function random_api.binomial(trials, probability, size)
+  if type(trials) ~= "number" or trials % 1 ~= 0 or trials < 0 then
+    error("numlua.random.binomial: trials must be a non-negative integer", 2)
+  end
+  if type(probability) ~= "number" or probability < 0 or probability > 1 then
+    error("numlua.random.binomial: probability must be in [0, 1]", 2)
+  end
+  local shape = random_shape(size, "binomial")
+  return random_tensor(shape, function()
+    local successes = 0
+    for _ = 1, trials do
+      if math.random() < probability then successes = successes + 1 end
+    end
+    return successes
+  end, "int64")
+end
+
+local function random_values(source, name)
+  if torch.is_tensor(source) then
+    if source:dim() ~= 1 or source:numel() == 0 then
+      error("numlua.random." .. name .. " expects a non-empty 1-D source", 3)
+    end
+    return source
+  end
+  if type(source) == "table" then
+    local ok, value = pcall(torch.tensor, source)
+    if not ok or value:dim() ~= 1 or value:numel() == 0 then
+      error("numlua.random." .. name .. " expects a non-empty 1-D source", 3)
+    end
+    return value
+  end
+  if type(source) == "number" and source % 1 == 0 and source > 0 then
+    return torch.arange(1, source + 1, { dtype = "int64" })
+  end
+  error("numlua.random." .. name ..
+    " expects a tensor, table, or positive integer source", 3)
+end
+
+function random_api.choice(source, size, replace, probabilities)
+  local values = random_values(source, "choice")
+  if replace ~= nil and type(replace) ~= "boolean" then
+    error("numlua.random.choice: replace must be a boolean or nil", 2)
+  end
+  replace = replace == nil and true or replace
+  local shape = random_shape(size, "choice")
+  local count = 1
+  for index = 1, #shape do count = count * shape[index] end
+  local length = values:numel()
+  local weights
+  if probabilities ~= nil then
+    local converted
+    if torch.is_tensor(probabilities) then
+      converted = probabilities:to("float64")
+    else
+      local ok
+      ok, converted = pcall(torch.tensor, probabilities, { dtype = "float64" })
+      if not ok then converted = nil end
+    end
+    if converted == nil or converted:dim() ~= 1 or
+        converted:numel() ~= length then
+      error("numlua.random.choice: probabilities must match the source length",
+        2)
+    end
+    local total = converted:sum():item()
+    if total <= 0 then
+      error("numlua.random.choice: probabilities must have positive sum", 2)
+    end
+    weights = {}
+    local cumulative = 0
+    for index = 1, length do
+      cumulative = cumulative + converted:get(index) / total
+      weights[index] = cumulative
+    end
+  end
+  if not replace and count > length then
+    error("numlua.random.choice: cannot sample without replacement", 2)
+  end
+  local pool = {}
+  for index = 1, length do pool[index] = index end
+  if not replace then
+    for index = length, 2, -1 do
+      local chosen = math.random(index)
+      pool[index], pool[chosen] = pool[chosen], pool[index]
+    end
+  end
+  local sampled = {}
+  for index = 1, count do
+    local position
+    if replace then
+      if weights then
+        local draw = math.random()
+        position = length
+        for candidate = 1, length do
+          if draw <= weights[candidate] then position = candidate break end
+        end
+      else
+        position = math.random(length)
+      end
+    else
+      position = pool[index]
+    end
+    sampled[index] = values:get(position)
+  end
+  if #shape == 0 then return torch.tensor(sampled[1], { dtype = values:dtype() }) end
+  return torch.tensor(sampled, { dtype = values:dtype() }):reshape(shape)
+end
+
+function random_api.shuffle(t)
+  if not torch.is_tensor(t) then
+    error("numlua.random.shuffle expects a tensor", 2)
+  end
+  if t:dim() ~= 1 then
+    error("numlua.random.shuffle supports only 1-D tensors", 2)
+  end
+  local values = t:totable()
+  for index = #values, 2, -1 do
+    local chosen = math.random(index)
+    values[index], values[chosen] = values[chosen], values[index]
+  end
+  t:copy_(torch.tensor(values, { dtype = t:dtype() }))
+  return t
+end
+
+function random_api.permutation(source)
+  if type(source) == "number" then
+    if source % 1 ~= 0 or source < 0 then
+      error("numlua.random.permutation: integer source must be non-negative", 2)
+    end
+    if source == 0 then return torch.empty({ 0 }, { dtype = "int64" }) end
+    source = torch.arange(1, source + 1, { dtype = "int64" })
+  end
+  local values = random_values(source, "permutation"):clone()
+  return random_api.shuffle(values)
+end
+
 numlua.random = random_api
 
 local function export(module)

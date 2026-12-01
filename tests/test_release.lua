@@ -112,6 +112,9 @@ test("new public API and format support are documented", function()
       "numlua.lexsort", "numlua.fromfunction", "numlua.frompyfunc",
       "numlua.random.seed", "numlua.random.rand", "numlua.random.randn",
       "numlua.random.uniform", "numlua.random.randint",
+      "numlua.random.normal", "numlua.random.binomial",
+      "numlua.random.choice", "numlua.random.shuffle",
+      "numlua.random.permutation",
       "numlua.spacing",
       "numlua.gcd", "numlua.lcm",
       "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
@@ -466,6 +469,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.random.seed", 1, true) ~= nil and
       readme:find("numlua.random.randint", 1, true) ~= nil,
     "README.md does not document random helpers")
+  assert_true(readme:find("numlua.random.normal", 1, true) ~= nil and
+      readme:find("numlua.random.permutation", 1, true) ~= nil,
+    "README.md does not document the extended random helpers")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

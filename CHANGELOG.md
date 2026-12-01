@@ -125,10 +125,11 @@
 - Add `lexsort`, `fromfunction`, `frompyfunc`, excluded args, and multi-output
   `vectorize`.
 - Add `numlua.random.seed/rand/randn/uniform/randint`.
+- Add `random.normal/binomial/choice/shuffle/permutation`.
 
 ### Tests
 
-- 695 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 700 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -190,7 +191,8 @@
   nextafter/spacing; `test_printoptions2.lua` covers expanded formatting and
   scoped options; `test_vectorize_extra.lua` covers lexsort/fromfunction/
   frompyfunc and extended vectorize; `test_random.lua` covers seeded random
-  generation, shapes, ranges, dtypes, and validation.
+  generation, shapes, ranges, dtypes, and validation; `test_random2.lua`
+  covers normal/binomial sampling, choice, shuffle, and permutation.
 
 ## 0.26.0 — 2026-11-24
 
