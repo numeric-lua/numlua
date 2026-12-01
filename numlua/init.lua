@@ -5657,6 +5657,75 @@ function random_api.geometric(probability, size)
   end, "int64")
 end
 
+local function normal_value()
+  local u1 = 1 - math.random()
+  local u2 = math.random()
+  return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+end
+
+local function gamma_value(shape)
+  if shape < 1 then
+    return gamma_value(shape + 1) * (1 - math.random()) ^ (1 / shape)
+  end
+  local d = shape - 1 / 3
+  local c = 1 / math.sqrt(9 * d)
+  while true do
+    local x, v
+    repeat
+      x = normal_value()
+      v = (1 + c * x) ^ 3
+    until v > 0
+    local u = 1 - math.random()
+    if math.log(u) < 0.5 * x * x + d - d * v + d * math.log(v) then
+      return d * v
+    end
+  end
+end
+
+function random_api.gamma(shape, scale, size)
+  if type(shape) ~= "number" or shape <= 0 then
+    error("numlua.random.gamma: shape must be positive", 2)
+  end
+  scale = scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error("numlua.random.gamma: scale must be positive", 2)
+  end
+  local dimensions = random_shape(size, "gamma")
+  return random_tensor(dimensions, function()
+    return scale * gamma_value(shape)
+  end, "float64")
+end
+
+function random_api.standard_gamma(shape, size)
+  return random_api.gamma(shape, 1, size)
+end
+
+function random_api.beta(alpha, beta, size)
+  if type(alpha) ~= "number" or alpha <= 0 or
+      type(beta) ~= "number" or beta <= 0 then
+    error("numlua.random.beta: alpha and beta must be positive", 2)
+  end
+  local dimensions = random_shape(size, "beta")
+  return random_tensor(dimensions, function()
+    local first, second = gamma_value(alpha), gamma_value(beta)
+    return first / (first + second)
+  end, "float64")
+end
+
+function random_api.chisquare(df, size)
+  if type(df) ~= "number" or df <= 0 then
+    error("numlua.random.chisquare: df must be positive", 2)
+  end
+  local dimensions = random_shape(size, "chisquare")
+  return random_tensor(dimensions, function()
+    return 2 * gamma_value(df / 2)
+  end, "float64")
+end
+
+function random_api.standard_exponential(size)
+  return random_api.exponential(1, size)
+end
+
 numlua.random = random_api
 
 local function export(module)

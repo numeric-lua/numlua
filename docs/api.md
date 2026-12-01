@@ -1782,15 +1782,17 @@ and returns a dtype name, defaulting to `"float64"` when both are empty.
 
 ## Random
 
-### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`
+### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`
 
 `seed(seed)`, `rand(...)`, `randn(...)`, `uniform(low, high[, size])`,
 `randint(low, high[, size])`, `normal([loc[, scale[, size]]])`,
 `binomial(trials, probability[, size])`,
 `choice(source[, size[, replace[, probabilities]]])`, `shuffle(t)`,
 `permutation(source)`, `standard_normal([size])`, `random_sample([size])`,
-`exponential([scale[, size]])`, `poisson(lam[, size])`, and
-`geometric(probability[, size])`.
+`exponential([scale[, size]])`, `poisson(lam[, size])`,
+`geometric(probability[, size])`, `gamma(shape[, scale[, size]])`,
+`standard_gamma(shape[, size])`, `beta(alpha, beta[, size])`,
+`chisquare(df[, size])`, and `standard_exponential([size])`.
 
 LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
 `rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
@@ -1799,11 +1801,16 @@ number/table size. `randint` uses an exclusive `high` and returns `int64`.
 `normal` adds a location/scale transform; `binomial` counts Bernoulli trials.
 `choice` samples from a 1-D tensor/table (or `1..n` for an integer) with
 optional weights and replacement. `shuffle` mutates a 1-D tensor, and
-`permutation` returns a shuffled copy (or `1..n` for an integer).
+`permutation` returns a shuffled copy (or `1..n` for an integer). `gamma`
+uses Marsaglia-Tsang; `standard_gamma` fixes scale to 1, `beta` uses gamma
+ratios, `chisquare` uses `gamma(df/2, 2)`, and `standard_exponential` is
+`exponential(1)`.
 `standard_normal`/`random_sample` are convenience aliases for normal/random
 uniform generation. `exponential` uses inverse-CDF sampling, `poisson` uses an
 exact loop below rate 50 and a normal approximation above, and `geometric`
-returns positive trial counts.
+returns positive trial counts. `gamma` uses the Marsaglia-Tsang method;
+`standard_gamma` fixes scale to 1, `beta` uses gamma ratios, and `chisquare`
+uses `gamma(df/2, 2)`. `standard_exponential` is `exponential(1)`.
 
 ## NumPy `.npy` / `.npz` I/O
 
@@ -2403,8 +2410,10 @@ dtype, or backend constraints are forwarded as-is.
   `rand`/`randn`/`uniform`/`normal`/`standard_normal`/`random_sample`/
   `exponential` return `float64`, and `randint`/`binomial`/`poisson`/
   `geometric` return `int64` (`randint` uses an exclusive upper bound).
-  `poisson` switches to a normal approximation at rate 50. `shuffle` supports
-  only 1-D tensors, and `permutation` returns `1..n` for an integer source.
+  `poisson` switches to a normal approximation at rate 50. `gamma` uses
+  Marsaglia-Tsang, `beta` uses gamma ratios, and `chisquare` uses
+  `gamma(df/2, 2)`. `shuffle` supports only 1-D tensors, and `permutation`
+  returns `1..n` for an integer source.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened

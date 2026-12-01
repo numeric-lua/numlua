@@ -240,6 +240,14 @@ print("random poisson: " ..
   table.concat(numlua.random.poisson(3, { 2 }):totable(), ", "))
 print("random geometric: " ..
   table.concat(numlua.random.geometric(0.5, { 2 }):totable(), ", "))
+print("random gamma: " ..
+  table.concat(numlua.random.gamma(2, 1, { 2 }):totable(), ", "))
+print("random beta: " ..
+  table.concat(numlua.random.beta(2, 5, { 2 }):totable(), ", "))
+print("random chisquare: " ..
+  table.concat(numlua.random.chisquare(3, { 2 }):totable(), ", "))
+print("random standard_exponential: " ..
+  table.concat(numlua.random.standard_exponential({ 2 }):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

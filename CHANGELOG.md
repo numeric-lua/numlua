@@ -127,10 +127,11 @@
 - Add `numlua.random.seed/rand/randn/uniform/randint`.
 - Add `random.normal/binomial/choice/shuffle/permutation`.
 - Add `random.standard_normal/random_sample/exponential/poisson/geometric`.
+- Add `random.gamma/standard_gamma/beta/chisquare/standard_exponential`.
 
 ### Tests
 
-- 705 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 710 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -194,7 +195,8 @@
   frompyfunc and extended vectorize; `test_random.lua` covers seeded random
   generation, shapes, ranges, dtypes, and validation; `test_random2.lua`
   covers normal/binomial sampling, choice, shuffle, and permutation;
-  `test_random3.lua` covers the additional distributions.
+  `test_random3.lua` covers the additional distributions; `test_random4.lua`
+  covers gamma/beta/chisquare/standard_exponential.
 
 ## 0.26.0 — 2026-11-24
 
