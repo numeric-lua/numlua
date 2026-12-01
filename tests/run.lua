@@ -170,6 +170,7 @@ local files = {
   "test_array_predicates.lua",
   "test_vectorize.lua",
   "test_vectorize_extra.lua",
+  "test_random.lua",
   "test_ndindex.lua",
   "test_ndenumerate.lua",
   "test_block.lua",

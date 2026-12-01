@@ -5368,6 +5368,89 @@ numlua.loadtxt = text.loadtxt
 numlua.savetxt = text.savetxt
 numlua.genfromtxt = text.genfromtxt
 
+local random_api = {}
+
+local function random_shape(shape, name)
+  if shape == nil then return {} end
+  if type(shape) == "number" then shape = { shape } end
+  if type(shape) ~= "table" then
+    error("numlua.random." .. name .. ": size must be a number, table, or nil",
+      3)
+  end
+  local dimensions = {}
+  for index = 1, #shape do
+    local value = shape[index]
+    if type(value) ~= "number" or value % 1 ~= 0 or value < 0 then
+      error("numlua.random." .. name ..
+        ": dimensions must be non-negative integers", 3)
+    end
+    dimensions[index] = value
+  end
+  return dimensions
+end
+
+local function random_tensor(shape, generator, dtype)
+  local count = 1
+  for index = 1, #shape do count = count * shape[index] end
+  local values = {}
+  for index = 1, count do values[index] = generator() end
+  if #shape == 0 then
+    return torch.tensor(values[1], { dtype = dtype })
+  end
+  return torch.tensor(values, { dtype = dtype }):reshape(shape)
+end
+
+function random_api.seed(seed)
+  if type(seed) ~= "number" or seed % 1 ~= 0 then
+    error("numlua.random.seed expects an integer", 2)
+  end
+  math.randomseed(seed)
+end
+
+function random_api.rand(...)
+  local shape = random_shape({ ... }, "rand")
+  return random_tensor(shape, math.random, "float64")
+end
+
+function random_api.randn(...)
+  local shape = random_shape({ ... }, "randn")
+  return random_tensor(shape, function()
+    local u1 = 1 - math.random()
+    local u2 = math.random()
+    return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+  end, "float64")
+end
+
+function random_api.uniform(low, high, size)
+  low, high = low or 0, high or 1
+  if type(low) ~= "number" or type(high) ~= "number" then
+    error("numlua.random.uniform: low and high must be numbers", 2)
+  end
+  if low > high then
+    error("numlua.random.uniform: low must not exceed high", 2)
+  end
+  local shape = random_shape(size, "uniform")
+  return random_tensor(shape, function()
+    return low + (high - low) * math.random()
+  end, "float64")
+end
+
+function random_api.randint(low, high, size)
+  if type(low) ~= "number" or low % 1 ~= 0 or
+      type(high) ~= "number" or high % 1 ~= 0 then
+    error("numlua.random.randint: low and high must be integers", 2)
+  end
+  if low >= high then
+    error("numlua.random.randint: low must be less than high", 2)
+  end
+  local shape = random_shape(size, "randint")
+  return random_tensor(shape, function()
+    return math.random(low, high - 1)
+  end, "int64")
+end
+
+numlua.random = random_api
+
 local function export(module)
   for name, fn in pairs(module) do
     if numlua[name] ~= nil then

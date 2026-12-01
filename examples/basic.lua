@@ -212,6 +212,15 @@ end, { 2, 3 }):format())
 print("lexsort: " .. table.concat(numlua.lexsort({
   numlua.array({ 1, 1, 0 }), numlua.array({ 0, 1, 0 }),
 }):totable(), ", "))
+numlua.random.seed(42)
+print("random rand: " ..
+  table.concat(numlua.random.rand(2, 2):reshape(-1):totable(), ", "))
+print("random randint: " ..
+  table.concat(numlua.random.randint(1, 5, { 4 }):totable(), ", "))
+print("random uniform: " ..
+  table.concat(numlua.random.uniform(-1, 1, { 2 }):totable(), ", "))
+print("random randn: " ..
+  table.concat(numlua.random.randn(2):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

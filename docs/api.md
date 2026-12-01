@@ -1780,6 +1780,15 @@ character. An optional `typeset` restricts candidates; `default` is the
 fallback character/dtype. `find_common_type` promotes the dtypes in two tables
 and returns a dtype name, defaulting to `"float64"` when both are empty.
 
+## Random
+
+### `numlua.random.seed(seed)`, `numlua.random.rand(...)`, `numlua.random.randn(...)`, `numlua.random.uniform(low, high[, size])`, `numlua.random.randint(low, high[, size])`
+
+LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
+`rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
+tensor with no dimensions). `uniform` defaults to `[0, 1)` and accepts a
+number/table size. `randint` uses an exclusive `high` and returns `int64`.
+
 ## NumPy `.npy` / `.npz` I/O
 
 ### `numlua.save(path_or_file, tensor[, options])`
@@ -2374,6 +2383,9 @@ dtype, or backend constraints are forwarded as-is.
   callback per element; `excluded` arguments pass through unchanged and an
   `otypes` table requests multiple outputs. `frompyfunc` requires fixed arity,
   and `lexsort` accepts only 1-D keys.
+- `numlua.random` uses the global `math.random` state; `rand`/`randn`/`uniform`
+  return `float64`, and `randint` uses an exclusive upper bound and returns
+  `int64`.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened
