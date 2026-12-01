@@ -5726,6 +5726,129 @@ function random_api.standard_exponential(size)
   return random_api.exponential(1, size)
 end
 
+function random_api.logistic(loc, scale, size)
+  loc, scale = loc or 0, scale or 1
+  if type(loc) ~= "number" or type(scale) ~= "number" or scale <= 0 then
+    error("numlua.random.logistic: loc must be numeric and scale positive", 2)
+  end
+  local shape = random_shape(size, "logistic")
+  return random_tensor(shape, function()
+    local draw = math.max(1e-15, math.min(1 - 1e-15, math.random()))
+    return loc + scale * math.log(draw / (1 - draw))
+  end, "float64")
+end
+
+function random_api.laplace(loc, scale, size)
+  loc, scale = loc or 0, scale or 1
+  if type(loc) ~= "number" or type(scale) ~= "number" or scale <= 0 then
+    error("numlua.random.laplace: loc must be numeric and scale positive", 2)
+  end
+  local shape = random_shape(size, "laplace")
+  return random_tensor(shape, function()
+    local draw = math.random() - 0.5
+    local tail = math.max(1e-15, 1 - 2 * math.abs(draw))
+    return loc - scale * (draw < 0 and -1 or 1) * math.log(tail)
+  end, "float64")
+end
+
+function random_api.rayleigh(scale, size)
+  scale = scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error("numlua.random.rayleigh: scale must be positive", 2)
+  end
+  local shape = random_shape(size, "rayleigh")
+  return random_tensor(shape, function()
+    return scale * math.sqrt(-2 * math.log(1 - math.random()))
+  end, "float64")
+end
+
+local function probability_vector(values, name)
+  local tensor
+  if torch.is_tensor(values) then tensor = values:to("float64")
+  else
+    local ok
+    ok, tensor = pcall(torch.tensor, values, { dtype = "float64" })
+    if not ok then tensor = nil end
+  end
+  if tensor == nil or tensor:dim() ~= 1 or tensor:numel() == 0 then
+    error("numlua.random." .. name .. ": probabilities must be a 1-D vector", 2)
+  end
+  local total = tensor:sum():item()
+  if total <= 0 then
+    error("numlua.random." .. name .. ": probabilities must have positive sum",
+      2)
+  end
+  return tensor, tensor / total, tensor:numel()
+end
+
+local function sample_count(shape)
+  local count = 1
+  for index = 1, #shape do count = count * shape[index] end
+  return count
+end
+
+function random_api.dirichlet(alpha, size)
+  local source, _, length = probability_vector(alpha, "dirichlet")
+  for index = 1, length do
+    if source:get(index) <= 0 then
+      error("numlua.random.dirichlet: alpha entries must be positive", 2)
+    end
+  end
+  local dimensions = random_shape(size, "dirichlet")
+  local count = sample_count(dimensions)
+  local rows = {}
+  for row = 1, count do
+    local values, total = {}, 0
+    for index = 1, length do
+      local value = gamma_value(source:get(index))
+      values[index], total = value, total + value
+    end
+    for index = 1, length do values[index] = values[index] / total end
+    rows[row] = values
+  end
+  local shape = { unpack(dimensions) }
+  shape[#shape + 1] = length
+  if #dimensions == 0 then return torch.tensor(rows[1], { dtype = "float64" }) end
+  return torch.tensor(rows, { dtype = "float64" }):reshape(shape)
+end
+
+function random_api.multinomial(trials, probabilities, size)
+  if type(trials) ~= "number" or trials % 1 ~= 0 or trials < 0 then
+    error("numlua.random.multinomial: trials must be a non-negative integer", 2)
+  end
+  local source, normalized, length = probability_vector(probabilities,
+    "multinomial")
+  if source:min():item() < 0 then
+    error("numlua.random.multinomial: probabilities must be non-negative", 2)
+  end
+  local dimensions = random_shape(size, "multinomial")
+  local count = sample_count(dimensions)
+  local cumulative = {}
+  local total = 0
+  for index = 1, length do
+    total = total + normalized:get(index)
+    cumulative[index] = total
+  end
+  local rows = {}
+  for row = 1, count do
+    local values = {}
+    for index = 1, length do values[index] = 0 end
+    for _ = 1, trials do
+      local draw = math.random()
+      local chosen = length
+      for index = 1, length do
+        if draw <= cumulative[index] then chosen = index break end
+      end
+      values[chosen] = values[chosen] + 1
+    end
+    rows[row] = values
+  end
+  local shape = { unpack(dimensions) }
+  shape[#shape + 1] = length
+  if #dimensions == 0 then return torch.tensor(rows[1], { dtype = "int64" }) end
+  return torch.tensor(rows, { dtype = "int64" }):reshape(shape)
+end
+
 numlua.random = random_api
 
 local function export(module)

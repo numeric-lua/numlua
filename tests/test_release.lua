@@ -119,7 +119,9 @@ test("new public API and format support are documented", function()
       "numlua.random.poisson", "numlua.random.geometric",
       "numlua.random.gamma", "numlua.random.standard_gamma",
       "numlua.random.beta", "numlua.random.chisquare",
-      "numlua.random.standard_exponential",
+      "numlua.random.standard_exponential", "numlua.random.logistic",
+      "numlua.random.laplace", "numlua.random.rayleigh",
+      "numlua.random.dirichlet", "numlua.random.multinomial",
       "numlua.spacing",
       "numlua.gcd", "numlua.lcm",
       "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
@@ -483,6 +485,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.random.gamma", 1, true) ~= nil and
       readme:find("numlua.random.chisquare", 1, true) ~= nil,
     "README.md does not document gamma/chisquare helpers")
+  assert_true(readme:find("numlua.random.logistic", 1, true) ~= nil and
+      readme:find("numlua.random.multinomial", 1, true) ~= nil,
+    "README.md does not document logistic/dirichlet helpers")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

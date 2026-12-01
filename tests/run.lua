@@ -174,6 +174,7 @@ local files = {
   "test_random2.lua",
   "test_random3.lua",
   "test_random4.lua",
+  "test_random5.lua",
   "test_ndindex.lua",
   "test_ndenumerate.lua",
   "test_block.lua",

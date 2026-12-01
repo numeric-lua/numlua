@@ -248,6 +248,16 @@ print("random chisquare: " ..
   table.concat(numlua.random.chisquare(3, { 2 }):totable(), ", "))
 print("random standard_exponential: " ..
   table.concat(numlua.random.standard_exponential({ 2 }):totable(), ", "))
+print("random logistic: " ..
+  table.concat(numlua.random.logistic(0, 1, { 2 }):totable(), ", "))
+print("random laplace: " ..
+  table.concat(numlua.random.laplace(0, 1, { 2 }):totable(), ", "))
+print("random rayleigh: " ..
+  table.concat(numlua.random.rayleigh(1, { 2 }):totable(), ", "))
+print("random dirichlet: " ..
+  numlua.random.dirichlet({ 1, 2, 3 }):format())
+print("random multinomial: " ..
+  table.concat(numlua.random.multinomial(5, { 0.2, 0.8 }):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

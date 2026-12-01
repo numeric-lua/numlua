@@ -1782,7 +1782,7 @@ and returns a dtype name, defaulting to `"float64"` when both are empty.
 
 ## Random
 
-### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`
+### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`
 
 `seed(seed)`, `rand(...)`, `randn(...)`, `uniform(low, high[, size])`,
 `randint(low, high[, size])`, `normal([loc[, scale[, size]]])`,
@@ -1792,7 +1792,10 @@ and returns a dtype name, defaulting to `"float64"` when both are empty.
 `exponential([scale[, size]])`, `poisson(lam[, size])`,
 `geometric(probability[, size])`, `gamma(shape[, scale[, size]])`,
 `standard_gamma(shape[, size])`, `beta(alpha, beta[, size])`,
-`chisquare(df[, size])`, and `standard_exponential([size])`.
+`chisquare(df[, size])`, `standard_exponential([size])`,
+`logistic([loc[, scale[, size]]])`, `laplace([loc[, scale[, size]]])`,
+`rayleigh([scale[, size]])`, `dirichlet(alpha[, size])`, and
+`multinomial(trials, probabilities[, size])`.
 
 LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
 `rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
@@ -1804,7 +1807,9 @@ optional weights and replacement. `shuffle` mutates a 1-D tensor, and
 `permutation` returns a shuffled copy (or `1..n` for an integer). `gamma`
 uses Marsaglia-Tsang; `standard_gamma` fixes scale to 1, `beta` uses gamma
 ratios, `chisquare` uses `gamma(df/2, 2)`, and `standard_exponential` is
-`exponential(1)`.
+`exponential(1)`. `logistic`/`laplace`/`rayleigh` use inverse-CDF sampling;
+`dirichlet` normalizes gamma draws, and `multinomial` counts categorical
+trials.
 `standard_normal`/`random_sample` are convenience aliases for normal/random
 uniform generation. `exponential` uses inverse-CDF sampling, `poisson` uses an
 exact loop below rate 50 and a normal approximation above, and `geometric`
@@ -2412,8 +2417,10 @@ dtype, or backend constraints are forwarded as-is.
   `geometric` return `int64` (`randint` uses an exclusive upper bound).
   `poisson` switches to a normal approximation at rate 50. `gamma` uses
   Marsaglia-Tsang, `beta` uses gamma ratios, and `chisquare` uses
-  `gamma(df/2, 2)`. `shuffle` supports only 1-D tensors, and `permutation`
-  returns `1..n` for an integer source.
+  `gamma(df/2, 2)`. `logistic`/`laplace`/`rayleigh` use inverse-CDF sampling;
+  `dirichlet` normalizes gamma draws, and `multinomial` counts categorical
+  trials. `shuffle` supports only 1-D tensors, and `permutation` returns `1..n`
+  for an integer source.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened
