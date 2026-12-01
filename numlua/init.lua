@@ -5601,6 +5601,62 @@ function random_api.permutation(source)
   return random_api.shuffle(values)
 end
 
+function random_api.standard_normal(size)
+  return random_api.normal(0, 1, size)
+end
+
+function random_api.random_sample(size)
+  local shape = random_shape(size, "random_sample")
+  return random_tensor(shape, math.random, "float64")
+end
+
+function random_api.exponential(scale, size)
+  scale = scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error("numlua.random.exponential: scale must be positive", 2)
+  end
+  local shape = random_shape(size, "exponential")
+  return random_tensor(shape, function()
+    return -scale * math.log(1 - math.random())
+  end, "float64")
+end
+
+function random_api.poisson(lam, size)
+  if type(lam) ~= "number" or lam < 0 then
+    error("numlua.random.poisson: lam must be non-negative", 2)
+  end
+  local shape = random_shape(size, "poisson")
+  return random_tensor(shape, function()
+    if lam >= 50 then
+      -- Normal approximation for large rates; documented limitation.
+      local u1 = 1 - math.random()
+      local u2 = math.random()
+      local z = math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+      local value = math.floor(lam + math.sqrt(lam) * z + 0.5)
+      return value < 0 and 0 or value
+    end
+    local limit, count, product = math.exp(-lam), 0, 1
+    repeat
+      count = count + 1
+      product = product * math.random()
+    until product <= limit
+    return count - 1
+  end, "int64")
+end
+
+function random_api.geometric(probability, size)
+  if type(probability) ~= "number" or probability <= 0 or probability > 1 then
+    error("numlua.random.geometric: probability must be in (0, 1]", 2)
+  end
+  local shape = random_shape(size, "geometric")
+  return random_tensor(shape, function()
+    if probability == 1 then return 1 end
+    local draw = 1 - math.random()
+    return math.max(1, math.ceil(math.log(draw) /
+      math.log(1 - probability)))
+  end, "int64")
+end
+
 numlua.random = random_api
 
 local function export(module)

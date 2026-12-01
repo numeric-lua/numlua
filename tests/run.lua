@@ -172,6 +172,7 @@ local files = {
   "test_vectorize_extra.lua",
   "test_random.lua",
   "test_random2.lua",
+  "test_random3.lua",
   "test_ndindex.lua",
   "test_ndenumerate.lua",
   "test_block.lua",

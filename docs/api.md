@@ -1782,7 +1782,15 @@ and returns a dtype name, defaulting to `"float64"` when both are empty.
 
 ## Random
 
-### `numlua.random.seed(seed)`, `numlua.random.rand(...)`, `numlua.random.randn(...)`, `numlua.random.uniform(low, high[, size])`, `numlua.random.randint(low, high[, size])`, `numlua.random.normal([loc[, scale[, size]]])`, `numlua.random.binomial(trials, probability[, size])`, `numlua.random.choice(source[, size[, replace[, probabilities]]])`, `numlua.random.shuffle(t)`, `numlua.random.permutation(source)`
+### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`
+
+`seed(seed)`, `rand(...)`, `randn(...)`, `uniform(low, high[, size])`,
+`randint(low, high[, size])`, `normal([loc[, scale[, size]]])`,
+`binomial(trials, probability[, size])`,
+`choice(source[, size[, replace[, probabilities]]])`, `shuffle(t)`,
+`permutation(source)`, `standard_normal([size])`, `random_sample([size])`,
+`exponential([scale[, size]])`, `poisson(lam[, size])`, and
+`geometric(probability[, size])`.
 
 LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
 `rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
@@ -1792,6 +1800,10 @@ number/table size. `randint` uses an exclusive `high` and returns `int64`.
 `choice` samples from a 1-D tensor/table (or `1..n` for an integer) with
 optional weights and replacement. `shuffle` mutates a 1-D tensor, and
 `permutation` returns a shuffled copy (or `1..n` for an integer).
+`standard_normal`/`random_sample` are convenience aliases for normal/random
+uniform generation. `exponential` uses inverse-CDF sampling, `poisson` uses an
+exact loop below rate 50 and a normal approximation above, and `geometric`
+returns positive trial counts.
 
 ## NumPy `.npy` / `.npz` I/O
 
@@ -2387,10 +2399,12 @@ dtype, or backend constraints are forwarded as-is.
   callback per element; `excluded` arguments pass through unchanged and an
   `otypes` table requests multiple outputs. `frompyfunc` requires fixed arity,
   and `lexsort` accepts only 1-D keys.
-- `numlua.random` uses the global `math.random` state; `rand`/`randn`/`uniform`/
-  `normal` return `float64`, and `randint`/`binomial` return `int64`
-  (`randint` uses an exclusive upper bound). `shuffle` supports only 1-D
-  tensors, and `permutation` returns `1..n` for an integer source.
+- `numlua.random` uses the global `math.random` state;
+  `rand`/`randn`/`uniform`/`normal`/`standard_normal`/`random_sample`/
+  `exponential` return `float64`, and `randint`/`binomial`/`poisson`/
+  `geometric` return `int64` (`randint` uses an exclusive upper bound).
+  `poisson` switches to a normal approximation at rate 50. `shuffle` supports
+  only 1-D tensors, and `permutation` returns `1..n` for an integer source.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened

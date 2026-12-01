@@ -232,6 +232,14 @@ numlua.random.shuffle(shuffled)
 print("random shuffle: " .. table.concat(shuffled:totable(), ", "))
 print("random permutation: " ..
   table.concat(numlua.random.permutation(4):totable(), ", "))
+print("random standard_normal: " ..
+  table.concat(numlua.random.standard_normal({ 2 }):totable(), ", "))
+print("random exponential: " ..
+  table.concat(numlua.random.exponential(1, { 2 }):totable(), ", "))
+print("random poisson: " ..
+  table.concat(numlua.random.poisson(3, { 2 }):totable(), ", "))
+print("random geometric: " ..
+  table.concat(numlua.random.geometric(0.5, { 2 }):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(
