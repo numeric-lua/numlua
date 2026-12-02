@@ -135,10 +135,11 @@
 - Add `linalg.matmul/matvec/vecmat`, `matrix_transpose`, and `permute_dims`.
 - Add `polyfit` weights/rcond/full/cov and `cov` fweights/aweights.
 - Add `random.standard_t/f/negative_binomial/logseries/multivariate_normal`.
+- Add float formatting helpers and custom array formatters.
 
 ### Tests
 
-- 741 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 746 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -211,7 +212,8 @@
   matmul/matvec/vecmat and transpose aliases;
   `test_polyfit_cov_weights.lua` covers weighted fits, rank/full/covariance, and
   weighted covariance; `test_random7.lua` covers t/f/negative-binomial/
-  logseries/multivariate-normal sampling.
+  logseries/multivariate-normal sampling; `test_formatting_float.lua` covers
+  float formatting and custom formatters.
 
 ## 0.26.0 — 2026-11-24
 

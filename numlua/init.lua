@@ -309,11 +309,13 @@ end
 local ARRAY2STRING_OPTIONS = {
   precision = true, separator = true, prefix = true, suffix = true,
   threshold = true, edgeitems = true, max_line_width = true, sign = true,
+  formatter = true,
 }
 
 local PRINT_OPTIONS = {
   precision = 8, separator = " ", prefix = "", suffix = "",
   threshold = 0, edgeitems = 3, max_line_width = nil, sign = "-",
+  formatter = nil,
 }
 
 local function validate_print_options(options, name)
@@ -347,6 +349,7 @@ function numlua.set_printoptions(options)
     PRINT_OPTIONS = {
       precision = 8, separator = " ", prefix = "", suffix = "",
       threshold = 0, edgeitems = 3, max_line_width = nil, sign = "-",
+      formatter = nil,
     }
     return
   end
@@ -368,6 +371,19 @@ function numlua.set_printoptions(options)
   end
   if updated.sign ~= "-" and updated.sign ~= "+" and updated.sign ~= " " then
     error("numlua.set_printoptions: sign must be '-', '+', or ' '", 2)
+  end
+  if updated.formatter ~= nil and type(updated.formatter) ~= "function" and
+      type(updated.formatter) ~= "table" then
+    error("numlua.set_printoptions: formatter must be a function, table, " ..
+      "or nil", 2)
+  end
+  if type(updated.formatter) == "table" then
+    for key, value in pairs(updated.formatter) do
+      if type(key) ~= "string" or type(value) ~= "function" then
+        error("numlua.set_printoptions: formatter table must map dtype " ..
+          "names to functions", 2)
+      end
+    end
   end
   PRINT_OPTIONS = updated
 end
@@ -411,11 +427,33 @@ function numlua.array2string(t, options)
   if settings.sign ~= "-" and settings.sign ~= "+" and settings.sign ~= " " then
     error("numlua.array2string: sign must be '-', '+', or ' '", 2)
   end
+  if settings.formatter ~= nil and type(settings.formatter) ~= "function" and
+      type(settings.formatter) ~= "table" then
+    error("numlua.array2string: formatter must be a function, table, or nil",
+      2)
+  end
   local dtype = t:dtype()
+  local formatter = settings.formatter
+  if type(formatter) == "table" then
+    for key, value in pairs(formatter) do
+      if type(key) ~= "string" or type(value) ~= "function" then
+        error("numlua.array2string: formatter table must map dtype names " ..
+          "to functions", 2)
+      end
+    end
+    formatter = formatter[dtype]
+  end
   local integer = dtype == "int64" or dtype == "int32" or dtype == "int16"
     or dtype == "int8" or dtype == "uint8"
   local function format_value(value)
     if type(value) == "string" then return value end
+    if formatter ~= nil then
+      local text = formatter(value)
+      if type(text) ~= "string" then
+        error("numlua.array2string: formatter must return strings", 2)
+      end
+      return text
+    end
     if type(value) == "boolean" then return value and "True" or "False" end
     local text
     if integer then text = tostring(math.floor(value))
@@ -478,6 +516,55 @@ numlua.array_str = numlua.array2string
 function numlua.array_repr(t, options)
   check_tensor(t, "array_repr")
   return "array(" .. numlua.array2string(t, options) .. ")"
+end
+
+local function float_format_options(value, name, options, scientific)
+  if type(value) ~= "number" then
+    error("numlua." .. name .. " expects a number", 2)
+  end
+  options = options or {}
+  if type(options) ~= "table" then
+    error("numlua." .. name .. ": options must be a table or nil", 3)
+  end
+  for key in pairs(options) do
+    if key ~= "precision" and key ~= "trim" and key ~= "sign" and
+        key ~= "unique" then
+      error("numlua." .. name .. ": unknown option '" .. tostring(key) .. "'",
+        3)
+    end
+  end
+  local precision = options.precision == nil and 6 or options.precision
+  if type(precision) ~= "number" or precision % 1 ~= 0 or precision < 0 then
+    error("numlua." .. name .. ": precision must be a non-negative integer",
+      3)
+  end
+  local trim = options.trim or "k"
+  if trim ~= "k" and trim ~= "0" and trim ~= "-" then
+    error("numlua." .. name .. ": trim must be 'k', '0', or '-'", 3)
+  end
+  local text = string.format(scientific and ("%." .. precision .. "e")
+    or ("%." .. precision .. "f"), value)
+  if trim ~= "k" then
+    local mantissa, exponent = text:match("^(.-)([eE][+-]%d+)$")
+    if mantissa ~= nil then
+      mantissa = mantissa:gsub("0+$", "")
+      if trim == "-" then mantissa = mantissa:gsub("%.$", "") end
+      text = mantissa .. exponent
+    else
+      text = text:gsub("0+$", "")
+      if trim == "-" then text = text:gsub("%.$", "") end
+    end
+  end
+  if options.sign and value >= 0 then text = "+" .. text end
+  return text
+end
+
+function numlua.format_float_positional(value, options)
+  return float_format_options(value, "format_float_positional", options, false)
+end
+
+function numlua.format_float_scientific(value, options)
+  return float_format_options(value, "format_float_scientific", options, true)
 end
 
 function numlua.isrealobj(value)

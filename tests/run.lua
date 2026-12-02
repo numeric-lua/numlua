@@ -163,6 +163,7 @@ local files = {
   "test_array2string.lua",
   "test_printoptions.lua",
   "test_printoptions2.lua",
+  "test_formatting_float.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

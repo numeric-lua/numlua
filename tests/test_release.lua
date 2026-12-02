@@ -98,7 +98,8 @@ test("new public API and format support are documented", function()
       "numlua.typename", "numlua.obj2sctype", "numlua.sctype2char",
       "numlua.common_type", "numlua.place", "numlua.fill_diagonal",
       "numlua.set_printoptions", "numlua.get_printoptions",
-      "numlua.printoptions",
+      "numlua.printoptions", "numlua.format_float_positional",
+      "numlua.format_float_scientific",
       "numlua.bitwise_and", "numlua.bitwise_or", "numlua.bitwise_xor",
       "numlua.issctype", "numlua.issubsctype", "numlua.maximum_sctype",
       "numlua.expm1", "numlua.logaddexp", "numlua.logaddexp2",
@@ -489,6 +490,9 @@ test("new public API and format support are documented", function()
     "README.md does not document convolution/i0/nextafter helpers")
   assert_true(readme:find("numlua.printoptions", 1, true) ~= nil,
     "README.md does not document scoped print options")
+  assert_true(readme:find("numlua.format_float_positional", 1, true) ~= nil and
+      readme:find("numlua.format_float_scientific", 1, true) ~= nil,
+    "README.md does not document float formatters")
   assert_true(readme:find("numlua.fromfunction", 1, true) ~= nil and
       readme:find("numlua.lexsort", 1, true) ~= nil,
     "README.md does not document vectorization/lexsort helpers")
