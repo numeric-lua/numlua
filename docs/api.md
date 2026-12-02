@@ -1224,6 +1224,11 @@ local q, r = la.qr(a)
 | `numlua.linalg.matrix_rank(t[, tolerance])` | SVD-based numerical rank (0-D int64 tensor for a matrix, batched for stacks) |
 | `numlua.linalg.slogdet(t)` | sign/log-absolute determinant; Lua numbers for a matrix, tensors for batches |
 | `numlua.linalg.kron(a, b)` | 1-D/2-D Kronecker product, following `b`'s dtype |
+| `numlua.linalg.matmul(a, b)` | linalg alias for matrix multiplication |
+| `numlua.linalg.matvec(a, b)` | matrix-vector product with batch broadcasting |
+| `numlua.linalg.vecmat(a, b)` | vector-matrix product with batch broadcasting |
+| `numlua.matrix_transpose(t)` | swap the last two axes |
+| `numlua.permute_dims(t[, axes])` | NumPy 2.0 alias for `transpose` |
 
 `svd` accepts rectangular matrices and stacks. `qr` returns the ATen shapes for
 the chosen mode. `inv`, `det`, `slogdet`, `cholesky`, `eigh`, `eigvalsh`, `svd`,
@@ -1240,7 +1245,10 @@ Additional matrix helpers:
 | `linalg.lstsq(a, b[, rcond])` | minimum-norm least-squares solution (batched) |
 | `linalg.matrix_norm(t[, ord])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched) |
 
-`matrix_norm` returns a 0-D tensor for a matrix and a batch tensor for stacks.
+`matvec`/`vecmat` use the last matrix/vector dimensions and broadcast batch
+axes. `matrix_transpose` requires at least 2-D input; `permute_dims` shares
+`transpose` axis validation. `matrix_norm` returns a 0-D tensor for a matrix
+and a batch tensor for stacks.
 `ord=2` is the spectral norm (largest singular value), `ord=-2` the smallest
 singular value, and `"nuc"` the nuclear norm; all three use the SVD. `"fro"` is
 the default Frobenius norm, and the remaining orders follow NumPy's max/min
@@ -2388,7 +2396,9 @@ dtype, or backend constraints are forwarded as-is.
   `vector_norm` delegates to `norm`. `inv`/`det`/`slogdet`/`cholesky`/`eigh`/
   `eigvalsh`/`svd`/`svdvals`/`lu`/`lu_solve`/`solve`/`qr`/`cond`/
   `matrix_rank`/`matrix_power`/`pinv`/`lstsq`/`matrix_norm` accept leading
-  batch axes.
+  batch axes. `matvec`/`vecmat` use the last dimensions and broadcast batch
+  axes; `matmul` is a thin linalg alias. `matrix_transpose` needs at least
+  2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
   be 1-D for the selected axis or have the full input shape; integer input
   follows ATen's promotion to `float32`.

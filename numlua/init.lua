@@ -1851,6 +1851,23 @@ function numlua.transpose(t, axes)
   return t:permute(axes)
 end
 
+function numlua.permute_dims(t, axes)
+  return numlua.transpose(t, axes)
+end
+
+function numlua.matrix_transpose(t)
+  check_tensor(t, "matrix_transpose")
+  local ndim = t:dim()
+  if ndim < 2 then
+    error("numlua.matrix_transpose expects at least a 2-D tensor", 2)
+  end
+  local axes = {}
+  for index = 1, ndim - 2 do axes[index] = index end
+  axes[#axes + 1] = ndim
+  axes[#axes + 1] = ndim - 1
+  return numlua.transpose(t, axes)
+end
+
 -- ravel returns a C-order (contiguous) 1-D view/copy.
 function numlua.ravel(t)
   check_tensor(t, "ravel")

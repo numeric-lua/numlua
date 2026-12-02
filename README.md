@@ -323,7 +323,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
-| Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm` |
+| Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm`, `linalg.matmul`, `linalg.matvec`, `linalg.vecmat`, `matrix_transpose`, `permute_dims` |
 | Random | `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy` |
 | Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `issctype`, `issubsctype`, `typename`, `obj2sctype`, `sctype2char`, `maximum_sctype`, `common_type`, `mintypecode`, `find_common_type`, `iinfo`, `finfo` |
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
@@ -442,7 +442,9 @@ and `numlua.find_common_type` add dtype introspection/promotion helpers;
 `numlua.iinfo`/`numlua.finfo` expose integer/floating limits.
 
 `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape tensor
-systems into matrix operations. `numlua.linalg.lu` returns `P, L, U`,
+systems into matrix operations. `numlua.linalg.matmul`, `numlua.linalg.matvec`, and
+`numlua.linalg.vecmat` provide explicit matrix/vector products, and `numlua.matrix_transpose`/
+`numlua.permute_dims` expose the NumPy 2.0 transpose aliases. `numlua.linalg.lu` returns `P, L, U`,
 `numlua.linalg.lu_solve` solves using
 existing factors, `numlua.linalg.svdvals` returns the singular-value vector,
 and `numlua.linalg.vector_norm` mirrors `norm`.
@@ -803,7 +805,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 725 tests.
+It currently contains 731 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

@@ -383,6 +383,16 @@ print("batched lstsq:\n" .. la.lstsq(stacked,
 print("batched matrix_norm: " ..
   table.concat(la.matrix_norm(stacked):totable(), ", "))
 print("batched multi_dot:\n" .. la.multi_dot({ stacked, stacked }):format())
+print("linalg matvec: " .. table.concat(la.matvec(
+  numlua.array({ { 1, 2 }, { 3, 4 } }), numlua.array({ 1, 1 })):totable(),
+  ", "))
+print("linalg vecmat: " .. table.concat(la.vecmat(
+  numlua.array({ 1, 2 }), numlua.array({ { 1, 2 }, { 3, 4 } })):totable(),
+  ", "))
+print("matrix_transpose:\n" .. numlua.matrix_transpose(
+  numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } })):format())
+print("permute_dims:\n" .. numlua.permute_dims(
+  numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } }), { 2, 1 }):format())
 local bp, bl, bu = la.lu(stacked)
 print("batched lu_solve:\n" .. la.lu_solve(bp, bl, bu,
   numlua.array({ { 2, 8 }, { 3, 10 } }, { dtype = "float64" })):format())

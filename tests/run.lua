@@ -279,6 +279,7 @@ local files = {
   "test_linalg_more.lua",
   "test_linalg_lu.lua",
   "test_linalg_lu_solve.lua",
+  "test_linalg_aliases.lua",
   "test_multi_dot_batch.lua",
   "test_batched_linalg.lua",
   "test_batched_linalg2.lua",

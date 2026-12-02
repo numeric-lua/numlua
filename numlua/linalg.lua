@@ -454,6 +454,41 @@ function linalg.cond(t, p)
   return norm_value(t):mul(norm_value(inverse)):to(dtype)
 end
 
+function linalg.matvec(a, b)
+  tensor(a, "matvec")
+  tensor(b, "matvec")
+  if a:dim() < 2 or b:dim() < 1 then
+    error("numlua.linalg.matvec expects a matrix and a vector", 2)
+  end
+  if a:size(a:dim()) ~= b:size(b:dim()) then
+    error("numlua.linalg.matvec: incompatible matrix/vector shapes", 2)
+  end
+  local result = a:matmul(b:unsqueeze(b:dim() + 1))
+  return result:squeeze(result:dim())
+end
+
+function linalg.vecmat(a, b)
+  tensor(a, "vecmat")
+  tensor(b, "vecmat")
+  if a:dim() < 1 or b:dim() < 2 then
+    error("numlua.linalg.vecmat expects a vector and a matrix", 2)
+  end
+  if a:size(a:dim()) ~= b:size(b:dim() - 1) then
+    error("numlua.linalg.vecmat: incompatible vector/matrix shapes", 2)
+  end
+  local shape = a:sizes()
+  table.insert(shape, #shape, 1)
+  local vector = a:reshape(shape)
+  local result = vector:matmul(b)
+  return result:squeeze(a:dim())
+end
+
+function linalg.matmul(a, b)
+  tensor(a, "matmul")
+  tensor(b, "matmul")
+  return a:matmul(b)
+end
+
 function linalg.vdot(a, b)
   tensor(a, "vdot")
   tensor(b, "vdot")

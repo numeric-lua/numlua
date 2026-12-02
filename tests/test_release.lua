@@ -130,6 +130,9 @@ test("new public API and format support are documented", function()
       "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
       "numlua.mintypecode", "numlua.find_common_type",
       "numlua.iinfo", "numlua.finfo",
+      "numlua.linalg.matmul", "numlua.linalg.matvec",
+      "numlua.linalg.vecmat", "numlua.matrix_transpose",
+      "numlua.permute_dims",
       "numlua.invert", "numlua.bitwise_not", "numlua.left_shift",
       "numlua.right_shift",
       "numlua.fromregex", "numlua.isrealobj", "numlua.iscomplexobj",
@@ -460,6 +463,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.iinfo", 1, true) ~= nil and
       readme:find("numlua.finfo", 1, true) ~= nil,
     "README.md does not document dtype limits")
+  assert_true(readme:find("numlua.linalg.matvec", 1, true) ~= nil and
+      readme:find("numlua.matrix_transpose", 1, true) ~= nil,
+    "README.md does not document linalg aliases")
   assert_true(readme:find("numlua.expm1", 1, true) ~= nil and
       readme:find("numlua.ldexp", 1, true) ~= nil,
     "README.md does not document the extra transcendental ufuncs")
