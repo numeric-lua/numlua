@@ -122,6 +122,9 @@ test("new public API and format support are documented", function()
       "numlua.random.standard_exponential", "numlua.random.logistic",
       "numlua.random.laplace", "numlua.random.rayleigh",
       "numlua.random.dirichlet", "numlua.random.multinomial",
+      "numlua.random.pareto", "numlua.random.weibull",
+      "numlua.random.lognormal", "numlua.random.gumbel",
+      "numlua.random.standard_cauchy",
       "numlua.spacing",
       "numlua.gcd", "numlua.lcm",
       "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
@@ -488,6 +491,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.random.logistic", 1, true) ~= nil and
       readme:find("numlua.random.multinomial", 1, true) ~= nil,
     "README.md does not document logistic/dirichlet helpers")
+  assert_true(readme:find("numlua.random.pareto", 1, true) ~= nil and
+      readme:find("numlua.random.standard_cauchy", 1, true) ~= nil,
+    "README.md does not document pareto/cauchy helpers")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

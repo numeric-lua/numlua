@@ -129,10 +129,11 @@
 - Add `random.standard_normal/random_sample/exponential/poisson/geometric`.
 - Add `random.gamma/standard_gamma/beta/chisquare/standard_exponential`.
 - Add `random.logistic/laplace/rayleigh/dirichlet/multinomial`.
+- Add `random.pareto/weibull/lognormal/gumbel/standard_cauchy`.
 
 ### Tests
 
-- 715 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 720 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -198,7 +199,8 @@
   covers normal/binomial sampling, choice, shuffle, and permutation;
   `test_random3.lua` covers the additional distributions; `test_random4.lua`
   covers gamma/beta/chisquare/standard_exponential; `test_random5.lua` covers
-  logistic/laplace/rayleigh/dirichlet/multinomial.
+  logistic/laplace/rayleigh/dirichlet/multinomial; `test_random6.lua` covers
+  pareto/weibull/lognormal/gumbel/standard_cauchy.
 
 ## 0.26.0 — 2026-11-24
 

@@ -258,6 +258,16 @@ print("random dirichlet: " ..
   numlua.random.dirichlet({ 1, 2, 3 }):format())
 print("random multinomial: " ..
   table.concat(numlua.random.multinomial(5, { 0.2, 0.8 }):totable(), ", "))
+print("random pareto: " ..
+  table.concat(numlua.random.pareto(2, { 2 }):totable(), ", "))
+print("random weibull: " ..
+  table.concat(numlua.random.weibull(2, { 2 }):totable(), ", "))
+print("random lognormal: " ..
+  table.concat(numlua.random.lognormal(0, 0.5, { 2 }):totable(), ", "))
+print("random gumbel: " ..
+  table.concat(numlua.random.gumbel(0, 1, { 2 }):totable(), ", "))
+print("random standard_cauchy: " ..
+  table.concat(numlua.random.standard_cauchy({ 2 }):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

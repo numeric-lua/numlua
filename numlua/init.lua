@@ -5849,6 +5849,61 @@ function random_api.multinomial(trials, probabilities, size)
   return torch.tensor(rows, { dtype = "int64" }):reshape(shape)
 end
 
+function random_api.pareto(shape, size)
+  if type(shape) ~= "number" or shape <= 0 then
+    error("numlua.random.pareto: shape must be positive", 2)
+  end
+  local dimensions = random_shape(size, "pareto")
+  return random_tensor(dimensions, function()
+    return (1 - math.random()) ^ (-1 / shape)
+  end, "float64")
+end
+
+function random_api.weibull(shape, size)
+  if type(shape) ~= "number" or shape <= 0 then
+    error("numlua.random.weibull: shape must be positive", 2)
+  end
+  local dimensions = random_shape(size, "weibull")
+  return random_tensor(dimensions, function()
+    return (-math.log(1 - math.random())) ^ (1 / shape)
+  end, "float64")
+end
+
+function random_api.lognormal(mean, sigma, size)
+  mean, sigma = mean or 0, sigma or 1
+  if type(mean) ~= "number" or type(sigma) ~= "number" or sigma < 0 then
+    error("numlua.random.lognormal: mean must be numeric and sigma " ..
+      "non-negative", 2)
+  end
+  local dimensions = random_shape(size, "lognormal")
+  return random_tensor(dimensions, function()
+    local u1 = 1 - math.random()
+    local u2 = math.random()
+    local z = math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+    return math.exp(mean + sigma * z)
+  end, "float64")
+end
+
+function random_api.gumbel(loc, scale, size)
+  loc, scale = loc or 0, scale or 1
+  if type(loc) ~= "number" or type(scale) ~= "number" or scale <= 0 then
+    error("numlua.random.gumbel: loc must be numeric and scale positive", 2)
+  end
+  local dimensions = random_shape(size, "gumbel")
+  return random_tensor(dimensions, function()
+    local draw = math.max(1e-15, 1 - math.random())
+    return loc - scale * math.log(-math.log(draw))
+  end, "float64")
+end
+
+function random_api.standard_cauchy(size)
+  local dimensions = random_shape(size, "standard_cauchy")
+  return random_tensor(dimensions, function()
+    local draw = math.max(1e-15, math.min(1 - 1e-15, math.random()))
+    return math.tan(math.pi * (draw - 0.5))
+  end, "float64")
+end
+
 numlua.random = random_api
 
 local function export(module)
