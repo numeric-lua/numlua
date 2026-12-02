@@ -137,6 +137,19 @@ print("correlation:\n" .. numlua.corrcoef(numlua.array({
 local fit = numlua.polyfit(numlua.array({ 0, 1, 2, 3 }),
   numlua.array({ 3, 5, 7, 9 }), 1)
 print("polyfit: " .. table.concat(fit:totable(), ", "))
+local weighted = numlua.polyfit(numlua.array({ 0, 1, 2 }),
+  numlua.array({ 1, 3, 100 }), 1, nil, nil, { 1, 1, 0 })
+print("polyfit weights: " .. table.concat(weighted:totable(), ", "))
+local _, _, rank, singular = numlua.polyfit(numlua.array({ 0, 1, 2, 3 }),
+  numlua.array({ 0, 1, 4, 9 }), 2, nil, true)
+print("polyfit full: " .. tostring(rank:item()) .. "/" ..
+  tostring(singular:numel()))
+local _, coefficient_covariance = numlua.polyfit(
+  numlua.array({ 0, 1, 2, 3 }), numlua.array({ 1, 3, 5, 7 }), 1,
+  nil, false, nil, true)
+print("polyfit cov: " .. tostring(coefficient_covariance:numel()))
+print("cov fweights: " .. tostring(numlua.cov(
+  numlua.array({ 1, 2, 3 }), nil, true, 0, { 1, 1, 2 }):item()))
 print("polyval at 2: " .. tostring(numlua.polyval(fit, 2):item()))
 print("polyadd: " .. table.concat(numlua.polyadd({ 1, 2 }, { 1 }):totable(),
   ", "))

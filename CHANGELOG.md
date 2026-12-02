@@ -133,10 +133,11 @@
 - Add `iinfo`/`finfo`, casting modes for `can_cast`, and vectorized
   `nextafter`/`spacing` for float64 tensors.
 - Add `linalg.matmul/matvec/vecmat`, `matrix_transpose`, and `permute_dims`.
+- Add `polyfit` weights/rcond/full/cov and `cov` fweights/aweights.
 
 ### Tests
 
-- 731 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 736 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -206,7 +207,9 @@
   pareto/weibull/lognormal/gumbel/standard_cauchy;
   `test_dtype_info_adjacent.lua` covers iinfo/finfo, casting modes, and
   vectorized adjacent-double helpers; `test_linalg_aliases.lua` covers
-  matmul/matvec/vecmat and transpose aliases.
+  matmul/matvec/vecmat and transpose aliases;
+  `test_polyfit_cov_weights.lua` covers weighted fits, rank/full/covariance, and
+  weighted covariance.
 
 ## 0.26.0 — 2026-11-24
 

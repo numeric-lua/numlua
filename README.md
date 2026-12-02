@@ -368,7 +368,8 @@ last one. `numlua.interp` performs linear interpolation over a strictly
 increasing 1-D grid and keeps the shape of its coordinate input. `numlua.unwrap`
 removes phase jumps along a 1-based axis with a configurable period and
 discontinuity threshold. `numlua.polyval` evaluates descending-degree
-coefficients and `numlua.polyfit` performs an SVD least-squares fit.
+coefficients and `numlua.polyfit` performs an SVD least-squares fit with
+optional `rcond`, `full`, observation weights, and coefficient covariance.
 `numlua.poly` builds descending coefficients from roots, and
 `numlua.polyadd`/`polysub`/`polymul`/`polydiv` add descending-coefficient
 arithmetic; `numlua.polyder`/`polyint` differentiate or integrate polynomials.
@@ -805,7 +806,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 731 tests.
+It currently contains 736 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -934,12 +935,13 @@ This is an MVP, not a complete NumPy replacement:
 - `isrealobj` is always true and `iscomplexobj` always false because no complex
   dtypes are supported; `isfortran` is always false;
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D inputs,
-  `rowvar = false`, and optional `y` observations; `corrcoef` uses unit sample
-  covariance and clips round-off to `[-1, 1]`;
+  `rowvar = false`, optional `y`, `fweights`, and `aweights`; `corrcoef` uses
+  unit sample covariance and clips round-off to `[-1, 1]`;
 - `polyval`/`polyfit` use descending-degree coefficients; `polyfit` returns
-  `float64` and requires fewer degrees than data points. `poly` builds
-  coefficients from roots; polynomial arithmetic/calculus also uses descending
-  coefficients, returns `float64`, and trims exact leading zeros;
+  `float64` and requires fewer degrees than data points. Its optional
+  `rcond`/`full`/`w`/`cov` arguments follow NumPy's positional order. `poly`
+  builds coefficients from roots; polynomial arithmetic/calculus also uses
+  descending coefficients, returns `float64`, and trims exact leading zeros;
 - `deg2rad`/`rad2deg` and `sinc` promote non-floating input to `float64`;
   `heaviside` treats NaN as the `x2` branch. `expm1`, `logaddexp`,
   `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`/`arcsin`,

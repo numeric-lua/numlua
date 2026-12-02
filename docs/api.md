@@ -477,13 +477,15 @@ input's full shape; when `axis` is omitted, weights must match the full input
 shape. A zero sum of weights raises a `numlua.average:` error. With
 `returned = true`, the call also returns the sum-of-weights tensor.
 
-### `numlua.cov(m[, y[, rowvar[, ddof]]])`, `numlua.corrcoef`
+### `numlua.cov(m[, y[, rowvar[, ddof[, fweights[, aweights]]]]])`, `numlua.corrcoef`
 
 `cov` returns the sample covariance matrix with `ddof = 1` by default,
 following `np.cov`. Inputs may be 1-D or 2-D; `rowvar` defaults to `true`
 (rows are variables), and `rowvar = false` treats columns as variables.
-Optional `y` observations are stacked as additional variables. A one-variable
-input returns a 0-D tensor, and integer input promotes to `float64`.
+Optional `y` observations are stacked as additional variables. `fweights`
+must be non-negative integer frequencies and `aweights` non-negative analytic
+weights, both matching the observation count. A one-variable input returns a
+0-D tensor, and integer input promotes to `float64`.
 
 `corrcoef(m[, y[, rowvar]])` normalizes `cov` by the per-variable standard
 deviations and clips round-off to `[-1, 1]`.
@@ -628,12 +630,14 @@ rule. `coefficients` is a 1-D tensor or table; `x` may be a number, tensor, or
 table and keeps its shape. Two `float32` operands produce `float32`; other
 combinations produce `float64`.
 
-### `numlua.polyfit(x, y, degree)`
+### `numlua.polyfit(x, y, degree[, rcond[, full[, w[, cov]]]])`
 
 Least-squares polynomial fit of 1-D `x`/`y`, returning descending-degree
-`float64` coefficients. The implementation uses `vander` and the existing SVD
-`linalg.lstsq`; `degree` must be a non-negative integer smaller than the number
-of points.
+`float64` coefficients. `degree` must be a non-negative integer smaller than
+the number of points. The optional arguments follow NumPy's order: `rcond`
+controls the SVD cutoff, `full` also returns `residuals, rank, singular_values`,
+`w` supplies observation weights, and `cov` returns the coefficient covariance
+matrix (or adds it after the `full` results).
 
 ### `numlua.poly(roots)`
 
@@ -2461,9 +2465,11 @@ dtype, or backend constraints are forwarded as-is.
   supports the documented casting modes; `iinfo`/`finfo` report the facade's
   dtype limits. `nextafter`/`spacing` vectorize only on `float64` tensors.
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D input,
-  `rowvar = false`, and optional `y`; `corrcoef` clips round-off to `[-1, 1]`.
-- `polyval`/`polyfit` use descending-degree coefficients; `polyfit` uses the
-  SVD least-squares helper and returns `float64`. `poly` builds coefficients
+  `rowvar = false`, optional `y`, `fweights`/`aweights`; `corrcoef` clips
+  round-off to `[-1, 1]`.
+- `polyval`/`polyfit` use descending-degree coefficients; `polyfit` returns
+  `float64` and supports `rcond`/`full`/weights/covariance in NumPy's positional
+  order. `poly` builds coefficients
   from roots; polynomial arithmetic and calculus also use descending
   coefficients, return `float64`, and trim exact leading zeros; `iqr` is
   `quantile(0.75) - quantile(0.25)`.

@@ -466,6 +466,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.linalg.matvec", 1, true) ~= nil and
       readme:find("numlua.matrix_transpose", 1, true) ~= nil,
     "README.md does not document linalg aliases")
+  assert_true(readme:find("fweights", 1, true) ~= nil and
+      readme:find("rcond", 1, true) ~= nil,
+    "README.md does not document weighted covariance/polyfit options")
   assert_true(readme:find("numlua.expm1", 1, true) ~= nil and
       readme:find("numlua.ldexp", 1, true) ~= nil,
     "README.md does not document the extra transcendental ufuncs")

@@ -2276,7 +2276,7 @@ end
 
 -- cov follows np.cov's rowvar/default ddof behavior (sample covariance with
 -- ddof = 1).  Optional y observations are stacked as additional variables.
-function numlua.cov(m, y, rowvar, ddof)
+function numlua.cov(m, y, rowvar, ddof, fweights, aweights)
   check_tensor(m, "cov")
   if rowvar == nil then rowvar = true end
   if type(rowvar) ~= "boolean" then
@@ -2299,11 +2299,59 @@ function numlua.cov(m, y, rowvar, ddof)
   if count == 0 then
     error("numlua.cov needs at least one observation", 2)
   end
-  local centered = data:sub(data:mean(2, true))
-  local result = centered:matmul(centered:t()):div(count - ddof)
-  if result:numel() == 1 then
-    return result:reshape({})
+  local function weight_vector(value, label, integer_only)
+    if value == nil then return nil end
+    local weights
+    if torch.is_tensor(value) then
+      weights = value:to("float64")
+    else
+      local ok
+      ok, weights = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then weights = nil end
+    end
+    if weights == nil or weights:dim() ~= 1 or weights:numel() ~= count then
+      error("numlua.cov: " .. label .. " must be 1-D and match observations",
+        2)
+    end
+    if weights:min():item() < 0 then
+      error("numlua.cov: " .. label .. " must be non-negative", 2)
+    end
+    if integer_only then
+      for _, value in ipairs(weights:totable()) do
+        if value % 1 ~= 0 then
+          error("numlua.cov: fweights must be integers", 2)
+        end
+      end
+    end
+    return weights
   end
+  local frequency = weight_vector(fweights, "fweights", true)
+  local analytic = weight_vector(aweights, "aweights", false)
+  if frequency == nil and analytic == nil then
+    local centered = data:sub(data:mean(2, true))
+    local result = centered:matmul(centered:t()):div(count - ddof)
+    if result:numel() == 1 then return result:reshape({}) end
+    return result
+  end
+  data = data:to("float64")
+  local weights = frequency or torch.ones(count, { dtype = "float64" })
+  if analytic ~= nil then weights = weights:mul(analytic) end
+  local total = weights:sum():item()
+  if total <= 0 then
+    error("numlua.cov: weights must have positive sum", 2)
+  end
+  local mean = data:matmul(weights:reshape({ count, 1 })):div(total)
+  local centered = data:sub(mean)
+  local weighted = centered:mul(weights:reshape({ 1, count }))
+  local numerator = weighted:matmul(centered:t())
+  local denominator
+  if analytic ~= nil then
+    denominator = total - ddof * weights:mul(analytic):sum():item() / total
+  else
+    denominator = total - ddof
+  end
+  local result = numerator:div(denominator)
+  if result:numel() == 1 then return result:reshape({}) end
   return result
 end
 
@@ -3777,7 +3825,7 @@ end
 -- polyfit solves a least-squares polynomial fit and returns coefficients in
 -- descending-degree order.  It uses the existing Vandermonde and SVD least
 -- squares helpers, so no new solver lives here.
-function numlua.polyfit(x, y, degree)
+function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
   local function vector(value)
     if torch.is_tensor(value) then
       if value:dim() ~= 1 then
@@ -3805,9 +3853,80 @@ function numlua.polyfit(x, y, degree)
   if x:numel() <= degree then
     error("numlua.polyfit: degree must be smaller than the number of points", 2)
   end
+  if full ~= nil and type(full) ~= "boolean" then
+    error("numlua.polyfit: full must be a boolean or nil", 2)
+  end
+  if covariance ~= nil and type(covariance) ~= "boolean" then
+    error("numlua.polyfit: cov must be a boolean or nil", 2)
+  end
+  rcond = rcond or 1e-15
+  if type(rcond) ~= "number" or rcond < 0 then
+    error("numlua.polyfit: rcond must be non-negative or nil", 2)
+  end
+
   local design = numlua.vander(x, degree + 1, true)
-  local ascending = linalg.lstsq(design, y)
-  return numlua.flip(ascending, 1)
+  local target = y
+  if weights ~= nil then
+    local values
+    if torch.is_tensor(weights) then
+      values = weights:to("float64")
+    else
+      local ok
+      ok, values = pcall(torch.tensor, weights, { dtype = "float64" })
+      if not ok then values = nil end
+    end
+    if values == nil or values:dim() ~= 1 or
+        values:numel() ~= x:numel() then
+      error("numlua.polyfit: weights must be 1-D and match x", 2)
+    end
+    if values:min():item() < 0 then
+      error("numlua.polyfit: weights must be non-negative", 2)
+    end
+    if values:sum():item() <= 0 then
+      error("numlua.polyfit: weights must have positive sum", 2)
+    end
+    local scale = values:sqrt()
+    design = design:mul(scale:reshape({ x:numel(), 1 }))
+    target = y:mul(scale)
+  end
+
+  local u, singular, vh = linalg.svd(design, false)
+  local largest = singular:numel() > 0 and singular:max():item() or 0
+  local cutoff = rcond * (largest > 0 and largest or 1)
+  local rank = 0
+  for index = 1, singular:numel() do
+    if singular:get(index) > cutoff then rank = rank + 1 end
+  end
+  local ascending = linalg.pinv(design, rcond):matmul(target)
+  local coefficients = numlua.flip(ascending, 1)
+  local residuals = torch.empty({ 0 }, { dtype = "float64" })
+  if rank == degree + 1 and x:numel() > degree + 1 then
+    residuals = design:matmul(ascending):sub(target):pow(2):sum():reshape({})
+  end
+
+  local coefficient_covariance
+  if covariance then
+    if rank ~= degree + 1 or x:numel() <= degree + 1 then
+      error("numlua.polyfit: covariance requires a full-rank fit with " ..
+        "more points than coefficients", 2)
+    end
+    local normal = design:t():matmul(design)
+    coefficient_covariance = linalg.inv(normal):mul(
+      residuals:item() / (x:numel() - degree - 1))
+    coefficient_covariance = numlua.flip(
+      numlua.flip(coefficient_covariance, 1), 2)
+  end
+
+  if full then
+    local rank_tensor = torch.tensor(rank, { dtype = "int64" })
+    if covariance then
+      return coefficients, residuals, rank_tensor, singular,
+        coefficient_covariance
+    end
+    return coefficients, residuals, rank_tensor, singular
+  end
+  if covariance then return coefficients, coefficient_covariance end
+  return coefficients
 end
 
 local function polynomial_values(value, name)
