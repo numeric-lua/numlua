@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.27.0 — 2026-12-02
+
 ### Added
 
 - `numlua.broadcast_shapes(...)` exposes right-aligned shape arithmetic as a

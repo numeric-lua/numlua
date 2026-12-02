@@ -9,7 +9,7 @@ Load it with:
 
 ```lua
 local numlua = require("numlua")
-print(numlua.VERSION) -- "0.26.0"
+print(numlua.VERSION) -- "0.27.0"
 ```
 
 ## Conventions
