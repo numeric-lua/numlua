@@ -592,8 +592,9 @@ Evaluates the modified Bessel function of order zero using its power series.
 ### `numlua.nextafter(x, y)`, `numlua.spacing(x)`
 
 Return the next representable Lua double toward `y`, or the distance to the
-adjacent double in the direction of infinity. These are scalar helpers, not
-tensor ufuncs.
+adjacent double in the direction of infinity. Number-only calls return Lua
+numbers; `float64` tensor inputs are broadcast elementwise and return a
+`float64` tensor.
 
 ### `numlua.interp(x, xp, fp[, left[, right]])`
 
@@ -1750,7 +1751,8 @@ numlua.can_cast("int8", "int64") -- true
 ```
 
 This is a deliberately small safe-promotion table, documented in the README;
-it is not full NumPy type-promotion parity.
+it is not full NumPy type-promotion parity. `can_cast(from, to[, casting])`
+accepts `"no"`, `"equiv"`, `"safe"` (default), `"same_kind"`, or `"unsafe"`.
 
 ### `numlua.issubdtype(arg1, arg2)`, `numlua.issubclass_`
 
@@ -1779,6 +1781,11 @@ the largest supported dtype in the same kind (`int8` -> `int64`, `float32` ->
 character. An optional `typeset` restricts candidates; `default` is the
 fallback character/dtype. `find_common_type` promotes the dtypes in two tables
 and returns a dtype name, defaulting to `"float64"` when both are empty.
+
+### `numlua.iinfo(rep)`, `numlua.finfo(rep)`
+
+Return tables describing integer/bool or floating dtypes: `dtype`, `kind`,
+`bits`, `min`, `max`; `finfo` also exposes `eps` and `tiny`.
 
 ## Random
 
@@ -2440,7 +2447,9 @@ dtype, or backend constraints are forwarded as-is.
 - `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
   dtypes and type characters. `issctype` accepts dtype names/ids, not tensor
   instances; `maximum_sctype` maps to the supported maximum of the same kind;
-  `mintypecode`/`find_common_type` use the safe-promotion table.
+  `mintypecode`/`find_common_type` use the safe-promotion table. `can_cast`
+  supports the documented casting modes; `iinfo`/`finfo` report the facade's
+  dtype limits. `nextafter`/`spacing` vectorize only on `float64` tensors.
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D input,
   `rowvar = false`, and optional `y`; `corrcoef` clips round-off to `[-1, 1]`.
 - `polyval`/`polyfit` use descending-degree coefficients; `polyfit` uses the

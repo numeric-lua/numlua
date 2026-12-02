@@ -167,6 +167,7 @@ local files = {
   "test_issubdtype.lua",
   "test_dtype_utils.lua",
   "test_dtype_meta.lua",
+  "test_dtype_info_adjacent.lua",
   "test_array_predicates.lua",
   "test_vectorize.lua",
   "test_vectorize_extra.lua",

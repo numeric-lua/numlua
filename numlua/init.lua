@@ -1287,9 +1287,9 @@ end
 
 local SMALLEST_SUBNORMAL = 2 ^ -1074
 
-function numlua.nextafter(x, y)
+local function nextafter_scalar(x, y)
   if type(x) ~= "number" or type(y) ~= "number" then
-    error("numlua.nextafter expects two numbers", 2)
+    error("numlua.nextafter expects numbers or float64 tensors", 3)
   end
   if x ~= x or y ~= y then return 0 / 0 end
   if x == y then return y end
@@ -1306,14 +1306,49 @@ function numlua.nextafter(x, y)
   return x + (up and ulp or -ulp)
 end
 
-function numlua.spacing(value)
+local function spacing_scalar(value)
   if type(value) ~= "number" then
-    error("numlua.spacing expects a number", 2)
+    error("numlua.spacing expects numbers or float64 tensors", 3)
   end
   if value ~= value then return value end
   if value == math.huge or value == -math.huge then return 0 / 0 end
   local target = value >= 0 and math.huge or -math.huge
-  return numlua.nextafter(value, target) - value
+  return nextafter_scalar(value, target) - value
+end
+
+local function adjacent_operand(value, name)
+  if torch.is_tensor(value) then
+    if value:dtype() ~= "float64" then
+      error("numlua." .. name .. ": tensor inputs must be float64", 2)
+    end
+    return value
+  end
+  if type(value) == "number" then
+    return torch.tensor(value, { dtype = "float64" })
+  end
+  error("numlua." .. name .. ": expected numbers or float64 tensors", 2)
+end
+
+function numlua.nextafter(x, y)
+  if type(x) == "number" and type(y) == "number" then
+    return nextafter_scalar(x, y)
+  end
+  local a = adjacent_operand(x, "nextafter")
+  local b = adjacent_operand(y, "nextafter")
+  a, b = numlua.broadcast_arrays(a, b)
+  local av, bv = a:reshape(-1):totable(), b:reshape(-1):totable()
+  local result = {}
+  for index = 1, #av do result[index] = nextafter_scalar(av[index], bv[index]) end
+  return torch.tensor(result, { dtype = "float64" }):reshape(a:sizes())
+end
+
+function numlua.spacing(value)
+  if type(value) == "number" then return spacing_scalar(value) end
+  local operand = adjacent_operand(value, "spacing")
+  local values = operand:reshape(-1):totable()
+  local result = {}
+  for index = 1, #values do result[index] = spacing_scalar(values[index]) end
+  return torch.tensor(result, { dtype = "float64" }):reshape(operand:sizes())
 end
 
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.
@@ -5314,14 +5349,73 @@ function numlua.result_type(...)
   return result
 end
 
-function numlua.can_cast(from, to)
+function numlua.can_cast(from, to, casting)
   from = dtype_name(from, "can_cast")
   to = dtype_name(to, "can_cast")
+  casting = casting or "safe"
+  if casting ~= "no" and casting ~= "equiv" and casting ~= "safe" and
+      casting ~= "same_kind" and casting ~= "unsafe" then
+    error("numlua.can_cast: casting must be 'no', 'equiv', 'safe', " ..
+      "'same_kind', or 'unsafe'", 2)
+  end
   if from == to then return true end
+  if casting == "no" or casting == "equiv" then return false end
+  if casting == "unsafe" then return true end
+  local function kind(name)
+    if name == "bool" then return "bool" end
+    if name:match("^float") then return "float" end
+    return "int"
+  end
+  if casting == "same_kind" then
+    return kind(from) == kind(to)
+  end
   if DTYPE_RANK[from] > DTYPE_RANK[to] then return false end
   if from:match("float") and not to:match("float") then return false end
   if from ~= "bool" and to == "bool" then return false end
   return true
+end
+
+local INTEGER_INFO = {
+  bool = { bits = 1, min = 0, max = 1 },
+  int8 = { bits = 8, min = -128, max = 127 },
+  uint8 = { bits = 8, min = 0, max = 255 },
+  int16 = { bits = 16, min = -32768, max = 32767 },
+  int32 = { bits = 32, min = -2147483648, max = 2147483647 },
+  int64 = { bits = 64, min = -9223372036854775808,
+    max = 9223372036854775807 },
+}
+
+function numlua.iinfo(rep)
+  local name = dtype_name(rep, "iinfo")
+  local info = INTEGER_INFO[name]
+  if info == nil then
+    error("numlua.iinfo: dtype '" .. name .. "' is not an integer dtype", 2)
+  end
+  return {
+    dtype = name, kind = name == "bool" and "b" or
+      (name:sub(1, 1) == "u" and "u" or "i"),
+    bits = info.bits, min = info.min, max = info.max,
+  }
+end
+
+local FLOAT_INFO = {
+  float16 = { bits = 16, eps = 2 ^ -10, tiny = 2 ^ -14, max = 65504 },
+  float32 = { bits = 32, eps = 2 ^ -23, tiny = 2 ^ -126,
+    max = 3.4028234663852886e38 },
+  float64 = { bits = 64, eps = 2 ^ -52, tiny = 2 ^ -1022,
+    max = 1.7976931348623157e308 },
+}
+
+function numlua.finfo(rep)
+  local name = dtype_name(rep, "finfo")
+  local info = FLOAT_INFO[name]
+  if info == nil then
+    error("numlua.finfo: dtype '" .. name .. "' is not a floating dtype", 2)
+  end
+  return {
+    dtype = name, kind = "f", bits = info.bits, eps = info.eps,
+    tiny = info.tiny, max = info.max, min = -info.max,
+  }
 end
 
 function numlua.astype(t, dtype)

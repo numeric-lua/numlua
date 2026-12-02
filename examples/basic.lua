@@ -399,6 +399,15 @@ print("common_type: " .. numlua.common_type("int32", "float32"))
 print("dtype meta: " .. tostring(numlua.issctype("int32")) .. "/" ..
   numlua.maximum_sctype("int8") .. "/" .. numlua.mintypecode({ "b", "h" }) ..
   "/" .. numlua.find_common_type({ "int32" }, { "float32" }))
+print("iinfo/finfo: " .. tostring(numlua.iinfo("int8").max) .. "/" ..
+  tostring(numlua.finfo("float32").eps))
+print("can_cast same_kind: " ..
+  tostring(numlua.can_cast("int64", "int8", "same_kind")))
+print("nextafter/spacing tensors: " .. table.concat(numlua.nextafter(
+  numlua.array({ 1, 1, 0 }, { dtype = "float64" }),
+  numlua.array({ 2, 0, 1 }, { dtype = "float64" })):totable(), ", ") .. "/" ..
+  table.concat(numlua.spacing(numlua.array({ 1, -1 },
+    { dtype = "float64" })):totable(), ", "))
 print("positive values selected:\n" ..
   numlua.where(values:gt(0), values, 0):format())
 print("choose: " .. table.concat(numlua.choose(
