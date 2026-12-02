@@ -281,6 +281,18 @@ print("random gumbel: " ..
   table.concat(numlua.random.gumbel(0, 1, { 2 }):totable(), ", "))
 print("random standard_cauchy: " ..
   table.concat(numlua.random.standard_cauchy({ 2 }):totable(), ", "))
+print("random standard_t: " ..
+  table.concat(numlua.random.standard_t(5, { 2 }):totable(), ", "))
+print("random f: " .. table.concat(numlua.random.f(4, 7, { 2 }):totable(),
+  ", "))
+print("random negative_binomial: " ..
+  table.concat(numlua.random.negative_binomial(2, 0.5, { 2 }):totable(),
+    ", "))
+print("random logseries: " ..
+  table.concat(numlua.random.logseries(0.5, { 2 }):totable(), ", "))
+print("random multivariate_normal: " ..
+  numlua.random.multivariate_normal({ 0, 1 }, { { 1, 0 }, { 0, 1 } },
+    { 2 }):format())
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

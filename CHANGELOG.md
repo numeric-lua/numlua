@@ -134,10 +134,11 @@
   `nextafter`/`spacing` for float64 tensors.
 - Add `linalg.matmul/matvec/vecmat`, `matrix_transpose`, and `permute_dims`.
 - Add `polyfit` weights/rcond/full/cov and `cov` fweights/aweights.
+- Add `random.standard_t/f/negative_binomial/logseries/multivariate_normal`.
 
 ### Tests
 
-- 736 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+- 741 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
   `test_broadcast_shapes.lua` covers right alignment, zero-size axes, and shape
   validation; `test_diff_edges.lua` covers prepend/append ranks, N-D axes,
   `ediff1d`, and errors; `test_average.lua` covers unweighted/weighted/returned
@@ -209,7 +210,8 @@
   vectorized adjacent-double helpers; `test_linalg_aliases.lua` covers
   matmul/matvec/vecmat and transpose aliases;
   `test_polyfit_cov_weights.lua` covers weighted fits, rank/full/covariance, and
-  weighted covariance.
+  weighted covariance; `test_random7.lua` covers t/f/negative-binomial/
+  logseries/multivariate-normal sampling.
 
 ## 0.26.0 — 2026-11-24
 

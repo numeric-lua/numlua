@@ -6134,6 +6134,111 @@ function random_api.standard_cauchy(size)
   end, "float64")
 end
 
+local function chisquare_value(df)
+  return 2 * gamma_value(df / 2)
+end
+
+function random_api.standard_t(df, size)
+  if type(df) ~= "number" or df <= 0 then
+    error("numlua.random.standard_t: df must be positive", 2)
+  end
+  local dimensions = random_shape(size, "standard_t")
+  return random_tensor(dimensions, function()
+    return normal_value() / math.sqrt(chisquare_value(df) / df)
+  end, "float64")
+end
+
+function random_api.f(dfn, dfd, size)
+  if type(dfn) ~= "number" or dfn <= 0 or
+      type(dfd) ~= "number" or dfd <= 0 then
+    error("numlua.random.f: degrees of freedom must be positive", 2)
+  end
+  local dimensions = random_shape(size, "f")
+  return random_tensor(dimensions, function()
+    local numerator = chisquare_value(dfn) / dfn
+    local denominator = chisquare_value(dfd) / dfd
+    return numerator / denominator
+  end, "float64")
+end
+
+function random_api.negative_binomial(successes, probability, size)
+  if type(successes) ~= "number" or successes % 1 ~= 0 or successes < 0 then
+    error("numlua.random.negative_binomial: successes must be a " ..
+      "non-negative integer", 2)
+  end
+  if type(probability) ~= "number" or probability <= 0 or probability > 1 then
+    error("numlua.random.negative_binomial: probability must be in (0, 1]",
+      2)
+  end
+  local dimensions = random_shape(size, "negative_binomial")
+  return random_tensor(dimensions, function()
+    local won, failures = 0, 0
+    while won < successes do
+      if math.random() < probability then won = won + 1
+      else failures = failures + 1 end
+    end
+    return failures
+  end, "int64")
+end
+
+function random_api.logseries(probability, size)
+  if type(probability) ~= "number" or probability <= 0 or
+      probability >= 1 then
+    error("numlua.random.logseries: probability must be in (0, 1)", 2)
+  end
+  local dimensions = random_shape(size, "logseries")
+  local normalizer = -1 / math.log(1 - probability)
+  return random_tensor(dimensions, function()
+    local draw = math.random()
+    local k = 1
+    local term = normalizer * probability
+    local cumulative = term
+    while draw > cumulative and k < 1000000 do
+      k = k + 1
+      term = term * probability * (k - 1) / k
+      cumulative = cumulative + term
+    end
+    return k
+  end, "int64")
+end
+
+function random_api.multivariate_normal(mean, covariance, size)
+  local location
+  if torch.is_tensor(mean) then location = mean:to("float64")
+  else
+    local ok
+    ok, location = pcall(torch.tensor, mean, { dtype = "float64" })
+    if not ok then location = nil end
+  end
+  local matrix
+  if torch.is_tensor(covariance) then matrix = covariance:to("float64")
+  else
+    local ok
+    ok, matrix = pcall(torch.tensor, covariance, { dtype = "float64" })
+    if not ok then matrix = nil end
+  end
+  if location == nil or location:dim() ~= 1 or location:numel() == 0 then
+    error("numlua.random.multivariate_normal: mean must be a non-empty " ..
+      "1-D vector", 2)
+  end
+  local dimension = location:numel()
+  if matrix == nil or matrix:dim() ~= 2 or matrix:size(1) ~= dimension or
+      matrix:size(2) ~= dimension then
+    error("numlua.random.multivariate_normal: covariance must match mean", 2)
+  end
+  local lower = linalg.cholesky(matrix)
+  local dimensions = random_shape(size, "multivariate_normal")
+  local count = sample_count(dimensions)
+  local samples = random_api.randn(count, dimension)
+  samples = samples:matmul(lower:t()):add(location:reshape({ 1, dimension }))
+  local shape = { unpack(dimensions) }
+  shape[#shape + 1] = dimension
+  if #dimensions == 0 then
+    return samples:select(1, 1)
+  end
+  return samples:reshape(shape)
+end
+
 numlua.random = random_api
 
 local function export(module)
