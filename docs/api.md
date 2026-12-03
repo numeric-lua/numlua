@@ -776,7 +776,9 @@ Formats a tensor as a simple bracketed string rather than `tensor(...)`.
 Options are `precision` (default `8`), `separator` (default `" "`), `prefix`,
 `suffix`, `threshold` (default `0`, disabled), `edgeitems` (default `3`),
 `max_line_width` (default `nil`, disabled), `sign` (`"-"`, `"+"`, or `" "`),
-and `formatter` (a function or dtype-name-to-function table). `array_str` is an
+`formatter` (a function or dtype-name-to-function table), `nanstr`/`infstr`
+(default `"nan"`/`"inf"`), and `floatmode` (`"fixed"`, `"unique"`,
+`"maxprec"`, or `"maxprec_equal"`). `array_str` is an
 alias. Multi-dimensional rows are separated by newlines; `threshold` summarizes
 flattened output and `max_line_width` wraps flat output.
 This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
@@ -790,8 +792,8 @@ options.
 
 Updates or returns the process-wide defaults used by `array2string`,
 `array_str`, and `array_repr`: `precision`, `separator`, `prefix`, `suffix`,
-`threshold`, `edgeitems`, `max_line_width`, `sign`, and `formatter`. Passing
-`nil` resets the defaults.
+`threshold`, `edgeitems`, `max_line_width`, `sign`, `formatter`, `nanstr`,
+`infstr`, and `floatmode`. Passing `nil` resets the defaults.
 
 ### `numlua.printoptions(options[, callback])`
 
@@ -2492,8 +2494,9 @@ dtype, or backend constraints are forwarded as-is.
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened
   output, and `max_line_width` wraps flat output only. `formatter` callbacks
-  customize values, and `format_float_positional`/`format_float_scientific`
-  produce standalone float strings. `fromregex` uses Lua patterns and one
+  customize values, `nanstr`/`infstr` rename non-finite values, and `floatmode`
+  selects fixed/unique rendering. `format_float_positional`/
+  `format_float_scientific` produce standalone float strings. `fromregex` uses Lua patterns and one
   capture (or the whole match) per value, or up to four same-dtype columns from
   a dtype table.
 - No complex dtype is supported, so `isrealobj` is always true and

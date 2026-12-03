@@ -351,13 +351,13 @@ end
 local ARRAY2STRING_OPTIONS = {
   precision = true, separator = true, prefix = true, suffix = true,
   threshold = true, edgeitems = true, max_line_width = true, sign = true,
-  formatter = true,
+  formatter = true, nanstr = true, infstr = true, floatmode = true,
 }
 
 local PRINT_OPTIONS = {
   precision = 8, separator = " ", prefix = "", suffix = "",
   threshold = 0, edgeitems = 3, max_line_width = nil, sign = "-",
-  formatter = nil,
+  formatter = nil, nanstr = "nan", infstr = "inf", floatmode = "maxprec",
 }
 
 local function validate_print_options(options, name)
@@ -391,7 +391,8 @@ function numlua.set_printoptions(options)
     PRINT_OPTIONS = {
       precision = 8, separator = " ", prefix = "", suffix = "",
       threshold = 0, edgeitems = 3, max_line_width = nil, sign = "-",
-      formatter = nil,
+      formatter = nil, nanstr = "nan", infstr = "inf",
+      floatmode = "maxprec",
     }
     return
   end
@@ -413,6 +414,14 @@ function numlua.set_printoptions(options)
   end
   if updated.sign ~= "-" and updated.sign ~= "+" and updated.sign ~= " " then
     error("numlua.set_printoptions: sign must be '-', '+', or ' '", 2)
+  end
+  if type(updated.nanstr) ~= "string" or type(updated.infstr) ~= "string" then
+    error("numlua.set_printoptions: nanstr and infstr must be strings", 2)
+  end
+  if updated.floatmode ~= "fixed" and updated.floatmode ~= "unique" and
+      updated.floatmode ~= "maxprec" and
+      updated.floatmode ~= "maxprec_equal" then
+    error("numlua.set_printoptions: invalid floatmode", 2)
   end
   if updated.formatter ~= nil and type(updated.formatter) ~= "function" and
       type(updated.formatter) ~= "table" then
@@ -469,6 +478,14 @@ function numlua.array2string(t, options)
   if settings.sign ~= "-" and settings.sign ~= "+" and settings.sign ~= " " then
     error("numlua.array2string: sign must be '-', '+', or ' '", 2)
   end
+  if type(settings.nanstr) ~= "string" or type(settings.infstr) ~= "string" then
+    error("numlua.array2string: nanstr and infstr must be strings", 2)
+  end
+  if settings.floatmode ~= "fixed" and settings.floatmode ~= "unique" and
+      settings.floatmode ~= "maxprec" and
+      settings.floatmode ~= "maxprec_equal" then
+    error("numlua.array2string: invalid floatmode", 2)
+  end
   if settings.formatter ~= nil and type(settings.formatter) ~= "function" and
       type(settings.formatter) ~= "table" then
     error("numlua.array2string: formatter must be a function, table, or nil",
@@ -497,9 +514,23 @@ function numlua.array2string(t, options)
       return text
     end
     if type(value) == "boolean" then return value and "True" or "False" end
+    if value ~= value then return settings.nanstr end
+    if value == math.huge then return settings.infstr end
+    if value == -math.huge then return "-" .. settings.infstr end
     local text
-    if integer then text = tostring(math.floor(value))
-    else text = string.format("%." .. settings.precision .. "g", value) end
+    if integer then
+      text = tostring(math.floor(value))
+    elseif settings.floatmode == "fixed" then
+      text = string.format("%." .. settings.precision .. "f", value)
+    elseif settings.floatmode == "unique" then
+      for precision = 1, 17 do
+        local candidate = string.format("%." .. precision .. "g", value)
+        if tonumber(candidate) == value then text = candidate break end
+      end
+      text = text or string.format("%.17g", value)
+    else
+      text = string.format("%." .. settings.precision .. "g", value)
+    end
     if value >= 0 and settings.sign ~= "-" then
       text = settings.sign .. text
     end

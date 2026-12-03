@@ -217,6 +217,10 @@ print("format scientific: " .. numlua.format_float_scientific(1.2,
   { precision = 2, trim = "0" }))
 print("formatter: " .. numlua.array2string(numlua.array({ 1.234, 5.678 }),
   { formatter = function(value) return string.format("%.1f", value) end }))
+print("nan/inf strings: " .. numlua.array2string(numlua.array({ 0 / 0,
+  math.huge }), { nanstr = "NaN", infstr = "Inf" }))
+print("floatmode unique: " .. numlua.array2string(numlua.array({ 1 / 3 }),
+  { floatmode = "unique" }))
 numlua.set_printoptions(nil)
 print("base_repr: " .. numlua.base_repr(255, 16))
 local double = numlua.vectorize(function(value) return value * 2 end)

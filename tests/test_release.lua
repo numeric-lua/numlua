@@ -503,6 +503,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.astype", 1, true) ~= nil and
       readme:find("casting", 1, true) ~= nil,
     "README.md does not document casting options")
+  assert_true(readme:find("nanstr", 1, true) ~= nil and
+      readme:find("floatmode", 1, true) ~= nil,
+    "README.md does not document special formatting options")
   assert_true(readme:find("numlua.format_float_positional", 1, true) ~= nil and
       readme:find("numlua.format_float_scientific", 1, true) ~= nil,
     "README.md does not document float formatters")

@@ -396,7 +396,8 @@ binary, optionally with a fixed width/two's-complement field, and
 `numlua.set_printoptions`/`numlua.get_printoptions` manage the global defaults
 used by those formatters; `numlua.printoptions` applies temporary settings and
 restores them. Formatting supports `threshold`/`edgeitems`, flat
-`max_line_width`, a `sign` prefix, and custom formatter functions/tables.
+`max_line_width`, a `sign` prefix, custom formatter functions/tables,
+custom `nanstr`/`infstr`, and `floatmode` (`fixed`/`unique`/`maxprec`).
 `numlua.format_float_positional` and `numlua.format_float_scientific` provide standalone
 float formatting. `numlua.fromregex` extracts values from text using Lua
 patterns, including a table of matching dtypes for multiple captures.
@@ -817,7 +818,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 766 tests.
+It currently contains 771 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -945,8 +946,10 @@ This is an MVP, not a complete NumPy replacement:
   NumPy's line wrapping/alignment; `set_printoptions` updates process-wide
   defaults, `printoptions` scopes them, and `threshold`/`edgeitems` summarize
   flattened output. `max_line_width` wraps flat output only; `formatter`
-  callbacks/tables customize values, and `format_float_positional`/
-  `format_float_scientific` provide standalone float strings. `fromregex` uses
+  callbacks/tables customize values, `nanstr`/`infstr` rename non-finite
+  values, and `floatmode` selects fixed/unique rendering.
+  `format_float_positional`/`format_float_scientific` provide standalone float
+  strings. `fromregex` uses
   Lua patterns and extracts one capture (or the whole match) per value, or up
   to four same-dtype columns from a dtype table;
 - `isrealobj` is always true and `iscomplexobj` always false because no complex
