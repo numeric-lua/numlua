@@ -586,6 +586,16 @@ print("unique_all: " .. table.concat(uv:totable(), ", ") .. " | " ..
 print("concat:\n" .. numlua.concat({
   numlua.array({ { 1, 2 } }), numlua.array({ { 3, 4 } }),
 }):format())
+print("vecdot: " .. numlua.vecdot(numlua.array({ 1, 2, 3 }),
+  numlua.array({ 4, 5, 6 })):format())
+print("unstack: " .. #numlua.unstack(
+  numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } }), 2))
+print("sliding_window_view:\n" .. numlua.sliding_window_view(
+  numlua.array({ 1, 2, 3, 4 }), 2):format())
+local info = numlua.broadcast(numlua.zeros(2, 1), numlua.zeros(3))
+print("broadcast shape: " .. table.concat(info.shape, " x "))
+local iterator = numlua.nditer(numlua.array({ 7, 8 }))
+print("nditer: " .. tostring(iterator()) .. ", " .. tostring(iterator()))
 
 print("digitize: " .. table.concat(numlua.digitize(
   numlua.array({ 0, 2, 4, 6 }), numlua.array({ 1, 3, 5 })):totable(), ", "))

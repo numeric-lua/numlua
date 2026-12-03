@@ -166,6 +166,7 @@ local files = {
   "test_formatting_float.lua",
   "test_formatting_special.lua",
   "test_unique_api.lua",
+  "test_array_api2.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

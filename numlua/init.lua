@@ -4578,6 +4578,87 @@ function numlua.unique_all(t, axis)
   })
 end
 
+function numlua.vecdot(left, right, axis_value)
+  check_tensor(left, "vecdot")
+  check_tensor(right, "vecdot")
+  local a, b = numlua.broadcast_arrays(left, right)
+  local dim = axis_value == nil and a:dim() or axis_value
+  if dim == 0 then
+    error("numlua.vecdot: axis must be non-zero", 2)
+  end
+  if dim < 0 then dim = a:dim() + dim + 1 end
+  if dim < 1 or dim > a:dim() then
+    error("numlua.vecdot: axis is out of range", 2)
+  end
+  return a:mul(b):sum(dim)
+end
+
+function numlua.unstack(t, axis_value)
+  check_tensor(t, "unstack")
+  if t:dim() == 0 then
+    error("numlua.unstack expects at least a 1-D tensor", 2)
+  end
+  local dim = axis_value == nil and 1 or axis_value
+  if dim < 0 then dim = t:dim() + dim + 1 end
+  if dim < 1 or dim > t:dim() then
+    error("numlua.unstack: axis is out of range", 2)
+  end
+  local result = {}
+  for index = 1, t:size(dim) do
+    result[index] = t:narrow(dim, index, 1):squeeze(dim)
+  end
+  return result
+end
+
+function numlua.sliding_window_view(t, window, axis_value)
+  check_tensor(t, "sliding_window_view")
+  if t:dim() ~= 1 then
+    error("numlua.sliding_window_view currently supports 1-D tensors", 2)
+  end
+  if axis_value ~= nil and axis_value ~= 1 and axis_value ~= -1 then
+    error("numlua.sliding_window_view: axis must be 1 or -1", 2)
+  end
+  if type(window) ~= "number" or window % 1 ~= 0 or window < 1 then
+    error("numlua.sliding_window_view: window must be a positive integer", 2)
+  end
+  if window > t:numel() then
+    error("numlua.sliding_window_view: window exceeds input length", 2)
+  end
+  local values = t:totable()
+  local rows = {}
+  for start = 1, #values - window + 1 do
+    local row = {}
+    for offset = 0, window - 1 do row[offset + 1] = values[start + offset] end
+    rows[start] = row
+  end
+  return torch.tensor(rows, { dtype = t:dtype() })
+end
+
+function numlua.broadcast(...)
+  local arrays = { ... }
+  if #arrays == 0 then
+    error("numlua.broadcast expects at least one tensor", 2)
+  end
+  for index = 1, #arrays do check_tensor(arrays[index], "broadcast") end
+  local sizes = {}
+  for index = 1, #arrays do sizes[index] = arrays[index]:sizes() end
+  local shape = numlua.broadcast_shapes(unpack(sizes, 1, #sizes))
+  local numiter = 1
+  for index = 1, #shape do numiter = numiter * shape[index] end
+  return { shape = shape, ndim = #shape, numiter = numiter }
+end
+
+function numlua.nditer(t)
+  check_tensor(t, "nditer")
+  local values = t:reshape(-1):totable()
+  local position = 0
+  return function()
+    position = position + 1
+    if position > #values then return nil end
+    return values[position]
+  end
+end
+
 -- nonzero/argwhere use luatorch's C-order coordinate kernel.  luatorch returns
 -- a 1-D empty tensor for an empty selection, so normalize that to NumPy's
 -- (0, ndim) coordinate shape before splitting or returning it.

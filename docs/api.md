@@ -1487,6 +1487,30 @@ The optional `axis` is 1-based.
 Alias for `numlua.concatenate` with the same 1-based axis handling; the default
 axis is the first one.
 
+### `numlua.vecdot(a, b[, axis])`
+
+Broadcasts the operands, multiplies elementwise, and sums along the selected
+1-based axis (the last axis by default).
+
+### `numlua.unstack(t[, axis])`
+
+Returns a Lua table of slices along `axis` (default first axis), removing that
+dimension from each slice.
+
+### `numlua.sliding_window_view(t, window[, axis])`
+
+Builds a 2-D view-like table of overlapping 1-D windows. Only 1-D input and a
+positive integer window are supported.
+
+### `numlua.broadcast(...)`
+
+Returns broadcast metadata `{ shape, ndim, numiter }` for the supplied tensors.
+It does not allocate result tensors.
+
+### `numlua.nditer(t)`
+
+Returns a closure yielding flattened elements in C order, then `nil`.
+
 `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
 `numlua.setxor1d` return sorted 1-D unique set results. `numlua.isin(element,
 test_elements[, invert])` returns a boolean mask with `element`'s shape;
