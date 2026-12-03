@@ -578,6 +578,14 @@ print("intersect1d: " .. table.concat(numlua.intersect1d(
   { 3, 1, 2 }, { 2, 3, 4 }):totable(), ", "))
 print("unique axis 1:\n" .. numlua.unique(
   numlua.array({ { 1, 2 }, { 1, 2 }, { 3, 4 } }), { axis = 1 }):format())
+local uv, ui, uinv, uc = numlua.unique_all(numlua.array({ 3, 1, 3 }))
+print("unique_all: " .. table.concat(uv:totable(), ", ") .. " | " ..
+  table.concat(ui:totable(), ", ") .. " | " ..
+  table.concat(uinv:totable(), ", ") .. " | " ..
+  table.concat(uc:totable(), ", "))
+print("concat:\n" .. numlua.concat({
+  numlua.array({ { 1, 2 } }), numlua.array({ { 3, 4 } }),
+}):format())
 
 print("digitize: " .. table.concat(numlua.digitize(
   numlua.array({ 0, 2, 4, 6 }), numlua.array({ 1, 3, 5 })):totable(), ", "))

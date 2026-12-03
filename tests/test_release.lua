@@ -111,7 +111,9 @@ test("new public API and format support are documented", function()
       "numlua.fmin", "numlua.fmax", "numlua.signbit", "numlua.divmod",
       "numlua.convolve", "numlua.correlate", "numlua.i0", "numlua.nextafter",
       "numlua.lexsort", "numlua.fromfunction", "numlua.frompyfunc",
-      "numlua.empty",
+      "numlua.empty", "numlua.unique_values",
+      "numlua.unique_counts", "numlua.unique_inverse", "numlua.unique_all",
+      "numlua.concat",
       "numlua.random.seed", "numlua.random.rand", "numlua.random.randn",
       "numlua.random.uniform", "numlua.random.randint",
       "numlua.random.normal", "numlua.random.binomial",
@@ -500,6 +502,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.empty", 1, true) ~= nil and
       readme:find("ndmin", 1, true) ~= nil,
     "README.md does not document creation options")
+  assert_true(readme:find("numlua.unique_values", 1, true) ~= nil and
+      readme:find("numlua.concat", 1, true) ~= nil,
+    "README.md does not document unique wrappers/concat")
   assert_true(readme:find("numlua.astype", 1, true) ~= nil and
       readme:find("casting", 1, true) ~= nil,
     "README.md does not document casting options")

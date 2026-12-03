@@ -236,7 +236,9 @@ print(numlua.argwhere(a:eq(1)):format())    -- {{1, 2}, {2, 3}}
 
 `numlua.unique` also accepts `{ axis = ... }` to deduplicate slices along one
 1-based axis, returning the same optional index/inverse/count arrays as the
-flat form. `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
+flat form. `numlua.unique_values`, `numlua.unique_counts`,
+`numlua.unique_inverse`, and `numlua.unique_all` provide the NumPy 2.0
+convenience forms; `numlua.concat` aliases `concatenate`. `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
 `numlua.setxor1d` return sorted 1-D set results; `numlua.isin` keeps the input
 shape and `numlua.in1d` returns a flat membership mask.
 
@@ -319,7 +321,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Constructors | `array`, `asarray`, `zeros`, `ones`, `empty`, `full`, `eye`, `identity`, `tri`, `vander`, `arange`, `linspace`, `logspace`, `geomspace`, `fromiter`, `meshgrid`, `mgrid`, `ogrid`, `ndindex`, `ndenumerate`, `zeros_like`, `ones_like`, `empty_like`, `full_like` |
 | Shape | `shape`, `copy`, `ascontiguousarray`, `reshape`, `transpose`, `swapaxes`, `moveaxis`, `ravel`, `squeeze`, `unsqueeze`, `atleast_1d`, `atleast_2d`, `atleast_3d`, `resize`, `diag`, `diagflat`, `diagonal`, `trace`, `tril`, `triu` |
 | Combine | `concatenate`, `stack`, `vstack`, `hstack`, `dstack`, `column_stack`, `row_stack`, `block`, `append`, `split`, `array_split`, `hsplit`, `vsplit`, `dsplit` |
-| Layout | `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `tile`, `repeat_`, `flip`, `fliplr`, `flipud`, `rot90`, `roll`, `rollaxis`, `pad`, `diff`, `ediff1d`, `gradient`, `unwrap`, `cumsum`, `cumprod`, `argsort`, `sort`, `msort`, `unique`, `nonzero`, `argwhere`, `take`, `take_along_axis`, `put`, `put_along_axis`, `delete`, `insert`, `trim_zeros`, `partition`, `argpartition`, `indices`, `diag_indices`, `tril_indices`, `triu_indices`, `diag_indices_from`, `tril_indices_from`, `triu_indices_from`, `mask_indices`, `ravel_multi_index`, `unravel_index` |
+| Layout | `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `tile`, `repeat_`, `flip`, `fliplr`, `flipud`, `rot90`, `roll`, `rollaxis`, `pad`, `diff`, `ediff1d`, `gradient`, `unwrap`, `cumsum`, `cumprod`, `argsort`, `sort`, `msort`, `unique`, `unique_values`, `unique_counts`, `unique_inverse`, `unique_all`, `concat`, `nonzero`, `argwhere`, `take`, `take_along_axis`, `put`, `put_along_axis`, `delete`, `insert`, `trim_zeros`, `partition`, `argpartition`, `indices`, `diag_indices`, `tril_indices`, `triu_indices`, `diag_indices_from`, `tril_indices_from`, `triu_indices_from`, `mask_indices`, `ravel_multi_index`, `unravel_index` |
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
 | Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside`, `expm1`, `logaddexp`, `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`, `arcsin`, `acos`, `arccos`, `atan`, `arctan`, `atan2`, `arctan2`, `sinh`, `cosh`, `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, `frexp`, `fmin`, `fmax`, `signbit`, `divmod`, `gcd`, `lcm` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
@@ -818,7 +820,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 771 tests.
+It currently contains 776 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -998,6 +1000,8 @@ This is an MVP, not a complete NumPy replacement:
 - `sort` defaults to the last axis and accepts a numlua `descending` flag;
   0-D input is rejected, as in `argsort`;
 - `unique` flattens by default or deduplicates slices with `{ axis = ... }`;
+  `unique_values`/`unique_counts`/`unique_inverse`/`unique_all` wrap the same
+  options, and `concat` is a thin alias for `concatenate`;
   it has no `equal_nan` or unsorted mode, and its first-occurrence/inverse
   indices are 1-based;
 - `nonzero` and `argwhere` use 1-based C-order coordinates and reject 0-D

@@ -1475,6 +1475,18 @@ local values, index, inverse, counts = numlua.unique(a, {
 -- counts  = {2, 2, 2}
 ```
 
+### `numlua.unique_values(t[, axis])`, `numlua.unique_counts(t[, axis])`, `numlua.unique_inverse(t[, axis])`, `numlua.unique_all(t[, axis])`
+
+NumPy 2.0 convenience wrappers over `numlua.unique`. `unique_values` returns
+values; `unique_counts` returns `values, counts`; `unique_inverse` returns
+`values, inverse`; `unique_all` returns `values, index, inverse, counts`.
+The optional `axis` is 1-based.
+
+### `numlua.concat(tensors[, axis])`
+
+Alias for `numlua.concatenate` with the same 1-based axis handling; the default
+axis is the first one.
+
 `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
 `numlua.setxor1d` return sorted 1-D unique set results. `numlua.isin(element,
 test_elements[, invert])` returns a boolean mask with `element`'s shape;

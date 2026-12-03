@@ -2111,6 +2111,10 @@ function numlua.concatenate(tensors, axis)
   return torch.cat(tensors, axis)
 end
 
+function numlua.concat(tensors, axis)
+  return numlua.concatenate(tensors, axis or 1)
+end
+
 -- stack({t1, t2, ...}[, axis]) inserts a new axis; default is the first.
 function numlua.stack(tensors, axis)
   check_tensor_list(tensors, "stack")
@@ -4543,6 +4547,35 @@ function numlua.unique(t, options)
   if want_inverse then result[#result + 1] = inverse end
   if want_counts then result[#result + 1] = counts end
   return unpack(result, 1, #result)
+end
+
+function numlua.unique_values(t, axis)
+  check_tensor(t, "unique_values")
+  return numlua.unique(t, { axis = axis })
+end
+
+function numlua.unique_counts(t, axis)
+  check_tensor(t, "unique_counts")
+  local values, counts = numlua.unique(t, {
+    axis = axis, return_counts = true,
+  })
+  return values, counts
+end
+
+function numlua.unique_inverse(t, axis)
+  check_tensor(t, "unique_inverse")
+  local values, inverse = numlua.unique(t, {
+    axis = axis, return_inverse = true,
+  })
+  return values, inverse
+end
+
+function numlua.unique_all(t, axis)
+  check_tensor(t, "unique_all")
+  return numlua.unique(t, {
+    axis = axis, return_index = true, return_inverse = true,
+    return_counts = true,
+  })
 end
 
 -- nonzero/argwhere use luatorch's C-order coordinate kernel.  luatorch returns
