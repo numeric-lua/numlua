@@ -299,6 +299,16 @@ print("random logseries: " ..
 print("random multivariate_normal: " ..
   numlua.random.multivariate_normal({ 0, 1 }, { { 1, 0 }, { 0, 1 } },
     { 2 }):format())
+print("random triangular: " ..
+  table.concat(numlua.random.triangular(0, 0.5, 1, { 2 }):totable(), ", "))
+print("random hypergeometric: " ..
+  table.concat(numlua.random.hypergeometric(5, 5, 4, { 2 }):totable(), ", "))
+print("random zipf: " ..
+  table.concat(numlua.random.zipf(2, { 2 }):totable(), ", "))
+print("random wald: " ..
+  table.concat(numlua.random.wald(1, 2, { 2 }):totable(), ", "))
+print("random vonmises: " ..
+  table.concat(numlua.random.vonmises(0, 2, { 2 }):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

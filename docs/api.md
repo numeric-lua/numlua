@@ -1808,7 +1808,7 @@ Return tables describing integer/bool or floating dtypes: `dtype`, `kind`,
 
 ## Random
 
-### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`
+### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`
 
 `seed(seed)`, `rand(...)`, `randn(...)`, `uniform(low, high[, size])`,
 `randint(low, high[, size])`, `normal([loc[, scale[, size]]])`,
@@ -1826,8 +1826,11 @@ Return tables describing integer/bool or floating dtypes: `dtype`, `kind`,
 `gumbel([loc[, scale[, size]]])`, `standard_cauchy([size])`,
 `standard_t(df[, size])`, `f(dfn, dfd[, size])`,
 `negative_binomial(successes, probability[, size])`,
-`logseries(probability[, size])`, and
-`multivariate_normal(mean, covariance[, size])`.
+`logseries(probability[, size])`,
+`multivariate_normal(mean, covariance[, size])`,
+`triangular([left[, mode[, right[, size]]]])`,
+`hypergeometric(good, bad, samples[, size])`, `zipf(shape[, size])`,
+`wald(mean, scale[, size])`, and `vonmises([mu[, kappa[, size]]])`.
 
 LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
 `rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
@@ -1844,7 +1847,9 @@ ratios, `chisquare` uses `gamma(df/2, 2)`, and `standard_exponential` is
 trials. `pareto`/`weibull`/`lognormal`/`gumbel`/`standard_cauchy` are
 inverse-CDF samplers. `standard_t`/`f` combine normal and chi-square draws;
 `negative_binomial` counts failures, `logseries` samples its discrete law, and
-`multivariate_normal` uses a Cholesky factor.
+`multivariate_normal` uses a Cholesky factor. `triangular`/`wald`/`vonmises`
+are continuous samplers; `hypergeometric` samples without replacement and
+`zipf` uses rejection.
 `standard_normal`/`random_sample` are convenience aliases for normal/random
 uniform generation. `exponential` uses inverse-CDF sampling, `poisson` uses an
 exact loop below rate 50 and a normal approximation above, and `geometric`
@@ -2459,9 +2464,10 @@ dtype, or backend constraints are forwarded as-is.
   trials. `pareto`/`weibull`/`lognormal`/`gumbel`/`standard_cauchy` are
   inverse-CDF samplers. `standard_t`/`f` combine normal/chi-square draws,
   `negative_binomial` counts failures, `logseries` uses inverse CDF, and
-  `multivariate_normal` requires a Cholesky-compatible covariance. `shuffle`
-  supports only 1-D tensors, and `permutation` returns `1..n` for an integer
-  source.
+  `multivariate_normal` requires a Cholesky-compatible covariance.
+  `triangular`/`wald`/`vonmises` are continuous samplers; `hypergeometric`
+  samples without replacement, and `zipf` uses rejection. `shuffle` supports
+  only 1-D tensors, and `permutation` returns `1..n` for an integer source.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened

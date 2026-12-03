@@ -6326,6 +6326,116 @@ function random_api.multivariate_normal(mean, covariance, size)
   return samples:reshape(shape)
 end
 
+function random_api.triangular(left, mode, right, size)
+  left, mode, right = left or 0, mode or 0.5, right or 1
+  if type(left) ~= "number" or type(mode) ~= "number" or
+      type(right) ~= "number" or left > mode or mode > right or
+      left >= right then
+    error("numlua.random.triangular: require left <= mode <= right and " ..
+      "left < right", 2)
+  end
+  local dimensions = random_shape(size, "triangular")
+  return random_tensor(dimensions, function()
+    local draw = math.random()
+    local split = (mode - left) / (right - left)
+    if draw < split then
+      return left + math.sqrt(draw * (right - left) * (mode - left))
+    end
+    return right - math.sqrt((1 - draw) * (right - left) * (right - mode))
+  end, "float64")
+end
+
+function random_api.hypergeometric(good, bad, samples, size)
+  if type(good) ~= "number" or good % 1 ~= 0 or good < 0 or
+      type(bad) ~= "number" or bad % 1 ~= 0 or bad < 0 or
+      type(samples) ~= "number" or samples % 1 ~= 0 or samples < 0 then
+    error("numlua.random.hypergeometric: counts must be non-negative " ..
+      "integers", 2)
+  end
+  local population = good + bad
+  if samples > population then
+    error("numlua.random.hypergeometric: samples exceed population", 2)
+  end
+  local dimensions = random_shape(size, "hypergeometric")
+  return random_tensor(dimensions, function()
+    local pool = {}
+    for index = 1, population do pool[index] = index end
+    for index = population, population - samples + 1, -1 do
+      local chosen = math.random(index)
+      pool[index], pool[chosen] = pool[chosen], pool[index]
+    end
+    local successes = 0
+    for index = 1, samples do
+      if pool[population - index + 1] <= good then successes = successes + 1 end
+    end
+    return successes
+  end, "int64")
+end
+
+function random_api.zipf(shape, size)
+  if type(shape) ~= "number" or shape <= 1 then
+    error("numlua.random.zipf: shape must be greater than one", 2)
+  end
+  local dimensions = random_shape(size, "zipf")
+  return random_tensor(dimensions, function()
+    local b = 2 ^ (shape - 1)
+    for _ = 1, 1000000 do
+      local u = 1 - math.random()
+      local x = math.floor(u ^ (-1 / (shape - 1)))
+      if x >= 1 then
+        local t = (1 + 1 / x) ^ (shape - 1)
+        if math.random() * x <= t then return x end
+      end
+    end
+    return 1
+  end, "int64")
+end
+
+function random_api.wald(mean, scale, size)
+  if type(mean) ~= "number" or mean <= 0 or
+      type(scale) ~= "number" or scale <= 0 then
+    error("numlua.random.wald: mean and scale must be positive", 2)
+  end
+  local dimensions = random_shape(size, "wald")
+  return random_tensor(dimensions, function()
+    local z = normal_value()
+    local v = z * z
+    local root = math.sqrt(4 * mean * scale * v + mean * mean * v * v)
+    local candidate = mean + mean * mean * v / (2 * scale) -
+      mean / (2 * scale) * root
+    if math.random() < mean / (mean + candidate) then return candidate end
+    return mean * mean / candidate
+  end, "float64")
+end
+
+function random_api.vonmises(mu, kappa, size)
+  mu, kappa = mu or 0, kappa or 1
+  if type(mu) ~= "number" or type(kappa) ~= "number" or kappa < 0 then
+    error("numlua.random.vonmises: mu must be numeric and kappa " ..
+      "non-negative", 2)
+  end
+  local dimensions = random_shape(size, "vonmises")
+  return random_tensor(dimensions, function()
+    if kappa < 1e-8 then
+      return mu + 2 * math.pi * (math.random() - 0.5)
+    end
+    local a = 1 + math.sqrt(1 + 4 * kappa * kappa)
+    local b = (a - math.sqrt(2 * a)) / (2 * kappa)
+    local r = (1 + b * b) / (2 * b)
+    while true do
+      local u1, u2, u3 = math.random(), math.random(), math.random()
+      local z = math.cos(math.pi * u1)
+      local f = (1 + r * z) / (r + z)
+      local c = kappa * (r - f)
+      if c * (2 - c) - u2 > 0 or math.log(c / u2) + 1 - c >= 0 then
+        local angle = math.acos(f)
+        if u3 < 0.5 then angle = -angle end
+        return mu + angle
+      end
+    end
+  end, "float64")
+end
+
 numlua.random = random_api
 
 local function export(module)

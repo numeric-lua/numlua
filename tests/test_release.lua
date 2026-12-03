@@ -126,6 +126,9 @@ test("new public API and format support are documented", function()
       "numlua.random.pareto", "numlua.random.weibull",
       "numlua.random.lognormal", "numlua.random.gumbel",
       "numlua.random.standard_t", "numlua.random.f",
+      "numlua.random.triangular", "numlua.random.hypergeometric",
+      "numlua.random.zipf", "numlua.random.wald",
+      "numlua.random.vonmises",
       "numlua.random.negative_binomial", "numlua.random.logseries",
       "numlua.random.multivariate_normal",
       "numlua.random.standard_cauchy",
@@ -517,6 +520,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.random.standard_t", 1, true) ~= nil and
       readme:find("numlua.random.multivariate_normal", 1, true) ~= nil,
     "README.md does not document t/f/multivariate helpers")
+  assert_true(readme:find("numlua.random.triangular", 1, true) ~= nil and
+      readme:find("numlua.random.vonmises", 1, true) ~= nil,
+    "README.md does not document triangular/hypergeometric helpers")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,
