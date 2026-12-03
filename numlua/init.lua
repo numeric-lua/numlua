@@ -86,26 +86,68 @@ end
 -- Convert a nested Lua table (or scalar) to a luatorch Tensor.  Numeric Lua
 -- tables become float32 unless opts.dtype is supplied, because Lua has no
 -- syntactic distinction between integers and floats.
-function numlua.array(value, opts)
+local function tensor_options(opts, name)
   if opts ~= nil and type(opts) ~= "table" then
-    error("numlua.array: options must be a table or nil", 2)
+    error("numlua." .. name .. ": options must be a table or nil", 3)
   end
-  return torch.tensor(value, opts)
+  opts = opts or {}
+  local ndmin, copy, order = opts.ndmin, opts.copy, opts.order
+  if ndmin ~= nil and (type(ndmin) ~= "number" or ndmin % 1 ~= 0 or
+      ndmin < 0) then
+    error("numlua." .. name .. ": ndmin must be a non-negative integer", 3)
+  end
+  if copy ~= nil and type(copy) ~= "boolean" then
+    error("numlua." .. name .. ": copy must be a boolean or nil", 3)
+  end
+  if order ~= nil and order ~= "C" and order ~= "A" and order ~= "K" then
+    error("numlua." .. name .. ": order must be 'C', 'A', or 'K'", 3)
+  end
+  local clean = {}
+  for key, value in pairs(opts) do
+    if key ~= "ndmin" and key ~= "copy" and key ~= "order" then
+      clean[key] = value
+    end
+  end
+  return clean, ndmin, copy, order
+end
+
+local function apply_ndmin(value, ndmin)
+  if ndmin == nil or value:dim() >= ndmin then return value end
+  local shape = {}
+  for _ = 1, ndmin - value:dim() do shape[#shape + 1] = 1 end
+  for _, size in ipairs(value:sizes()) do shape[#shape + 1] = size end
+  return value:reshape(shape)
+end
+
+function numlua.array(value, opts)
+  local clean, ndmin, copy, order = tensor_options(opts, "array")
+  local result
+  if torch.is_tensor(value) then
+    if clean.dtype ~= nil then result = value:to(clean.dtype)
+    elseif copy == false then result = value
+    else result = value:clone() end
+  else
+    result = torch.tensor(value, clean)
+  end
+  if order == "C" then result = result:contiguous() end
+  return apply_ndmin(result, ndmin)
 end
 
 -- Like array(), but an existing Tensor is returned unchanged unless a dtype
--- is requested.
+-- is requested.  copy defaults to false and can be overridden.
 function numlua.asarray(value, opts)
-  if opts ~= nil and type(opts) ~= "table" then
-    error("numlua.asarray: options must be a table or nil", 2)
-  end
+  local clean, ndmin, copy, order = tensor_options(opts, "asarray")
+  if copy == nil then copy = false end
+  local result
   if torch.is_tensor(value) then
-    if opts ~= nil and opts.dtype ~= nil then
-      return value:to(opts.dtype)
-    end
-    return value
+    if clean.dtype ~= nil then result = value:to(clean.dtype)
+    elseif copy == false then result = value
+    else result = value:clone() end
+  else
+    result = torch.tensor(value, clean)
   end
-  return torch.tensor(value, opts)
+  if order == "C" then result = result:contiguous() end
+  return apply_ndmin(result, ndmin)
 end
 
 function numlua.fromiter(iterator, dtype, count)
@@ -1572,12 +1614,48 @@ function numlua.unpackbits(t, count, bitorder, axis_value)
   return numlua.moveaxis(output, output:dim(), dim)
 end
 
+local function allocation_options(opts, name)
+  if opts == nil then return nil end
+  if type(opts) ~= "table" then
+    error("numlua." .. name .. ": options must be a table or nil", 3)
+  end
+  local clean = {}
+  for key, value in pairs(opts) do
+    if key == "order" then
+      if value ~= "C" and value ~= "A" and value ~= "K" then
+        error("numlua." .. name .. ": order must be 'C', 'A', or 'K'", 3)
+      end
+    else
+      clean[key] = value
+    end
+  end
+  return clean
+end
+
+local function allocation_args(args, name)
+  local count = #args
+  if count > 1 and type(args[count]) == "table" then
+    local clean = allocation_options(args[count], name)
+    if next(clean) == nil then
+      args[count] = nil
+      count = count - 1
+    else
+      args[count] = clean
+    end
+  end
+  return unpack(args, 1, count)
+end
+
 function numlua.zeros(...)
-  return torch.zeros(...)
+  return torch.zeros(allocation_args({ ... }, "zeros"))
 end
 
 function numlua.ones(...)
-  return torch.ones(...)
+  return torch.ones(allocation_args({ ... }, "ones"))
+end
+
+function numlua.empty(...)
+  return torch.empty(allocation_args({ ... }, "empty"))
 end
 
 -- full(shape, fill_value[, opts]), where shape is a table or a single integer.
@@ -1596,7 +1674,8 @@ function numlua.full(shape, fill_value, opts)
   if #dims == 0 then
     error("numlua.full expects a non-empty shape", 2)
   end
-  if opts ~= nil then
+  opts = allocation_options(opts, "full")
+  if opts ~= nil and next(opts) ~= nil then
     return torch.full(dims, fill_value, opts)
   end
   return torch.full(dims, fill_value)
@@ -1775,7 +1854,7 @@ end
 -- *_like constructors
 -- ---------------------------------------------------------------------------
 
-local LIKE_OPTIONS = { dtype = true, shape = true }
+local LIKE_OPTIONS = { dtype = true, shape = true, order = true }
 
 -- Validate the small, NumPy-shaped options table shared by the *_like
 -- constructors.  `shape` is an optional NumPy 2.x override: a dimension or a
@@ -1792,6 +1871,11 @@ local function like_options(opts, name)
       error(string.format(
         "numlua.%s: unknown option '%s'", name, tostring(key)), 3)
     end
+  end
+  if opts.order ~= nil and opts.order ~= "C" and opts.order ~= "A" and
+      opts.order ~= "K" then
+    error(string.format(
+      "numlua.%s: order must be 'C', 'A', or 'K'", name), 3)
   end
   local dtype = opts.dtype
   if dtype ~= nil and type(dtype) ~= "string" and type(dtype) ~= "number" then

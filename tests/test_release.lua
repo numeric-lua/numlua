@@ -111,6 +111,7 @@ test("new public API and format support are documented", function()
       "numlua.fmin", "numlua.fmax", "numlua.signbit", "numlua.divmod",
       "numlua.convolve", "numlua.correlate", "numlua.i0", "numlua.nextafter",
       "numlua.lexsort", "numlua.fromfunction", "numlua.frompyfunc",
+      "numlua.empty",
       "numlua.random.seed", "numlua.random.rand", "numlua.random.randn",
       "numlua.random.uniform", "numlua.random.randint",
       "numlua.random.normal", "numlua.random.binomial",
@@ -493,6 +494,9 @@ test("new public API and format support are documented", function()
     "README.md does not document convolution/i0/nextafter helpers")
   assert_true(readme:find("numlua.printoptions", 1, true) ~= nil,
     "README.md does not document scoped print options")
+  assert_true(readme:find("numlua.empty", 1, true) ~= nil and
+      readme:find("ndmin", 1, true) ~= nil,
+    "README.md does not document creation options")
   assert_true(readme:find("numlua.format_float_positional", 1, true) ~= nil and
       readme:find("numlua.format_float_scientific", 1, true) ~= nil,
     "README.md does not document float formatters")

@@ -5,11 +5,13 @@
 ### Added
 
 - Add `random.triangular/hypergeometric/zipf/wald/vonmises`.
+- Add `empty` and `ndmin`/`copy`/`order` creation options.
 
 ### Tests
 
-- 751 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
-  `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises.
+- 756 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
+  `test_creation_options.lua` covers empty/ndmin/copy/order.
 
 ## 0.27.0 — 2026-12-02
 

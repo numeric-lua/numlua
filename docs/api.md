@@ -32,8 +32,9 @@ print(numlua.VERSION) -- "0.27.0"
 
 Converts a nested rectangular Lua table, number, or boolean to a luatorch
 tensor. An existing tensor is cloned. Numeric tables infer `float32` because Lua
-does not distinguish integers from floats; boolean tables infer `bool`. Pass
-`opts.dtype` to choose another dtype.
+does not distinguish integers from floats; boolean tables infer `bool`.
+`opts` accepts `dtype`, plus `ndmin`, `copy`, and `order` (`"C"`, `"A"`, or
+`"K"`; Fortran order is rejected). `ndmin` prepends singleton dimensions.
 
 ```lua
 numlua.array({ { 1, 2 }, { 3, 4 } })                    -- float32, 2x2
@@ -42,8 +43,9 @@ numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "int64" })
 
 ### `numlua.asarray(value[, opts])`
 
-Like `array`, but an existing tensor is returned unchanged unless
-`opts.dtype` requests a conversion. Lua values are converted as in `array`.
+Like `array`, but an existing tensor is preserved unless `copy`, `dtype`, or
+`order` requires a conversion. `copy` defaults to `false`; `ndmin`/`order`
+follow `array`.
 
 ### `numlua.fromiter(iterator, dtype[, count])`
 
@@ -54,11 +56,15 @@ iterator is accepted and simply returns fewer than `count` values.
 ### `numlua.zeros(...)`
 
 `zeros(d1, d2, ...[, opts])` or `zeros(shape_table[, opts])`. Default dtype is
-`float32`.
+`float32`; `opts.order` accepts `"C"`, `"A"`, or `"K"`.
 
 ### `numlua.ones(...)`
 
 Same signatures as `zeros`.
+
+### `numlua.empty(...)`
+
+Same signatures as `zeros`, but leaves the allocated storage uninitialized.
 
 ### `numlua.full(shape, fill_value[, opts])`
 
@@ -194,7 +200,8 @@ and its scalar value.
 The `*_like` constructors use `t` for shape and dtype unless `opts` overrides
 them, matching NumPy's `np.zeros_like` family. `opts.dtype` is a dtype name or
 luatorch dtype id; `opts.shape` is a dimension or a shape table, where `{}`
-requests a 0-D result and `0` requests a length-0 vector.
+requests a 0-D result and `0` requests a length-0 vector; `opts.order`
+accepts `"C"`, `"A"`, or `"K"`.
 `full_like(t, fill_value[, opts])`
 requires a numeric fill value. `empty_like` leaves the new storage
 uninitialized and allocates it in C order; the other three initialize every
@@ -2446,7 +2453,9 @@ dtype, or backend constraints are forwarded as-is.
   retain their original order. `einsum` supports one/two operands with distinct
   labels and an explicit `->`, but not ellipses or repeated labels.
   `binary_repr` widths are limited to 1..53 bits; `base_repr` supports 2..36.
-- `copy` clones and `ascontiguousarray` may reuse already-contiguous storage;
+- `copy` clones and `ascontiguousarray` may reuse already-contiguous storage.
+  `array`/`asarray` support `ndmin`, `copy`, and C/A/K order; Fortran order is
+  rejected. Allocation helpers also validate but otherwise ignore order;
   `linalg.tensorinv`/`tensorsolve` reshape tensor systems and do not implement
   the NumPy `axes` permutation.
 - `vectorize` broadcasts scalar/tensor/table arguments and applies a Lua

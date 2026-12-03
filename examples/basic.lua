@@ -86,6 +86,11 @@ print("trace = " .. tostring(numlua.trace(a):item()))
 assert(numlua.trace(a):item() == 6)
 local like = numlua.zeros_like(a, { dtype = "float64" })
 assert(numlua.dtype(like) == "float64" and like:sum():item() == 0)
+local blank = numlua.empty(2, 3, { dtype = "int32" })
+print("empty shape: " .. table.concat(numlua.shape(blank), " x "))
+local promoted = numlua.array({ 1, 2 }, { ndmin = 2, order = "C" })
+print("ndmin/order shape: " .. table.concat(numlua.shape(promoted), " x "))
+assert(numlua.asarray(promoted, { copy = false }) == promoted)
 
 local grid_x, grid_y = unpack(numlua.meshgrid(
   numlua.array({ 1, 2 }), numlua.array({ 10, 20 }), { indexing = "ij" }))

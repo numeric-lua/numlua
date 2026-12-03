@@ -181,6 +181,7 @@ local files = {
   "test_random6.lua",
   "test_random7.lua",
   "test_random8.lua",
+  "test_creation_options.lua",
   "test_ndindex.lua",
   "test_ndenumerate.lua",
   "test_block.lua",

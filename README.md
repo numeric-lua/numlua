@@ -315,7 +315,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 
 | Group | Functions |
 | --- | --- |
-| Constructors | `array`, `asarray`, `zeros`, `ones`, `full`, `eye`, `identity`, `tri`, `vander`, `arange`, `linspace`, `logspace`, `geomspace`, `fromiter`, `meshgrid`, `mgrid`, `ogrid`, `ndindex`, `ndenumerate`, `zeros_like`, `ones_like`, `empty_like`, `full_like` |
+| Constructors | `array`, `asarray`, `zeros`, `ones`, `empty`, `full`, `eye`, `identity`, `tri`, `vander`, `arange`, `linspace`, `logspace`, `geomspace`, `fromiter`, `meshgrid`, `mgrid`, `ogrid`, `ndindex`, `ndenumerate`, `zeros_like`, `ones_like`, `empty_like`, `full_like` |
 | Shape | `shape`, `copy`, `ascontiguousarray`, `reshape`, `transpose`, `swapaxes`, `moveaxis`, `ravel`, `squeeze`, `unsqueeze`, `atleast_1d`, `atleast_2d`, `atleast_3d`, `resize`, `diag`, `diagflat`, `diagonal`, `trace`, `tril`, `triu` |
 | Combine | `concatenate`, `stack`, `vstack`, `hstack`, `dstack`, `column_stack`, `row_stack`, `block`, `append`, `split`, `array_split`, `hsplit`, `vsplit`, `dsplit` |
 | Layout | `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `tile`, `repeat_`, `flip`, `fliplr`, `flipud`, `rot90`, `roll`, `rollaxis`, `pad`, `diff`, `ediff1d`, `gradient`, `unwrap`, `cumsum`, `cumprod`, `argsort`, `sort`, `msort`, `unique`, `nonzero`, `argwhere`, `take`, `take_along_axis`, `put`, `put_along_axis`, `delete`, `insert`, `trim_zeros`, `partition`, `argpartition`, `indices`, `diag_indices`, `tril_indices`, `triu_indices`, `diag_indices_from`, `tril_indices_from`, `triu_indices_from`, `mask_indices`, `ravel_multi_index`, `unravel_index` |
@@ -332,10 +332,13 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
 | Text/CSV I/O | `loadtxt`, `savetxt`, `genfromtxt` |
 
-`numlua.zeros_like`, `numlua.ones_like`, `numlua.empty_like`, and
-`numlua.full_like` inherit the prototype's shape and dtype by default and
-accept `{ dtype = ..., shape = ... }` overrides. `empty_like` leaves storage uninitialized; `full_like` takes a
-numeric fill value.
+`numlua.array`/`numlua.asarray` accept `ndmin`, `copy`, and `order` options;
+`asarray` defaults to `copy = false`. `numlua.empty` allocates uninitialized
+storage, while `zeros`/`ones`/`full` initialize it. `numlua.zeros_like`,
+`numlua.ones_like`, `numlua.empty_like`, and `numlua.full_like` inherit the
+prototype's shape and dtype by default and accept
+`{ dtype = ..., shape = ..., order = ... }` overrides. `empty_like` leaves
+storage uninitialized; `full_like` takes a numeric fill value.
 
 `numlua.meshgrid(x1, x2, ...[, opts])` returns a table of coordinate grids and
 accepts NumPy's `indexing = "xy"`/`"ij"`, `sparse`, and `copy` options. It
@@ -811,7 +814,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 751 tests.
+It currently contains 756 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -919,6 +922,9 @@ This is an MVP, not a complete NumPy replacement:
   requires broadcastable replacement values. `copyto` accepts an optional
   `where` mask, `place` cycles values over masked flat positions, and
   `fill_diagonal` supports 2-D tensors and scalar values only;
+- `array`/`asarray` and the allocation helpers accept only `order = "C"`,
+  `"A"`, or `"K"`; Fortran order is rejected. `array` clones tensors by default,
+  `asarray` preserves them unless `copy`/`dtype` require otherwise.
 - `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
   dtypes and supported type characters;
 - `vectorize` broadcasts tensor/table/scalar arguments, applies a Lua callback
