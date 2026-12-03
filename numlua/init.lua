@@ -810,9 +810,14 @@ function numlua.ascontiguousarray(t)
   return t:contiguous()
 end
 
-function numlua.copyto(destination, source, where)
+function numlua.copyto(destination, source, where, casting)
   check_tensor(destination, "copyto")
   check_tensor(source, "copyto")
+  casting = casting or "unsafe"
+  if not numlua.can_cast(source:dtype(), destination:dtype(), casting) then
+    error("numlua.copyto: cannot cast from " .. source:dtype() .. " to " ..
+      destination:dtype() .. " with casting '" .. casting .. "'", 2)
+  end
   if where ~= nil then
     check_tensor(where, "copyto")
     destination:copy_(numlua.where(where, source, destination))
@@ -5062,10 +5067,11 @@ end
 
 -- A boolean nonzero mask summed along the axis is an int64 count; ATen's bool
 -- sum reduction supplies the count kernel.
-function numlua.count_nonzero(t, axis)
+function numlua.count_nonzero(t, axis, keepdims)
   check_tensor(t, "count_nonzero")
   check_axis(axis, "count_nonzero")
-  return t:ne(0):sum(axis)
+  check_keepdims(keepdims, "count_nonzero")
+  return t:ne(0):sum(axis, keepdims)
 end
 
 -- ---------------------------------------------------------------------------
@@ -5725,12 +5731,36 @@ function numlua.finfo(rep)
   }
 end
 
-function numlua.astype(t, dtype)
+function numlua.astype(t, dtype, order, casting, copy)
   check_tensor(t, "astype")
   if dtype == nil then
     error("numlua.astype expects a dtype name or dtype id", 2)
   end
-  return t:to(dtype)
+  order = order or "K"
+  if order ~= "K" and order ~= "A" and order ~= "C" and order ~= "F" then
+    error("numlua.astype: order must be 'K', 'A', 'C', or 'F'", 2)
+  end
+  if order == "F" then
+    error("numlua.astype: Fortran order is not supported", 2)
+  end
+  casting = casting or "unsafe"
+  if not numlua.can_cast(t:dtype(), dtype, casting) then
+    error("numlua.astype: cannot cast from " .. t:dtype() .. " to " ..
+      tostring(dtype) .. " with casting '" .. casting .. "'", 2)
+  end
+  if copy ~= nil and type(copy) ~= "boolean" then
+    error("numlua.astype: copy must be a boolean or nil", 2)
+  end
+  copy = copy == nil and true or copy
+  local target = dtype_name(dtype, "astype")
+  local result
+  if not copy and target == t:dtype() then
+    result = t
+  else
+    result = t:to(target)
+  end
+  if order == "C" then result = result:contiguous() end
+  return result
 end
 
 -- ---------------------------------------------------------------------------

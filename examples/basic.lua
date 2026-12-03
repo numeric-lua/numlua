@@ -375,6 +375,15 @@ local weights = numlua.array({
 local product = numlua.matmul(numlua.astype(a, "float32"), weights)
 assert(numlua.dtype(product) == "float32")
 print(product:format())
+local same_weights = numlua.astype(weights, "float32", nil, "no", false)
+assert(same_weights == weights)
+print("astype unsafe: " ..
+  numlua.astype(weights, "int32", nil, "unsafe"):format())
+local casted = numlua.zeros(2, { dtype = "int64" })
+numlua.copyto(casted, numlua.array({ 1.5, 2.5 }), nil, "unsafe")
+print("copyto casting: " .. casted:format())
+print("count_nonzero keepdims:\n" .. numlua.count_nonzero(
+  numlua.array({ { 1, 0 }, { 2, 3 } }), 2, true):format())
 
 heading("Linear algebra facade")
 local la = numlua.linalg

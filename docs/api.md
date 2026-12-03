@@ -1007,7 +1007,7 @@ all-ones shape when `keepdims` is true). With an `axis`, the reduced axis is
 removed unless `keepdims` is true. Axes are 1-based and may be negative. NaN
 values are truthy, like NumPy.
 
-### `numlua.count_nonzero(t[, axis])`
+### `numlua.count_nonzero(t[, axis[, keepdims]])`
 
 Returns an `int64` tensor with the number of elements that are not equal to
 zero. With no `axis`, the result is a 0-D tensor; with an `axis`, that axis is
@@ -1610,9 +1610,10 @@ numlua.put(t, { 8 }, -1, "wrap")               -- writes index 2
 numlua.put(t, { 99 }, 0, "clip")               -- writes index 6
 ```
 
-`numlua.copyto(destination, source[, where])` broadcasts and casts `source`
-into the existing destination tensor and returns it; with `where`, only masked
-positions are copied. `numlua.putmask(t, mask, values)` writes `values` where
+`numlua.copyto(destination, source[, where[, casting]])` broadcasts and casts
+`source` into the existing destination tensor and returns it; with `where`,
+only masked positions are copied. `casting` defaults to `"unsafe"` for
+backward compatibility and accepts the same modes as `can_cast`. `numlua.putmask(t, mask, values)` writes `values` where
 `mask` is true (using `where` broadcasting), mutates `t`, and returns it.
 `numlua.place(t, mask, values)` fills the masked flat positions, cycling the
 values, and returns `t`. `numlua.fill_diagonal(t, value)` writes a scalar to
@@ -1760,9 +1761,11 @@ sort key. Only axis 1/-1 (or nil) is supported.
 Returns the luatorch dtype name, such as `"float32"`, `"float64"`, `"int64"`,
 or `"bool"`.
 
-### `numlua.astype(t, dtype)`
+### `numlua.astype(t, dtype[, order[, casting[, copy]]])`
 
-Returns a converted tensor. The source tensor is not mutated.
+Returns a converted tensor. The source tensor is not mutated. `order` accepts
+`"K"`/`"A"`/`"C"` (Fortran order is rejected), `casting` defaults to
+`"unsafe"`, and `copy = false` returns the input when no conversion is needed.
 
 ```lua
 local x = numlua.astype(numlua.array({ 1, 2 }), "int64")
@@ -2495,10 +2498,11 @@ dtype, or backend constraints are forwarded as-is.
   a dtype table.
 - No complex dtype is supported, so `isrealobj` is always true and
   `iscomplexobj`/`isfortran` always false.
-- `copyto`/`putmask` mutate their destination; `copyto` accepts an optional
-  `where` mask, `putmask` requires broadcastable replacement values, `place`
-  cycles values over masked flat positions, and `fill_diagonal` supports 2-D
-  tensors with scalar values only.
+- `copyto`/`putmask` mutate their destination; `copyto` accepts optional
+  `where` and `casting` arguments (default `unsafe`), `putmask` requires
+  broadcastable replacement values, `place` cycles values over masked flat
+  positions, and `fill_diagonal` supports 2-D tensors with scalar values only.
+  `astype` supports `order`/`casting`/`copy`, rejecting Fortran order.
 - `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
   dtypes and type characters. `issctype` accepts dtype names/ids, not tensor
   instances; `maximum_sctype` maps to the supported maximum of the same kind;

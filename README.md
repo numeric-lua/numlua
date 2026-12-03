@@ -447,6 +447,7 @@ numbers. Most square-matrix helpers accept leading batch dimensions: `inv`,
 as `"integer"`, `"floating"`, `"number"`, and `"generic"`.
 `numlua.typename`, `numlua.obj2sctype`, `numlua.sctype2char`, and
 `numlua.common_type` expose the facade's dtype-character helpers.
+`numlua.astype` accepts `order`, `casting`, and `copy` options.
 `numlua.issctype`/`issubsctype`, `numlua.maximum_sctype`, `numlua.mintypecode`,
 and `numlua.find_common_type` add dtype introspection/promotion helpers;
 `numlua.iinfo`/`numlua.finfo` expose integer/floating limits.
@@ -490,7 +491,8 @@ begin/end values. `numlua.broadcast_shapes(...)` exposes the same right-aligned
 shape arithmetic as `broadcast_arrays` without allocating tensors.
 
 `numlua.copyto` broadcasts and casts a source into a destination tensor,
-optionally only where a `where` mask is true; `numlua.putmask` writes a
+optionally only where a `where` mask is true and with an explicit casting
+mode; `numlua.putmask` writes a
 replacement where a boolean/numeric mask is true. `numlua.place` fills masked
 flat positions with cyclically repeated values, and `numlua.fill_diagonal`
 writes the main diagonal of a 2-D tensor.
@@ -815,7 +817,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 761 tests.
+It currently contains 766 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -850,7 +852,7 @@ numlua/
 This is an MVP, not a complete NumPy replacement:
 
 - reductions, including `any`, `all`, and `count_nonzero`, accept one axis at a
-  time (no tuple axes);
+  time (no tuple axes); `count_nonzero` supports `keepdims`;
 - there is no general dtype-promotion system; `mean`, `var`, `std`, and the
   NaN statistics promote integer/bool input to `float64`, while scalar
   `where`/`select` branches are materialized as 0-D `float32` (or `bool`)
@@ -920,9 +922,10 @@ This is an MVP, not a complete NumPy replacement:
   (which may reuse already-contiguous storage);
 - `binary_repr` is limited to widths up to 53 bits and `base_repr` supports
   bases 2..36; `copyto`/`putmask` mutate their destination and `putmask`
-  requires broadcastable replacement values. `copyto` accepts an optional
-  `where` mask, `place` cycles values over masked flat positions, and
-  `fill_diagonal` supports 2-D tensors and scalar values only;
+  requires broadcastable replacement values. `copyto` accepts optional
+  `where` and `casting` arguments (default `unsafe` for compatibility), `place`
+  cycles values over masked flat positions, and `fill_diagonal` supports 2-D
+  tensors and scalar values only;
 - `array`/`asarray` and the allocation helpers accept only `order = "C"`,
   `"A"`, or `"K"`; Fortran order is rejected. `array` clones tensors by default,
   `asarray` preserves them unless `copy`/`dtype` require otherwise.
