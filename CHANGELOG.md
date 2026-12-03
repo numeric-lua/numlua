@@ -6,12 +6,14 @@
 
 - Add `random.triangular/hypergeometric/zipf/wald/vonmises`.
 - Add `empty` and `ndmin`/`copy`/`order` creation options.
+- Add `random.power/noncentral_chisquare/noncentral_f/random_integers/tomaxint`.
 
 ### Tests
 
-- 756 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 761 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
-  `test_creation_options.lua` covers empty/ndmin/copy/order.
+  `test_creation_options.lua` covers empty/ndmin/copy/order;
+  `test_random9.lua` covers power/noncentral/integer random helpers.
 
 ## 0.27.0 — 2026-12-02
 

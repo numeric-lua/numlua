@@ -314,6 +314,17 @@ print("random wald: " ..
   table.concat(numlua.random.wald(1, 2, { 2 }):totable(), ", "))
 print("random vonmises: " ..
   table.concat(numlua.random.vonmises(0, 2, { 2 }):totable(), ", "))
+print("random power: " ..
+  table.concat(numlua.random.power(2, { 2 }):totable(), ", "))
+print("random noncentral_chisquare: " ..
+  table.concat(numlua.random.noncentral_chisquare(3, 2, { 2 }):totable(),
+    ", "))
+print("random noncentral_f: " ..
+  table.concat(numlua.random.noncentral_f(4, 7, 2, { 2 }):totable(), ", "))
+print("random_integers: " ..
+  table.concat(numlua.random.random_integers(1, 3, { 4 }):totable(), ", "))
+print("random tomaxint: " ..
+  table.concat(numlua.random.tomaxint({ 2 }):totable(), ", "))
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(

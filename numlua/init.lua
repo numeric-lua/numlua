@@ -6520,6 +6520,80 @@ function random_api.vonmises(mu, kappa, size)
   end, "float64")
 end
 
+function random_api.power(shape, size)
+  if type(shape) ~= "number" or shape <= 0 then
+    error("numlua.random.power: shape must be positive", 2)
+  end
+  local dimensions = random_shape(size, "power")
+  return random_tensor(dimensions, function()
+    return math.random() ^ (1 / shape)
+  end, "float64")
+end
+
+local function poisson_scalar(lam)
+  if lam >= 50 then
+    local u1 = 1 - math.random()
+    local u2 = math.random()
+    local z = math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+    local value = math.floor(lam + math.sqrt(lam) * z + 0.5)
+    return value < 0 and 0 or value
+  end
+  local limit, count, product = math.exp(-lam), 0, 1
+  repeat
+    count = count + 1
+    product = product * math.random()
+  until product <= limit
+  return count - 1
+end
+
+function random_api.noncentral_chisquare(df, noncentrality, size)
+  if type(df) ~= "number" or df <= 0 or
+      type(noncentrality) ~= "number" or noncentrality < 0 then
+    error("numlua.random.noncentral_chisquare: df must be positive and " ..
+      "noncentrality non-negative", 2)
+  end
+  local dimensions = random_shape(size, "noncentral_chisquare")
+  return random_tensor(dimensions, function()
+    local mixture = poisson_scalar(noncentrality / 2)
+    return chisquare_value(df + 2 * mixture)
+  end, "float64")
+end
+
+function random_api.noncentral_f(dfn, dfd, noncentrality, size)
+  if type(dfn) ~= "number" or dfn <= 0 or
+      type(dfd) ~= "number" or dfd <= 0 or
+      type(noncentrality) ~= "number" or noncentrality < 0 then
+    error("numlua.random.noncentral_f: degrees of freedom must be positive " ..
+      "and noncentrality non-negative", 2)
+  end
+  local dimensions = random_shape(size, "noncentral_f")
+  return random_tensor(dimensions, function()
+    local mixture = poisson_scalar(noncentrality / 2)
+    local numerator = chisquare_value(dfn + 2 * mixture) / dfn
+    local denominator = chisquare_value(dfd) / dfd
+    return numerator / denominator
+  end, "float64")
+end
+
+function random_api.random_integers(low, high, size)
+  if high == nil then
+    high, low = low, 0
+  end
+  if type(low) ~= "number" or low % 1 ~= 0 or
+      type(high) ~= "number" or high % 1 ~= 0 or low > high then
+    error("numlua.random.random_integers: bounds must be integers with " ..
+      "low <= high", 2)
+  end
+  return random_api.randint(low, high + 1, size)
+end
+
+function random_api.tomaxint(size)
+  local dimensions = random_shape(size, "tomaxint")
+  return random_tensor(dimensions, function()
+    return math.random(0, 2147483647)
+  end, "int64")
+end
+
 numlua.random = random_api
 
 local function export(module)
