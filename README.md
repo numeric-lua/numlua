@@ -329,13 +329,13 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Iteration | `apply_along_axis`, `apply_over_axes`, `vectorize` |
 | Elementwise | `add`, `subtract`, `multiply`, `divide`, `negative`, `abs`, `sqrt`, `exp`, `log`, `log1p`, `sin`, `cos`, `tanh`, `maximum`, `minimum`, `power`, `square`, `sign`, `floor`, `ceil`, `trunc`, `round`, `reciprocal`, `isinf`, `isfinite`, `logical_and`, `logical_or`, `logical_xor`, `logical_not`, `isposinf`, `isneginf`, `hypot`, `remainder`, `mod`, `deg2rad`, `radians`, `rad2deg`, `degrees`, `sinc`, `heaviside`, `expm1`, `logaddexp`, `logaddexp2`, `cbrt`, `copysign`, `ldexp`, `tan`, `asin`, `arcsin`, `acos`, `arccos`, `atan`, `arctan`, `atan2`, `arctan2`, `sinh`, `cosh`, `exp2`, `log2`, `log10`, `asinh`, `acosh`, `atanh`, `modf`, `frexp`, `fmin`, `fmax`, `signbit`, `divmod`, `gcd`, `lcm` |
 | Reductions | `sum`, `prod`, `mean`, `average`, `var`, `std`, `max`, `min`, `ptp`, `argmax`, `argmin`, `nanargmin`, `nanargmax`, `nansum`, `nanprod`, `nanmean`, `nanmin`, `nanmax`, `nanvar`, `nanstd`, `nancumsum`, `nancumprod`, `nan_to_num`, `nanmedian`, `nanquantile`, `nanpercentile`, `iqr`, `cov`, `corrcoef` |
-| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `printoptions`, `format_float_positional`, `format_float_scientific`, `convolve`, `correlate`, `i0`, `nextafter`, `spacing`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `left_shift`, `right_shift`, `fromregex`, `fromfunction`, `frompyfunc`, `lexsort`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
+| Numerical | `trapezoid`, `trapz`, `interp`, `digitize`, `searchsorted`, `binary_repr`, `base_repr`, `array2string`, `array_str`, `array_repr`, `set_printoptions`, `get_printoptions`, `printoptions`, `format_float_positional`, `format_float_scientific`, `convolve`, `correlate`, `i0`, `nextafter`, `spacing`, `bitwise_and`, `bitwise_or`, `bitwise_xor`, `invert`, `bitwise_not`, `bitwise_invert`, `left_shift`, `right_shift`, `bitwise_left_shift`, `bitwise_right_shift`, `bitwise_count`, `fromregex`, `fromfunction`, `frompyfunc`, `lexsort`, `polyval`, `polyfit`, `histogram`, `histogram_bin_edges`, `histogram2d`, `histogramdd`, `packbits`, `unpackbits`, `fromstring`, `poly`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polyder`, `polyint` |
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
 | Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm`, `linalg.matmul`, `linalg.matvec`, `linalg.vecmat`, `matrix_transpose`, `permute_dims` |
 | Random | `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`, `numlua.random.power`, `numlua.random.noncentral_chisquare`, `numlua.random.noncentral_f`, `numlua.random.random_integers`, `numlua.random.tomaxint`, `numlua.random.random`, `numlua.random.ranf`, `numlua.random.sample`, `numlua.random.bytes`, `numlua.random.multivariate_hypergeometric` |
-| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `issctype`, `issubsctype`, `typename`, `obj2sctype`, `sctype2char`, `maximum_sctype`, `common_type`, `mintypecode`, `find_common_type`, `iinfo`, `finfo` |
+| Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `issctype`, `issubsctype`, `typename`, `obj2sctype`, `sctype2char`, `maximum_sctype`, `common_type`, `mintypecode`, `find_common_type`, `iinfo`, `finfo`, `isdtype` |
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
 | Text/CSV I/O | `loadtxt`, `savetxt`, `genfromtxt` |
 
@@ -393,8 +393,10 @@ integer bin edges, `auto`/`fd`/`sturges`/`scott`/`rice`/`sqrt` estimators,
 weights, and density normalization; `numlua.histogram2d`
 adds the two-sample form with per-axis edges; `numlua.histogramdd` generalizes
 that to an arbitrary number of sample dimensions. `numlua.bitwise_and`/`bitwise_or`/`bitwise_xor`, `numlua.invert`
-(`bitwise_not`), and `numlua.left_shift`/`right_shift` apply integer bitwise
-operations with broadcast support. `numlua.packbits` and
+(`bitwise_not`/`bitwise_invert`), `numlua.bitwise_count`, and
+`numlua.left_shift`/`right_shift` (`bitwise_left_shift`/
+`bitwise_right_shift`) apply integer bitwise operations with broadcast
+support. `numlua.packbits` and
 `numlua.unpackbits` convert binary data to/from `uint8` bytes with big- or
 little-endian bit order; an optional trailing `axis` packs/unpacks along one
 dimension instead of flattening. `numlua.binary_repr` formats an integer in
@@ -827,7 +829,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 796 tests.
+It currently contains 801 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

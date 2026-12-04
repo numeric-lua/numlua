@@ -206,6 +206,12 @@ print("bitwise and/or/xor: " ..
   table.concat(numlua.bitwise_xor(ints, 3):totable(), ", "))
 print("invert/shift: " .. table.concat(numlua.invert(ints):totable(), ", ") ..
   "/" .. table.concat(numlua.left_shift(ints, 1):totable(), ", "))
+print("bitwise aliases: " ..
+  table.concat(numlua.bitwise_invert(ints):totable(), ", ") .. "/" ..
+  table.concat(numlua.bitwise_left_shift(ints, 1):totable(), ", "))
+print("bitwise_count: " ..
+  table.concat(numlua.bitwise_count(ints):totable(), ", "))
+print("isdtype: " .. tostring(numlua.isdtype("int32", "signed integer")))
 print("binary_repr: " .. numlua.binary_repr(-5, 8))
 print("array2string: " .. numlua.array2string(numlua.array({ 1, 2, 3 })))
 print("array_repr: " .. numlua.array_repr(numlua.array({ 1, 2, 3 })))

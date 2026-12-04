@@ -15,10 +15,11 @@
 - Add string histogram bin estimators.
 - Add random aliases, bytes, and multivariate hypergeometric sampling.
 - Add `linspace` endpoint/retstep and `eye` rectangular/offset options.
+- Add bitwise aliases, `bitwise_count`, and `isdtype`.
 
 ### Tests
 
-- 796 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 801 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -28,7 +29,8 @@
   `test_array_api2.lua` covers vecdot/unstack/window/broadcast/nditer;
   `test_histogram_bins.lua` covers string bin estimators;
   `test_random10.lua` covers aliases/bytes/multivariate hypergeometric;
-  `test_space_eye.lua` covers linspace/eye options.
+  `test_space_eye.lua` covers linspace/eye options;
+  `test_bitwise_aliases.lua` covers bitwise aliases/count and isdtype.
 
 ## 0.27.0 — 2026-12-02
 

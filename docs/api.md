@@ -745,14 +745,14 @@ a shared edge tensor, or a table with one integer/edge entry per axis;
 `range` has one `{min, max}` pair per axis; `weights` and `density` follow
 `histogram`. Returns counts plus a table of per-axis edges, all `float64`.
 
-### `numlua.bitwise_and(left, right)`, `numlua.bitwise_or(left, right)`, `numlua.bitwise_xor(left, right)`, `numlua.invert(t)`, `numlua.bitwise_not`, `numlua.left_shift(left, right)`, `numlua.right_shift(left, right)`
+### `numlua.bitwise_and(left, right)`, `numlua.bitwise_or(left, right)`, `numlua.bitwise_xor(left, right)`, `numlua.invert(t)`, `numlua.bitwise_not`, `numlua.bitwise_invert`, `numlua.left_shift(left, right)`, `numlua.right_shift(left, right)`, `numlua.bitwise_left_shift`, `numlua.bitwise_right_shift`, `numlua.bitwise_count(t)`
 
 Apply elementwise bitwise operations with luatorch broadcasting. Results keep
 the promoted integer dtype (`bool`, `int8`, `uint8`, `int16`, or `int32`) and
 wrap to that dtype's width. `invert`/`bitwise_not` are unary. Shift counts must
 be non-negative; shifts at or beyond the dtype width follow NumPy's zero/sign
-rules. `int64` is rejected because the LuaJIT `bit` library operates on 32-bit
-words.
+rules. `bitwise_count` returns the number of set bits as `uint8`. `int64` is
+rejected because the LuaJIT `bit` library operates on 32-bit words.
 
 ### `numlua.packbits(t[, bitorder[, axis]])`, `numlua.unpackbits(t[, count[, bitorder[, axis]]])`
 
@@ -1858,6 +1858,12 @@ and returns a dtype name, defaulting to `"float64"` when both are empty.
 Return tables describing integer/bool or floating dtypes: `dtype`, `kind`,
 `bits`, `min`, `max`; `finfo` also exposes `eps` and `tiny`.
 
+### `numlua.isdtype(rep, kind)`
+
+Checks a dtype against NumPy-style kind strings (`"bool"`, `"signed integer"`,
+`"unsigned integer"`, `"integral"`, `"real floating"`, `"numeric"`) or a
+`{ kind = ..., bits = ... }` table.
+
 ## Random
 
 ### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`, `numlua.random.power`, `numlua.random.noncentral_chisquare`, `numlua.random.noncentral_f`, `numlua.random.random_integers`, `numlua.random.tomaxint`, `numlua.random.random`, `numlua.random.ranf`, `numlua.random.sample`, `numlua.random.bytes`, `numlua.random.multivariate_hypergeometric`
@@ -2588,7 +2594,9 @@ dtype, or backend constraints are forwarded as-is.
 - `packbits`/`unpackbits` flatten by default or accept a trailing `axis`, and
   use `uint8` output;
 - bitwise operations support `bool`, `int8`, `uint8`, `int16`, and `int32`
-  only, wrap to the operand width, and use LuaJIT's 32-bit `bit` semantics;
+  only, wrap to the operand width, and use LuaJIT's 32-bit `bit` semantics.
+  `bitwise_count` returns `uint8`; `isdtype` supports the documented kind
+  strings and `{ kind, bits }` tables;
   `fromiter` requires a dtype and stops early at `nil`; `mask_indices` requires
   an `n x n` mask callback.
 - `ravel_multi_index`/`unravel_index` use 1-based coordinates and flat indices,

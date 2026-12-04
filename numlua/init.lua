@@ -985,6 +985,7 @@ function numlua.invert(t)
 end
 
 numlua.bitwise_not = numlua.invert
+numlua.bitwise_invert = numlua.invert
 
 local function bitwise_shift(left, right, name, direction)
   local dtype = bitwise_dtype(left, right, name)
@@ -1024,6 +1025,32 @@ end
 
 function numlua.right_shift(left, right)
   return bitwise_shift(left, right, "right_shift", "right")
+end
+
+numlua.bitwise_left_shift = numlua.left_shift
+numlua.bitwise_right_shift = numlua.right_shift
+
+function numlua.bitwise_count(t)
+  local dtype = bitwise_dtype(t, t, "bitwise_count")
+  local operand = bitwise_operand(t, dtype)
+  local values = operand:reshape(-1):totable()
+  local bits = BITWISE_BITS[dtype]
+  local result = {}
+  for index = 1, #values do
+    local value = values[index]
+    if dtype == "bool" then
+      result[index] = boolean_value(value) and 1 or 0
+    else
+      local unsigned = value % (2 ^ bits)
+      local count = 0
+      while unsigned > 0 do
+        count = count + unsigned % 2
+        unsigned = math.floor(unsigned / 2)
+      end
+      result[index] = count
+    end
+  end
+  return torch.tensor(result, { dtype = "uint8" }):reshape(operand:sizes())
 end
 
 local function float_result_dtype(left, right)
@@ -5996,6 +6023,40 @@ function numlua.finfo(rep)
     dtype = name, kind = "f", bits = info.bits, eps = info.eps,
     tiny = info.tiny, max = info.max, min = -info.max,
   }
+end
+
+function numlua.isdtype(rep, kind)
+  local name = dtype_name(rep, "isdtype")
+  local bits = INTEGER_INFO[name] and INTEGER_INFO[name].bits
+  local category
+  if name == "bool" then category = "bool"
+  elseif name:match("^uint") then category = "unsigned integer"
+  elseif name:match("^int") then category = "signed integer"
+  elseif name:match("^float") then category = "real floating"
+  else category = "unknown" end
+  if type(kind) == "table" then
+    if kind.kind == nil then
+      error("numlua.isdtype: kind table must contain kind", 2)
+    end
+    if kind.bits ~= nil and kind.bits ~= bits then return false end
+    kind = kind.kind
+  end
+  if type(kind) ~= "string" then
+    error("numlua.isdtype: kind must be a string or table", 2)
+  end
+  if kind == category then return true end
+  if kind == "integral" then
+    return category == "signed integer" or category == "unsigned integer"
+  end
+  if kind == "numeric" then
+    return category == "signed integer" or category == "unsigned integer" or
+      category == "real floating"
+  end
+  if kind == "real floating" or kind == "unsigned integer" or
+      kind == "signed integer" or kind == "bool" then
+    return false
+  end
+  error("numlua.isdtype: unsupported kind '" .. kind .. "'", 2)
 end
 
 function numlua.astype(t, dtype, order, casting, copy)

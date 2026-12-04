@@ -145,7 +145,9 @@ test("new public API and format support are documented", function()
       "numlua.gcd", "numlua.lcm",
       "numlua.cbrt", "numlua.copysign", "numlua.ldexp",
       "numlua.mintypecode", "numlua.find_common_type",
-      "numlua.iinfo", "numlua.finfo",
+      "numlua.iinfo", "numlua.finfo", "numlua.isdtype",
+      "numlua.bitwise_invert", "numlua.bitwise_left_shift",
+      "numlua.bitwise_right_shift", "numlua.bitwise_count",
       "numlua.linalg.matmul", "numlua.linalg.matvec",
       "numlua.linalg.vecmat", "numlua.matrix_transpose",
       "numlua.permute_dims",
@@ -558,6 +560,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("retstep", 1, true) ~= nil and
       readme:find("rectangular", 1, true) ~= nil,
     "README.md does not document linspace/eye options")
+  assert_true(readme:find("numlua.bitwise_count", 1, true) ~= nil and
+      readme:find("isdtype", 1, true) ~= nil,
+    "README.md does not document bitwise aliases/isdtype")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,
