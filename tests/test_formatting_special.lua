@@ -33,7 +33,10 @@ end)
 
 test("set_printoptions validates floatmode", function()
   numlua.set_printoptions({ floatmode = "fixed", precision = 1 })
-  assert_eq(numlua.array2string(numlua.array({ 1.25 })), "[1.2]")
+  -- 1.25 is an exact binary tie: LuaJIT 2.1 release builds format it as
+  -- "1.3" while newer builds round half-even to "1.2".  Use a non-tie value
+  -- so this checks floatmode/precision, not the LuaJIT build's printf.
+  assert_eq(numlua.array2string(numlua.array({ 1.24 })), "[1.2]")
   numlua.set_printoptions(nil)
   assert_error(function() numlua.set_printoptions({ floatmode = "bad" }) end,
     "floatmode")
