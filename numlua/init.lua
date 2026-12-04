@@ -4923,18 +4923,67 @@ function numlua.broadcast(...)
   local shape = numlua.broadcast_shapes(unpack(sizes, 1, #sizes))
   local numiter = 1
   for index = 1, #shape do numiter = numiter * shape[index] end
-  return { shape = shape, ndim = #shape, numiter = numiter }
+  local broadcasted = { numlua.broadcast_arrays(unpack(arrays, 1, #arrays)) }
+  local position = 0
+  local function iterator()
+    position = position + 1
+    if position > numiter then return nil end
+    local values = {}
+    for index = 1, #broadcasted do
+      values[index] = broadcasted[index]:reshape(-1):get(position)
+    end
+    return values
+  end
+  local function reset() position = 0 end
+  return { shape = shape, ndim = #shape, numiter = numiter,
+    iter = iterator, reset = reset }
 end
 
-function numlua.nditer(t)
+function numlua.nditer(t, options)
   check_tensor(t, "nditer")
-  local values = t:reshape(-1):totable()
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.nditer: options must be a table or nil", 2)
+  end
+  options = options or {}
+  local order = options.order or "C"
+  if order ~= "C" and order ~= "F" then
+    error("numlua.nditer: order must be 'C' or 'F'", 2)
+  end
+  if options.multi_index ~= nil and
+      type(options.multi_index) ~= "boolean" then
+    error("numlua.nditer: multi_index must be a boolean or nil", 2)
+  end
+  local shape = t:sizes()
+  local total = t:numel()
+  local values, indices = {}, {}
+  for position = 1, total do
+    local coordinates, remainder = {}, position - 1
+    if order == "C" then
+      for dim = #shape, 1, -1 do
+        coordinates[dim] = remainder % shape[dim] + 1
+        remainder = math.floor(remainder / shape[dim])
+      end
+    else
+      for dim = 1, #shape do
+        coordinates[dim] = remainder % shape[dim] + 1
+        remainder = math.floor(remainder / shape[dim])
+      end
+    end
+    indices[position] = coordinates
+    if #shape == 0 then values[position] = t:item()
+    else values[position] = t:get(unpack(coordinates)) end
+  end
   local position = 0
-  return function()
+  local function iterator()
     position = position + 1
-    if position > #values then return nil end
+    if position > total then return nil end
+    if options.multi_index then
+      return values[position], indices[position]
+    end
     return values[position]
   end
+  local function reset() position = 0 end
+  return iterator, reset
 end
 
 -- nonzero/argwhere use luatorch's C-order coordinate kernel.  luatorch returns

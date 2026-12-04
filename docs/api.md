@@ -1515,12 +1515,14 @@ window/axis lengths are rejected.
 
 ### `numlua.broadcast(...)`
 
-Returns broadcast metadata `{ shape, ndim, numiter }` for the supplied tensors.
-It does not allocate result tensors.
+Returns broadcast metadata `{ shape, ndim, numiter, iter, reset }` for the
+supplied tensors. `iter` yields one table of broadcast values per position.
 
-### `numlua.nditer(t)`
+### `numlua.nditer(t[, options])`
 
-Returns a closure yielding flattened elements in C order, then `nil`.
+Returns an iterator closure and a reset function. By default it yields scalar
+values in C order; `options.order = "F"` uses Fortran order, and
+`options.multi_index = true` returns `value, coordinates` with 1-based axes.
 
 `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
 `numlua.setxor1d` return sorted 1-D unique set results. `numlua.isin(element,

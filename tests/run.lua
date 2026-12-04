@@ -175,6 +175,7 @@ local files = {
   "test_histogram_nd_bins.lua",
   "test_formatting_twod.lua",
   "test_window_nd.lua",
+  "test_iterators.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

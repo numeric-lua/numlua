@@ -635,8 +635,15 @@ print("sliding_window_view 2-D shape: " ..
   table.concat(numlua.shape(windows), " x "))
 local info = numlua.broadcast(numlua.zeros(2, 1), numlua.zeros(3))
 print("broadcast shape: " .. table.concat(info.shape, " x "))
-local iterator = numlua.nditer(numlua.array({ 7, 8 }))
+print("broadcast iter: " .. table.concat(info.iter(), ", "))
+local iterator, reset = numlua.nditer(numlua.array({ 7, 8 }))
 print("nditer: " .. tostring(iterator()) .. ", " .. tostring(iterator()))
+reset()
+local multi = numlua.nditer(numlua.array({ { 1, 2 }, { 3, 4 } }),
+  { order = "F", multi_index = true })
+local value, index = multi()
+print("nditer multi: " .. tostring(value) .. " at " ..
+  table.concat(index, "x"))
 
 print("digitize: " .. table.concat(numlua.digitize(
   numlua.array({ 0, 2, 4, 6 }), numlua.array({ 1, 3, 5 })):totable(), ", "))
