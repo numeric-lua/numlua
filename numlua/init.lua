@@ -536,15 +536,6 @@ function numlua.array2string(t, options)
     end
     return text
   end
-  local function render(value, depth)
-    if type(value) ~= "table" then return format_value(value) end
-    local parts = {}
-    for index = 1, #value do parts[index] = render(value[index], depth + 1) end
-    local nested = type(value[1]) == "table"
-    local joiner = nested and ("\n" .. string.rep(" ", math.max(0, depth - 1)))
-      or separator
-    return "[" .. table.concat(parts, joiner) .. "]"
-  end
   local function wrap_flat(parts)
     local width = settings.max_line_width
     if width == nil or width == 0 then return table.concat(parts, separator) end
@@ -563,8 +554,48 @@ function numlua.array2string(t, options)
     lines[#lines + 1] = current
     return table.concat(lines, "\n")
   end
+  local function render(value, depth)
+    if type(value) ~= "table" then return format_value(value) end
+    local parts = {}
+    for index = 1, #value do parts[index] = render(value[index], depth + 1) end
+    local nested = type(value[1]) == "table"
+    if nested then
+      local joiner = "\n" .. string.rep(" ", math.max(0, depth - 1))
+      return "[" .. table.concat(parts, joiner) .. "]"
+    end
+    return "[" .. wrap_flat(parts) .. "]"
+  end
   local root
-  if settings.threshold > 0 and t:numel() > settings.threshold then
+  if settings.threshold > 0 and t:numel() > settings.threshold and
+      t:dim() == 2 then
+    local source = t:totable()
+    local function indices(count)
+      local result = {}
+      if count <= 2 * settings.edgeitems then
+        for index = 1, count do result[#result + 1] = index end
+      else
+        for index = 1, settings.edgeitems do result[#result + 1] = index end
+        result[#result + 1] = false
+        for index = count - settings.edgeitems + 1, count do
+          result[#result + 1] = index
+        end
+      end
+      return result
+    end
+    local rows, columns = indices(#source), indices(#source[1])
+    root = {}
+    for _, row in ipairs(rows) do
+      if row == false then
+        root[#root + 1] = { "..." }
+      else
+        local values = {}
+        for _, column in ipairs(columns) do
+          values[#values + 1] = column == false and "..." or source[row][column]
+        end
+        root[#root + 1] = values
+      end
+    end
+  elseif settings.threshold > 0 and t:numel() > settings.threshold then
     local flat = t:reshape(-1):totable()
     root = {}
     local first = math.min(settings.edgeitems, #flat)

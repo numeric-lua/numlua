@@ -229,6 +229,11 @@ print("print threshold: " .. numlua.printoptions({
 print("print wrap: " .. numlua.printoptions({
   max_line_width = 4,
 }, function() return numlua.array2string(numlua.array({ 1, 2, 3 })) end))
+print("print 2d summary: " .. numlua.array2string(numlua.arange(1, 17):reshape(4, 4),
+  { threshold = 5, edgeitems = 1 }))
+print("print nested wrap: " .. numlua.array2string(numlua.array({
+  { 1, 2, 3 }, { 4, 5, 6 },
+}), { max_line_width = 3 }))
 print("format positional: " .. numlua.format_float_positional(1.23,
   { precision = 3, trim = "-" }))
 print("format scientific: " .. numlua.format_float_scientific(1.2,
