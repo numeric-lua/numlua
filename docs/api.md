@@ -808,7 +808,8 @@ callback, returns a restore function.
 ### `numlua.format_float_positional(value[, options])`, `numlua.format_float_scientific(value[, options])`
 
 Format one number with `precision` (default `6`), `trim` (`"k"`, `"0"`, or
-`"-"`), and optional `sign`. `positional` uses fixed notation; `scientific`
+`"-"`), optional `sign`, `unique` (shortest round-trip), and
+`pad_left`/`pad_right` spaces. `positional` uses fixed notation; `scientific`
 uses an exponent.
 
 ### `numlua.percentile(t, q[, axis[, keepdims]])`

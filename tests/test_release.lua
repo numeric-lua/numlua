@@ -524,6 +524,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.format_float_positional", 1, true) ~= nil and
       readme:find("numlua.format_float_scientific", 1, true) ~= nil,
     "README.md does not document float formatters")
+  assert_true(readme:find("pad_left", 1, true) ~= nil and
+      readme:find("unique", 1, true) ~= nil,
+    "README.md does not document float formatter options")
   assert_true(readme:find("numlua.fromfunction", 1, true) ~= nil and
       readme:find("numlua.lexsort", 1, true) ~= nil,
     "README.md does not document vectorization/lexsort helpers")

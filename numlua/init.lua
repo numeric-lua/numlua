@@ -601,7 +601,7 @@ local function float_format_options(value, name, options, scientific)
   end
   for key in pairs(options) do
     if key ~= "precision" and key ~= "trim" and key ~= "sign" and
-        key ~= "unique" then
+        key ~= "unique" and key ~= "pad_left" and key ~= "pad_right" then
       error("numlua." .. name .. ": unknown option '" .. tostring(key) .. "'",
         3)
     end
@@ -615,8 +615,33 @@ local function float_format_options(value, name, options, scientific)
   if trim ~= "k" and trim ~= "0" and trim ~= "-" then
     error("numlua." .. name .. ": trim must be 'k', '0', or '-'", 3)
   end
-  local text = string.format(scientific and ("%." .. precision .. "e")
-    or ("%." .. precision .. "f"), value)
+  for _, key in ipairs({ "pad_left", "pad_right" }) do
+    local amount = options[key]
+    if amount ~= nil and (type(amount) ~= "number" or amount % 1 ~= 0 or
+        amount < 0) then
+      error("numlua." .. name .. ": " .. key ..
+        " must be a non-negative integer", 3)
+    end
+  end
+  if options.unique ~= nil and type(options.unique) ~= "boolean" then
+    error("numlua." .. name .. ": unique must be a boolean or nil", 3)
+  end
+  local text
+  if options.unique then
+    local pattern = scientific and "e" or "g"
+    for candidate_precision = 1, 17 do
+      local candidate = string.format("%." .. candidate_precision .. pattern,
+        value)
+      if tonumber(candidate) == value then
+        text = candidate
+        break
+      end
+    end
+    text = text or string.format(scientific and "%.17e" or "%.17g", value)
+  else
+    text = string.format(scientific and ("%." .. precision .. "e")
+      or ("%." .. precision .. "f"), value)
+  end
   if trim ~= "k" then
     local mantissa, exponent = text:match("^(.-)([eE][+-]%d+)$")
     if mantissa ~= nil then
@@ -629,6 +654,8 @@ local function float_format_options(value, name, options, scientific)
     end
   end
   if options.sign and value >= 0 then text = "+" .. text end
+  text = string.rep(" ", options.pad_left or 0) .. text ..
+    string.rep(" ", options.pad_right or 0)
   return text
 end
 

@@ -829,7 +829,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 801 tests.
+It currently contains 806 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -962,7 +962,7 @@ This is an MVP, not a complete NumPy replacement:
   callbacks/tables customize values, `nanstr`/`infstr` rename non-finite
   values, and `floatmode` selects fixed/unique rendering.
   `format_float_positional`/`format_float_scientific` provide standalone float
-  strings. `fromregex` uses
+  strings with `unique` and `pad_left`/`pad_right`. `fromregex` uses
   Lua patterns and extracts one capture (or the whole match) per value, or up
   to four same-dtype columns from a dtype table;
 - `isrealobj` is always true and `iscomplexobj` always false because no complex

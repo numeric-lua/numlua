@@ -227,6 +227,8 @@ print("format positional: " .. numlua.format_float_positional(1.23,
   { precision = 3, trim = "-" }))
 print("format scientific: " .. numlua.format_float_scientific(1.2,
   { precision = 2, trim = "0" }))
+print("format unique/padded: " .. numlua.format_float_positional(1 / 3,
+  { unique = true, pad_left = 1, pad_right = 1 }))
 print("formatter: " .. numlua.array2string(numlua.array({ 1.234, 5.678 }),
   { formatter = function(value) return string.format("%.1f", value) end }))
 print("nan/inf strings: " .. numlua.array2string(numlua.array({ 0 / 0,
