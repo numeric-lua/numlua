@@ -132,6 +132,8 @@ test("new public API and format support are documented", function()
       "numlua.random.standard_t", "numlua.random.f",
       "numlua.random.triangular", "numlua.random.hypergeometric",
       "numlua.random.power", "numlua.random.noncentral_chisquare",
+      "numlua.random.random", "numlua.random.ranf", "numlua.random.sample",
+      "numlua.random.bytes", "numlua.random.multivariate_hypergeometric",
       "numlua.random.noncentral_f", "numlua.random.random_integers",
       "numlua.random.tomaxint",
       "numlua.random.zipf", "numlua.random.wald",
@@ -550,6 +552,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.random.power", 1, true) ~= nil and
       readme:find("numlua.random.noncentral_f", 1, true) ~= nil,
     "README.md does not document power/noncentral helpers")
+  assert_true(readme:find("numlua.random.multivariate_hypergeometric", 1,
+      true) ~= nil and readme:find("numlua.random.bytes", 1, true) ~= nil,
+    "README.md does not document random aliases/bytes")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

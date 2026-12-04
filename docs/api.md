@@ -1857,7 +1857,7 @@ Return tables describing integer/bool or floating dtypes: `dtype`, `kind`,
 
 ## Random
 
-### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`, `numlua.random.power`, `numlua.random.noncentral_chisquare`, `numlua.random.noncentral_f`, `numlua.random.random_integers`, `numlua.random.tomaxint`
+### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`, `numlua.random.power`, `numlua.random.noncentral_chisquare`, `numlua.random.noncentral_f`, `numlua.random.random_integers`, `numlua.random.tomaxint`, `numlua.random.random`, `numlua.random.ranf`, `numlua.random.sample`, `numlua.random.bytes`, `numlua.random.multivariate_hypergeometric`
 
 `seed(seed)`, `rand(...)`, `randn(...)`, `uniform(low, high[, size])`,
 `randint(low, high[, size])`, `normal([loc[, scale[, size]]])`,
@@ -1882,7 +1882,9 @@ Return tables describing integer/bool or floating dtypes: `dtype`, `kind`,
 `wald(mean, scale[, size])`, `vonmises([mu[, kappa[, size]]])`,
 `power(shape[, size])`, `noncentral_chisquare(df, noncentrality[, size])`,
 `noncentral_f(dfn, dfd, noncentrality[, size])`,
-`random_integers(low[, high[, size]])`, and `tomaxint([size])`.
+`random_integers(low[, high[, size]])`, `tomaxint([size])`,
+`random`/`ranf`/`sample` aliases for `random_sample`, `bytes(length)`, and
+`multivariate_hypergeometric(colors, samples[, size])`.
 
 LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
 `rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
@@ -1903,7 +1905,8 @@ inverse-CDF samplers. `standard_t`/`f` combine normal and chi-square draws;
 are continuous samplers; `hypergeometric` samples without replacement and
 `zipf` uses rejection. `noncentral_chisquare`/`noncentral_f` use a Poisson
 mixture, `random_integers` includes its upper bound, and `tomaxint` returns
-31-bit integers.
+31-bit integers. `multivariate_hypergeometric` samples without replacement
+across category counts; `bytes` returns a binary Lua string.
 `standard_normal`/`random_sample` are convenience aliases for normal/random
 uniform generation. `exponential` uses inverse-CDF sampling, `poisson` uses an
 exact loop below rate 50 and a normal approximation above, and `geometric`
@@ -2525,8 +2528,9 @@ dtype, or backend constraints are forwarded as-is.
   samples without replacement, and `zipf` uses rejection.
   `noncentral_chisquare`/`noncentral_f` use a Poisson mixture,
   `random_integers` includes its upper bound, and `tomaxint` returns 31-bit
-  integers. `shuffle` supports only 1-D tensors, and `permutation` returns
-  `1..n` for an integer source.
+  integers. `multivariate_hypergeometric` samples without replacement across
+  category counts; `bytes` returns a binary Lua string. `shuffle` supports
+  only 1-D tensors, and `permutation` returns `1..n` for an integer source.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened

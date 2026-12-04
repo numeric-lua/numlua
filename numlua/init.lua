@@ -6828,6 +6828,76 @@ function random_api.tomaxint(size)
   end, "int64")
 end
 
+random_api.random = random_api.random_sample
+random_api.ranf = random_api.random_sample
+random_api.sample = random_api.random_sample
+
+function random_api.bytes(length)
+  if type(length) ~= "number" or length % 1 ~= 0 or length < 0 then
+    error("numlua.random.bytes: length must be a non-negative integer", 2)
+  end
+  local parts = {}
+  for index = 1, length do parts[index] = string.char(math.random(0, 255)) end
+  return table.concat(parts)
+end
+
+function random_api.multivariate_hypergeometric(colors, samples, size)
+  if type(samples) ~= "number" or samples % 1 ~= 0 or samples < 0 then
+    error("numlua.random.multivariate_hypergeometric: samples must be a " ..
+      "non-negative integer", 2)
+  end
+  local counts
+  if torch.is_tensor(colors) then counts = colors:to("int64")
+  else
+    local ok
+    ok, counts = pcall(torch.tensor, colors, { dtype = "int64" })
+    if not ok then counts = nil end
+  end
+  if counts == nil or counts:dim() ~= 1 or counts:numel() == 0 then
+    error("numlua.random.multivariate_hypergeometric: colors must be a " ..
+      "non-empty 1-D vector", 2)
+  end
+  local source = counts:totable()
+  local population = 0
+  for index = 1, #source do
+    if source[index] < 0 then
+      error("numlua.random.multivariate_hypergeometric: colors must be " ..
+        "non-negative", 2)
+    end
+    population = population + source[index]
+  end
+  if samples > population then
+    error("numlua.random.multivariate_hypergeometric: samples exceed " ..
+      "population", 2)
+  end
+  local dimensions = random_shape(size, "multivariate_hypergeometric")
+  local count = sample_count(dimensions)
+  local rows = {}
+  for row = 1, count do
+    local remaining = {}
+    for index = 1, #source do remaining[index] = source[index] end
+    local result = {}
+    for index = 1, #source do result[index] = 0 end
+    for _ = 1, samples do
+      local draw = math.random(population)
+      local cumulative, chosen = 0, #source
+      for index = 1, #source do
+        cumulative = cumulative + remaining[index]
+        if draw <= cumulative then chosen = index break end
+      end
+      remaining[chosen] = remaining[chosen] - 1
+      result[chosen] = result[chosen] + 1
+      population = population - 1
+    end
+    rows[row] = result
+    population = population + samples
+  end
+  local shape = { unpack(dimensions) }
+  shape[#shape + 1] = #source
+  if #dimensions == 0 then return torch.tensor(rows[1], { dtype = "int64" }) end
+  return torch.tensor(rows, { dtype = "int64" }):reshape(shape)
+end
+
 numlua.random = random_api
 
 local function export(module)

@@ -335,6 +335,11 @@ print("random_integers: " ..
   table.concat(numlua.random.random_integers(1, 3, { 4 }):totable(), ", "))
 print("random tomaxint: " ..
   table.concat(numlua.random.tomaxint({ 2 }):totable(), ", "))
+print("random aliases: " .. table.concat(numlua.random.random({ 2 }):totable(),
+  ", ") .. "/" .. table.concat(numlua.random.ranf({ 2 }):totable(), ", "))
+print("random bytes length: " .. #numlua.random.bytes(4))
+print("random multivariate_hypergeometric:\n" ..
+  numlua.random.multivariate_hypergeometric({ 5, 3, 2 }, 4, { 2 }):format())
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
 local row, column = numlua.unravel_index(
