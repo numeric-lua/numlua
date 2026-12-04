@@ -386,7 +386,8 @@ optional `rcond`, `full`, observation weights, and coefficient covariance.
 `numlua.polyadd`/`polysub`/`polymul`/`polydiv` add descending-coefficient
 arithmetic; `numlua.polyder`/`polyint` differentiate or integrate polynomials.
 `numlua.histogram`/`numlua.histogram_bin_edges` provide counts, explicit or
-integer bin edges, weights, and density normalization; `numlua.histogram2d`
+integer bin edges, `auto`/`fd`/`sturges`/`scott`/`rice`/`sqrt` estimators,
+weights, and density normalization; `numlua.histogram2d`
 adds the two-sample form with per-axis edges; `numlua.histogramdd` generalizes
 that to an arbitrary number of sample dimensions. `numlua.bitwise_and`/`bitwise_or`/`bitwise_xor`, `numlua.invert`
 (`bitwise_not`), and `numlua.left_shift`/`right_shift` apply integer bitwise
@@ -823,7 +824,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 781 tests.
+It currently contains 786 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -979,8 +980,9 @@ This is an MVP, not a complete NumPy replacement:
   `int8`/`uint8`/`int16`. `convolve`/`correlate` accept only 1-D operands;
   `nextafter`/`spacing` operate on Lua numbers and do not cover every
   subnormal/overflow boundary;
-- `histogram` edges are `float64`; explicit edges must be strictly increasing,
-  and `range` cannot be combined with explicit edges. `histogram2d` accepts
+- `histogram` edges are `float64`; string bin estimators (`auto`, `fd`,
+  `sturges`, `scott`, `rice`, `sqrt`) are supported, explicit edges must be
+  strictly increasing, and `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.
   `histogramdd` accepts a `(N, D)` sample tensor or D 1-D column tensors;
 - `packbits`/`unpackbits` flatten by default or accept a trailing `axis`,

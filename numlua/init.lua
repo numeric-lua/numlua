@@ -3242,6 +3242,65 @@ end
 local function histogram_edges(t, options, name)
   local bins = options.bins == nil and 10 or options.bins
   local range_value = options.range
+  if type(bins) == "string" then
+    local estimators = {
+      auto = true, fd = true, sturges = true, scott = true, rice = true,
+      sqrt = true,
+    }
+    if not estimators[bins] then
+      error("numlua." .. name .. ": unsupported bin estimator '" .. bins ..
+        "'", 2)
+    end
+    if t:numel() == 0 then
+      error("numlua." .. name .. ": cannot estimate bins from empty input", 2)
+    end
+    local low, high
+    if range_value ~= nil then
+      if type(range_value) ~= "table" or #range_value ~= 2 then
+        error("numlua." .. name .. ": range must be a {min, max} pair", 2)
+      end
+      low, high = range_value[1], range_value[2]
+    else
+      low, high = t:min():item(), t:max():item()
+    end
+    if type(low) ~= "number" or type(high) ~= "number" or
+        low ~= low or high ~= high or low == math.huge or
+        high == math.huge or low == -math.huge or high == -math.huge then
+      error("numlua." .. name .. ": range endpoints must be finite numbers",
+        2)
+    end
+    if low > high then
+      error("numlua." .. name .. ": range minimum exceeds maximum", 2)
+    end
+    local count = t:numel()
+    local span = high - low
+    if span == 0 then
+      low, high, span = low - 0.5, high + 0.5, 1
+    end
+    local bincount
+    if bins == "sturges" then
+      bincount = math.ceil(math.log(count) / math.log(2) + 1)
+    elseif bins == "sqrt" then
+      bincount = math.ceil(math.sqrt(count))
+    elseif bins == "rice" then
+      bincount = math.ceil(2 * count ^ (1 / 3))
+    elseif bins == "fd" or bins == "auto" then
+      local iqr = numlua.quantile(t, 0.75) - numlua.quantile(t, 0.25)
+      local width = 2 * iqr / count ^ (1 / 3)
+      local fd = width > 0 and math.ceil(span / width) or 1
+      if bins == "auto" then
+        bincount = math.max(fd, math.ceil(math.log(count) / math.log(2) + 1))
+      else
+        bincount = fd
+      end
+    elseif bins == "scott" then
+      local deviation = numlua.std(t):item()
+      local width = 3.5 * deviation / count ^ (1 / 3)
+      bincount = width > 0 and math.ceil(span / width) or 1
+    end
+    bincount = math.max(1, bincount)
+    return torch.linspace(low, high, bincount + 1, { dtype = "float64" })
+  end
   if type(bins) == "number" then
     if bins % 1 ~= 0 or bins <= 0 then
       error("numlua." .. name .. ": bins must be a positive integer", 2)

@@ -509,6 +509,8 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.vecdot", 1, true) ~= nil and
       readme:find("numlua.nditer", 1, true) ~= nil,
     "README.md does not document vecdot/broadcast/nditer")
+  assert_true(readme:find("sturges", 1, true) ~= nil,
+    "README.md does not document histogram bin estimators")
   assert_true(readme:find("numlua.astype", 1, true) ~= nil and
       readme:find("casting", 1, true) ~= nil,
     "README.md does not document casting options")

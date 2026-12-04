@@ -12,17 +12,19 @@
 - Add `unique_values`/`unique_counts`/`unique_inverse`/`unique_all` and
   `concat`.
 - Add `vecdot`, `unstack`, `sliding_window_view`, `broadcast`, and `nditer`.
+- Add string histogram bin estimators.
 
 ### Tests
 
-- 781 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 786 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
   `test_cast_options.lua` covers astype/copyto casting and count keepdims;
   `test_formatting_special.lua` covers nan/inf strings and float modes;
   `test_unique_api.lua` covers the unique_* wrappers and concat;
-  `test_array_api2.lua` covers vecdot/unstack/window/broadcast/nditer.
+  `test_array_api2.lua` covers vecdot/unstack/window/broadcast/nditer;
+  `test_histogram_bins.lua` covers string bin estimators.
 
 ## 0.27.0 — 2026-12-02
 

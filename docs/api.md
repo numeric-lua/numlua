@@ -713,8 +713,9 @@ Count non-negative integer values; delegates to luatorch's `bincount`.
 ### `numlua.histogram(t[, options])`, `numlua.histogram_bin_edges(t[, options])`
 
 `histogram` returns counts and `float64` bin edges. Options are `bins` (a
-positive integer or an explicit edge table/tensor), `range` (a `{min, max}`
-pair for integer bins), `weights`, and `density`. Bins are left-closed and the
+positive integer, an explicit edge table/tensor, or one of the estimators
+`auto`, `fd`, `sturges`, `scott`, `rice`, `sqrt`), `range` (a `{min, max}`
+pair for numeric/string bins), `weights`, and `density`. Bins are left-closed and the
 last bin is closed on both ends; values outside the range are ignored.
 Explicit edges must be strictly increasing and cannot be combined with
 `range`. `histogram_bin_edges` returns only the edges and accepts `bins` and
@@ -2570,8 +2571,9 @@ dtype, or backend constraints are forwarded as-is.
   `fmin`/`fmax` preserve integer/bool dtypes, `signbit` returns `bool`,
   `divmod` uses floor semantics, and `gcd`/`lcm` accept only
   `int8`/`uint8`/`int16`.
-- `histogram` edges are `float64`; explicit edges must be strictly increasing,
-  and `range` cannot be combined with explicit edges. `histogram2d` accepts
+- `histogram` edges are `float64`; `auto`/`fd`/`sturges`/`scott`/`rice`/`sqrt`
+  bin estimators are supported, explicit edges must be strictly increasing, and
+  `range` cannot be combined with explicit edges. `histogram2d` accepts
   integer/shared/per-axis bins and normalizes density by in-range total weight.
   `histogramdd` accepts an `(N, D)` sample tensor or D 1-D column tensors.
 - `packbits`/`unpackbits` flatten by default or accept a trailing `axis`, and

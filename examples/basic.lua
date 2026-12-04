@@ -166,6 +166,12 @@ local counts, edges = numlua.histogram(numlua.array({ 0, 1, 2, 3, 4 }),
   { bins = 2 })
 print("histogram counts: " .. table.concat(counts:totable(), ", ") ..
   " edges: " .. table.concat(edges:totable(), ", "))
+print("histogram auto edges: " .. table.concat(
+  numlua.histogram_bin_edges(numlua.array({ 0, 1, 2, 3, 4 }),
+    { bins = "auto" }):totable(), ", "))
+print("histogram sturges edges: " .. table.concat(
+  numlua.histogram_bin_edges(numlua.array({ 0, 1, 2, 3, 4 }),
+    { bins = "sturges" }):totable(), ", "))
 local histogram2d = numlua.histogram2d(numlua.array({ 0.5, 1.5 }),
   numlua.array({ 0.5, 1.5 }), { bins = 2, range = { { 0, 2 }, { 0, 2 } } })
 print("histogram2d:\n" .. histogram2d:format())
