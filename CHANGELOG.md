@@ -17,10 +17,11 @@
 - Add `linspace` endpoint/retstep and `eye` rectangular/offset options.
 - Add bitwise aliases, `bitwise_count`, and `isdtype`.
 - Add `unique` and padding options to standalone float formatters.
+- Add string bin estimators to histogram2d/histogramdd.
 
 ### Tests
 
-- 806 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 811 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -32,7 +33,8 @@
   `test_random10.lua` covers aliases/bytes/multivariate hypergeometric;
   `test_space_eye.lua` covers linspace/eye options;
   `test_bitwise_aliases.lua` covers bitwise aliases/count and isdtype;
-  `test_format_float_options.lua` covers unique/padding formatters.
+  `test_format_float_options.lua` covers unique/padding formatters;
+  `test_histogram_nd_bins.lua` covers N-D string bin estimators.
 
 ## 0.27.0 — 2026-12-02
 

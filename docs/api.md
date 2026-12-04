@@ -732,16 +732,18 @@ numlua.histogram(numlua.array({ 0, 1, 2, 3, 4 }), { bins = 2 })
 ### `numlua.histogram2d(x, y[, options])`
 
 Two-sample histogram returning counts, x edges, and y edges. `x` and `y` must
-be equal-length 1-D tensors. `bins` may be one integer for both axes, `{nx,
-ny}`, a shared explicit edge tensor/table, or `{xedges, yedges}`. `range`,
+be equal-length 1-D tensors. `bins` may be one integer/string estimator for
+both axes, `{nx, ny}` (integers or estimator names), a shared explicit edge
+tensor/table, or `{xedges, yedges}`. `range`,
 `weights`, and `density` follow `histogram`; explicit edges cannot be combined
 with `range`. Counts are `float64`.
 
 ### `numlua.histogramdd(samples[, options])`
 
 N-dimensional histogram. `samples` is an `(N, D)` 2-D tensor, a table of D
-1-D column tensors, or a rectangular `N x D` Lua table. `bins` is an integer,
-a shared edge tensor, or a table with one integer/edge entry per axis;
+1-D column tensors, or a rectangular `N x D` Lua table. `bins` is an
+integer/string estimator, a shared edge tensor, or a table with one
+integer/estimator/edge entry per axis;
 `range` has one `{min, max}` pair per axis; `weights` and `density` follow
 `histogram`. Returns counts plus a table of per-axis edges, all `float64`.
 
@@ -2590,7 +2592,8 @@ dtype, or backend constraints are forwarded as-is.
 - `histogram` edges are `float64`; `auto`/`fd`/`sturges`/`scott`/`rice`/`sqrt`
   bin estimators are supported, explicit edges must be strictly increasing, and
   `range` cannot be combined with explicit edges. `histogram2d` accepts
-  integer/shared/per-axis bins and normalizes density by in-range total weight.
+  integer/string/shared/per-axis bins and normalizes density by in-range total
+  weight.
   `histogramdd` accepts an `(N, D)` sample tensor or D 1-D column tensors.
 - `packbits`/`unpackbits` flatten by default or accept a trailing `axis`, and
   use `uint8` output;

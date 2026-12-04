@@ -178,6 +178,12 @@ print("histogram2d:\n" .. histogram2d:format())
 print("histogramdd:\n" .. numlua.histogramdd(numlua.array({
   { 0.5, 0.5 }, { 1.5, 1.5 },
 }), { bins = 2, range = { { 0, 2 }, { 0, 2 } } }):format())
+print("histogram2d string bins:\n" .. numlua.histogram2d(
+  numlua.arange(1, 6), numlua.arange(1, 6),
+  { bins = { "sturges", "sqrt" } }):format())
+print("histogramdd string bins:\n" .. numlua.histogramdd(numlua.array({
+  { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 },
+}), { bins = { "auto", "sqrt" } }):format())
 local gx, gy = numlua.mgrid({ 0, 2 }, { 0, 2 })
 print("mgrid shape: " .. table.concat(numlua.shape(gx), " x ") .. "/" ..
   table.concat(numlua.shape(gy), " x "))

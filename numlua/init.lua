@@ -3551,7 +3551,7 @@ local HISTOGRAM2D_OPTIONS = {
 
 local function histogram2d_edges(values, bins, range_value, name)
   if bins == nil then bins = 10 end
-  if type(bins) == "number" then
+  if type(bins) == "string" or type(bins) == "number" then
     local options = { bins = bins }
     if range_value ~= nil then options.range = range_value end
     return numlua.histogram_bin_edges(values, options)
@@ -3617,7 +3617,7 @@ function numlua.histogram2d(x, y, options)
 
   local bins = options.bins
   local xedges, yedges
-  if bins == nil or type(bins) == "number" then
+  if bins == nil or type(bins) == "number" or type(bins) == "string" then
     local count = bins == nil and 10 or bins
     xedges = histogram2d_edges(x, count,
       range_value and range_value[1] or nil, "histogram2d")
@@ -3771,7 +3771,7 @@ function numlua.histogramdd(samples, options)
   local bins = options.bins
   if bins == nil then bins = 10 end
   local per_axis = {}
-  if type(bins) == "number" then
+  if type(bins) == "number" or type(bins) == "string" then
     for index = 1, dimensions do per_axis[index] = bins end
   elseif torch.is_tensor(bins) then
     for index = 1, dimensions do per_axis[index] = bins end
@@ -3786,7 +3786,7 @@ function numlua.histogramdd(samples, options)
   for index = 1, dimensions do
     local bin = per_axis[index]
     local axis_range = options.range and options.range[index] or nil
-    if type(bin) == "number" then
+    if type(bin) == "number" or type(bin) == "string" then
       edges[index] = numlua.histogram_bin_edges(columns[index], {
         bins = bin, range = axis_range,
       })

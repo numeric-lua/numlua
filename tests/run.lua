@@ -172,6 +172,7 @@ local files = {
   "test_space_eye.lua",
   "test_bitwise_aliases.lua",
   "test_format_float_options.lua",
+  "test_histogram_nd_bins.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

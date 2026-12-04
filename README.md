@@ -391,8 +391,9 @@ arithmetic; `numlua.polyder`/`polyint` differentiate or integrate polynomials.
 `numlua.histogram`/`numlua.histogram_bin_edges` provide counts, explicit or
 integer bin edges, `auto`/`fd`/`sturges`/`scott`/`rice`/`sqrt` estimators,
 weights, and density normalization; `numlua.histogram2d`
-adds the two-sample form with per-axis edges; `numlua.histogramdd` generalizes
-that to an arbitrary number of sample dimensions. `numlua.bitwise_and`/`bitwise_or`/`bitwise_xor`, `numlua.invert`
+adds the two-sample form with per-axis edges and string estimators;
+`numlua.histogramdd` generalizes that to an arbitrary number of sample
+dimensions. `numlua.bitwise_and`/`bitwise_or`/`bitwise_xor`, `numlua.invert`
 (`bitwise_not`/`bitwise_invert`), `numlua.bitwise_count`, and
 `numlua.left_shift`/`right_shift` (`bitwise_left_shift`/
 `bitwise_right_shift`) apply integer bitwise operations with broadcast
@@ -829,7 +830,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 806 tests.
+It currently contains 811 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -989,9 +990,11 @@ This is an MVP, not a complete NumPy replacement:
   subnormal/overflow boundary;
 - `histogram` edges are `float64`; string bin estimators (`auto`, `fd`,
   `sturges`, `scott`, `rice`, `sqrt`) are supported, explicit edges must be
-  strictly increasing, and `range` cannot be combined with explicit edges. `histogram2d` accepts
-  integer/shared/per-axis bins and normalizes density by in-range total weight.
-  `histogramdd` accepts a `(N, D)` sample tensor or D 1-D column tensors;
+  strictly increasing, and `range` cannot be combined with explicit edges.
+  `histogram2d` accepts integer/shared/per-axis bins (including string
+  estimators) and normalizes density by in-range total weight. `histogramdd`
+  accepts a `(N, D)` sample tensor or D 1-D column tensors, with shared or
+  per-axis estimators;
 - `packbits`/`unpackbits` flatten by default or accept a trailing `axis`,
   use `uint8` output, and default to most-significant-bit-first order;
 - bitwise operations support `bool`, `int8`, `uint8`, `int16`, and `int32`
