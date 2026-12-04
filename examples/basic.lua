@@ -628,6 +628,11 @@ print("unstack: " .. #numlua.unstack(
   numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } }), 2))
 print("sliding_window_view:\n" .. numlua.sliding_window_view(
   numlua.array({ 1, 2, 3, 4 }), 2):format())
+local windows = numlua.sliding_window_view(numlua.array({
+  { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 },
+}), { 2, 2 })
+print("sliding_window_view 2-D shape: " ..
+  table.concat(numlua.shape(windows), " x "))
 local info = numlua.broadcast(numlua.zeros(2, 1), numlua.zeros(3))
 print("broadcast shape: " .. table.concat(info.shape, " x "))
 local iterator = numlua.nditer(numlua.array({ 7, 8 }))

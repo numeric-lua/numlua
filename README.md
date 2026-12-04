@@ -241,10 +241,12 @@ flat form. `numlua.unique_values`, `numlua.unique_counts`,
 `numlua.unique_inverse`, and `numlua.unique_all` provide the NumPy 2.0
 convenience forms; `numlua.concat` aliases `concatenate`.
 `numlua.vecdot` reduces vector products, `numlua.unstack` returns axis slices,
-`numlua.sliding_window_view` builds 1-D windows, `numlua.broadcast` reports
-common-shape metadata, and `numlua.nditer` yields flat values. `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
-`numlua.setxor1d` return sorted 1-D set results; `numlua.isin` keeps the input
-shape and `numlua.in1d` returns a flat membership mask.
+`numlua.sliding_window_view` builds N-D windows over trailing or explicit
+axes, `numlua.broadcast` reports common-shape metadata, and `numlua.nditer`
+yields flat values. `numlua.intersect1d`, `numlua.union1d`,
+`numlua.setdiff1d`, and `numlua.setxor1d` return sorted 1-D set results;
+`numlua.isin` keeps the input shape and `numlua.in1d` returns a flat membership
+mask.
 
 ## Requirements
 
@@ -831,7 +833,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 816 tests.
+It currently contains 821 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

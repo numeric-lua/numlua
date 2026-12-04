@@ -4817,28 +4817,99 @@ function numlua.unstack(t, axis_value)
   return result
 end
 
-function numlua.sliding_window_view(t, window, axis_value)
+function numlua.sliding_window_view(t, window_shape, axis_value)
   check_tensor(t, "sliding_window_view")
-  if t:dim() ~= 1 then
-    error("numlua.sliding_window_view currently supports 1-D tensors", 2)
+  local windows = type(window_shape) == "table" and window_shape
+    or { window_shape }
+  if #windows == 0 then
+    error("numlua.sliding_window_view: window shape must not be empty", 2)
   end
-  if axis_value ~= nil and axis_value ~= 1 and axis_value ~= -1 then
-    error("numlua.sliding_window_view: axis must be 1 or -1", 2)
+  local axes
+  if type(axis_value) == "table" then axes = axis_value
+  elseif type(axis_value) == "number" then axes = { axis_value }
+  elseif axis_value ~= nil then
+    error("numlua.sliding_window_view: axis must be a number, table, or nil",
+      2)
   end
-  if type(window) ~= "number" or window % 1 ~= 0 or window < 1 then
-    error("numlua.sliding_window_view: window must be a positive integer", 2)
+  if axes == nil then
+    axes = {}
+    local start_axis = t:dim() - #windows + 1
+    if start_axis < 1 then
+      error("numlua.sliding_window_view: too many window dimensions", 2)
+    end
+    for index = 1, #windows do axes[index] = start_axis + index - 1 end
   end
-  if window > t:numel() then
-    error("numlua.sliding_window_view: window exceeds input length", 2)
+  if #axes ~= #windows then
+    error("numlua.sliding_window_view: window and axis lengths differ", 2)
   end
-  local values = t:totable()
-  local rows = {}
-  for start = 1, #values - window + 1 do
-    local row = {}
-    for offset = 0, window - 1 do row[offset + 1] = values[start + offset] end
-    rows[start] = row
+  local normalized, seen = {}, {}
+  for index = 1, #axes do
+    local axis = axes[index]
+    if type(axis) ~= "number" or axis % 1 ~= 0 then
+      error("numlua.sliding_window_view: axes must be integers", 2)
+    end
+    if axis == 0 then
+      error("numlua.sliding_window_view: axes are 1-based", 2)
+    end
+    local dim = axis > 0 and axis or t:dim() + axis + 1
+    if dim < 1 or dim > t:dim() then
+      error("numlua.sliding_window_view: axis is out of range", 2)
+    end
+    if seen[dim] then
+      error("numlua.sliding_window_view: axes must be unique", 2)
+    end
+    seen[dim] = true
+    normalized[index] = dim
   end
-  return torch.tensor(rows, { dtype = t:dtype() })
+  for index = 1, #windows do
+    local value = windows[index]
+    if type(value) ~= "number" or value % 1 ~= 0 or value < 1 then
+      error("numlua.sliding_window_view: windows must be positive integers",
+        2)
+    end
+    if value > t:size(normalized[index]) then
+      error("numlua.sliding_window_view: window exceeds axis length", 2)
+    end
+  end
+  local output_shape, output_size = {}, 1
+  local window_axes = {}
+  for index = 1, #normalized do window_axes[normalized[index]] = index end
+  for dim = 1, t:dim() do
+    local index = window_axes[dim]
+    output_shape[dim] = index and
+      (t:size(dim) - windows[index] + 1) or t:size(dim)
+    output_size = output_size * output_shape[dim]
+  end
+  for index = 1, #windows do output_shape[#output_shape + 1] = windows[index] end
+  local result = {}
+  local base, offsets = {}, {}
+  local function collect_windows(depth)
+    if depth > #windows then
+      local point = {}
+      for dim = 1, t:dim() do point[dim] = base[dim] end
+      for index = 1, #windows do
+        point[normalized[index]] = base[normalized[index]] + offsets[index]
+      end
+      result[#result + 1] = t:get(unpack(point))
+      return
+    end
+    for offset = 0, windows[depth] - 1 do
+      offsets[depth] = offset
+      collect_windows(depth + 1)
+    end
+  end
+  local function collect_spatial(dim)
+    if dim > t:dim() then
+      collect_windows(1)
+      return
+    end
+    for index = 1, output_shape[dim] do
+      base[dim] = index
+      collect_spatial(dim + 1)
+    end
+  end
+  collect_spatial(1)
+  return torch.tensor(result, { dtype = t:dtype() }):reshape(output_shape)
 end
 
 function numlua.broadcast(...)

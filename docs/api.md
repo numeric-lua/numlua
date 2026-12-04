@@ -1507,8 +1507,11 @@ dimension from each slice.
 
 ### `numlua.sliding_window_view(t, window[, axis])`
 
-Builds a 2-D view-like table of overlapping 1-D windows. Only 1-D input and a
-positive integer window are supported.
+Builds a materialized tensor of overlapping windows. `window` may be a
+positive integer or a table of window sizes; `axis` may be a number or a table
+of 1-based axes (default: trailing axes). The output appends one dimension per
+window size. Windows larger than their axes, duplicate axes, and mismatched
+window/axis lengths are rejected.
 
 ### `numlua.broadcast(...)`
 
