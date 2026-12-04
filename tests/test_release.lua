@@ -555,6 +555,9 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.random.multivariate_hypergeometric", 1,
       true) ~= nil and readme:find("numlua.random.bytes", 1, true) ~= nil,
     "README.md does not document random aliases/bytes")
+  assert_true(readme:find("retstep", 1, true) ~= nil and
+      readme:find("rectangular", 1, true) ~= nil,
+    "README.md does not document linspace/eye options")
   assert_true(readme:find("numlua.einsum", 1, true) ~= nil and
       readme:find("numlua.copy", 1, true) ~= nil and
       readme:find("numlua.ascontiguousarray", 1, true) ~= nil,

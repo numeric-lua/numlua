@@ -1717,17 +1717,48 @@ function numlua.full(shape, fill_value, opts)
   return torch.full(dims, fill_value)
 end
 
-function numlua.eye(n, opts)
-  return torch.eye(n, opts)
+function numlua.eye(n, m, opts)
+  if type(m) == "table" then opts, m = m, nil end
+  if type(n) ~= "number" or n % 1 ~= 0 or n < 0 then
+    error("numlua.eye: n must be a non-negative integer", 2)
+  end
+  m = m == nil and n or m
+  if type(m) ~= "number" or m % 1 ~= 0 or m < 0 then
+    error("numlua.eye: m must be a non-negative integer", 2)
+  end
+  if opts ~= nil and type(opts) ~= "table" then
+    error("numlua.eye: options must be a table or nil", 2)
+  end
+  opts = opts or {}
+  local offset = opts.k or 0
+  if type(offset) ~= "number" or offset % 1 ~= 0 then
+    error("numlua.eye: k must be an integer", 2)
+  end
+  local clean = {}
+  for key, value in pairs(opts) do
+    if key == "order" then
+      if value ~= "C" and value ~= "A" and value ~= "K" then
+        error("numlua.eye: order must be 'C', 'A', or 'K'", 2)
+      end
+    elseif key ~= "k" then
+      clean[key] = value
+    end
+  end
+  local result = next(clean) == nil and torch.zeros(n, m)
+    or torch.zeros(n, m, clean)
+  for row = 1, n do
+    local column = row + offset
+    if column >= 1 and column <= m then result:set(row, column, 1) end
+  end
+  return result
 end
 
--- identity(n[, opts]) is NumPy's alias for a square eye().  Validate the
--- dimension so a typo cannot silently create an empty or fractional matrix.
+-- identity(n[, opts]) is NumPy's alias for a square eye().
 function numlua.identity(n, opts)
   if type(n) ~= "number" or n % 1 ~= 0 or n < 0 then
     error("numlua.identity: n must be a non-negative integer", 2)
   end
-  return torch.eye(n, opts)
+  return numlua.eye(n, n, opts)
 end
 
 -- arange([start,] stop[, step][, opts]) follows luatorch: integer bounds infer
@@ -1739,17 +1770,49 @@ end
 -- linspace(start, stop[, num][, opts]); num defaults to NumPy's 50.
 function numlua.linspace(start, stop, num, opts)
   if type(num) == "table" and opts == nil then
-    opts = num
-    num = nil
+    opts, num = num, nil
   end
   num = num or 50
+  if type(num) ~= "number" or num % 1 ~= 0 or num < 0 then
+    error("numlua.linspace: num must be a non-negative integer", 2)
+  end
   if opts ~= nil and type(opts) ~= "table" then
     error("numlua.linspace: options must be a table or nil", 2)
   end
-  if opts ~= nil then
-    return torch.linspace(start, stop, num, opts)
+  opts = opts or {}
+  local endpoint = opts.endpoint
+  local retstep = opts.retstep
+  if endpoint ~= nil and type(endpoint) ~= "boolean" then
+    error("numlua.linspace: endpoint must be a boolean or nil", 2)
   end
-  return torch.linspace(start, stop, num)
+  if retstep ~= nil and type(retstep) ~= "boolean" then
+    error("numlua.linspace: retstep must be a boolean or nil", 2)
+  end
+  endpoint = endpoint == nil and true or endpoint
+  local clean = {}
+  for key, value in pairs(opts) do
+    if key ~= "endpoint" and key ~= "retstep" then clean[key] = value end
+  end
+  if num == 0 then
+    local empty = next(clean) == nil and torch.empty({ 0 })
+      or torch.empty({ 0 }, clean)
+    if retstep then return empty, 0 / 0 end
+    return empty
+  end
+  local step
+  local result
+  if endpoint then
+    result = next(clean) == nil and torch.linspace(start, stop, num)
+      or torch.linspace(start, stop, num, clean)
+    step = num > 1 and (stop - start) / (num - 1) or 0 / 0
+  else
+    step = (stop - start) / num
+    local last = start + step * (num - 1)
+    result = next(clean) == nil and torch.linspace(start, last, num)
+      or torch.linspace(start, last, num, clean)
+  end
+  if retstep then return result, step end
+  return result
 end
 
 -- Shared validation for the logarithmic constructors.  The options table is

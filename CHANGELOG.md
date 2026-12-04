@@ -14,10 +14,11 @@
 - Add `vecdot`, `unstack`, `sliding_window_view`, `broadcast`, and `nditer`.
 - Add string histogram bin estimators.
 - Add random aliases, bytes, and multivariate hypergeometric sampling.
+- Add `linspace` endpoint/retstep and `eye` rectangular/offset options.
 
 ### Tests
 
-- 791 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 796 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -26,7 +27,8 @@
   `test_unique_api.lua` covers the unique_* wrappers and concat;
   `test_array_api2.lua` covers vecdot/unstack/window/broadcast/nditer;
   `test_histogram_bins.lua` covers string bin estimators;
-  `test_random10.lua` covers aliases/bytes/multivariate hypergeometric.
+  `test_random10.lua` covers aliases/bytes/multivariate hypergeometric;
+  `test_space_eye.lua` covers linspace/eye options.
 
 ## 0.27.0 — 2026-12-02
 

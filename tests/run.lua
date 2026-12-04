@@ -169,6 +169,7 @@ local files = {
   "test_array_api2.lua",
   "test_histogram_bins.lua",
   "test_random10.lua",
+  "test_space_eye.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

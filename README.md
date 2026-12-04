@@ -340,7 +340,9 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Text/CSV I/O | `loadtxt`, `savetxt`, `genfromtxt` |
 
 `numlua.array`/`numlua.asarray` accept `ndmin`, `copy`, and `order` options;
-`asarray` defaults to `copy = false`. `numlua.empty` allocates uninitialized
+`asarray` defaults to `copy = false`. `numlua.eye` accepts rectangular
+`n, m` shapes and a `k` diagonal offset; `identity` delegates to it.
+`numlua.linspace` supports `endpoint` and `retstep`. `numlua.empty` allocates uninitialized
 storage, while `zeros`/`ones`/`full` initialize it. `numlua.zeros_like`,
 `numlua.ones_like`, `numlua.empty_like`, and `numlua.full_like` inherit the
 prototype's shape and dtype by default and accept
@@ -825,7 +827,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 791 tests.
+It currently contains 796 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -935,8 +937,10 @@ This is an MVP, not a complete NumPy replacement:
   cycles values over masked flat positions, and `fill_diagonal` supports 2-D
   tensors and scalar values only;
 - `array`/`asarray` and the allocation helpers accept only `order = "C"`,
-  `"A"`, or `"K"`; Fortran order is rejected. `array` clones tensors by default,
-  `asarray` preserves them unless `copy`/`dtype` require otherwise.
+  `"A"`, or `"K"`; Fortran order is rejected. `eye`/`identity` validate order
+  as well, and `linspace` returns a second step value when `retstep = true`.
+  `array` clones tensors by default, `asarray` preserves them unless
+  `copy`/`dtype` require otherwise.
 - `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
   dtypes and supported type characters;
 - `vectorize` broadcasts tensor/table/scalar arguments, applies a Lua callback

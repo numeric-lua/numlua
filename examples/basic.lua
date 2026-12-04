@@ -352,6 +352,12 @@ print("geomspace: " ..
 print("tri:\n" .. numlua.tri(3):format())
 print("Vandermonde:\n" .. numlua.vander(numlua.array({ 1, 2, 3 })):format())
 assert(numlua.identity(2):equal(numlua.eye(2)))
+print("eye rectangular:\n" .. numlua.eye(2, 3, { k = 1 }):format())
+local spaced, step = numlua.linspace(0, 1, 4, {
+  endpoint = false, retstep = true,
+})
+print("linspace endpoint/retstep: " ..
+  table.concat(spaced:totable(), ", ") .. " step=" .. tostring(step))
 local compressed = numlua.compress({ true, false, true }, a, 2)
 print("compress columns:\n" .. compressed:format())
 assert(compressed:size(2) == 2 and compressed:get(1, 2) == 3)

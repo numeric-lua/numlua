@@ -75,9 +75,11 @@ numlua.full({ 2, 3 }, 7, { dtype = "int64" })
 numlua.full(4, 1.5)
 ```
 
-### `numlua.eye(n[, opts])`
+### `numlua.eye(n[, m[, opts]])`
 
-`n` by `n` identity matrix. Default dtype is `float32`.
+Builds an `n` by `m` matrix with ones on the `k`-th diagonal. `m` defaults to
+`n`; `opts` accepts `dtype`, `k` (default `0`), and `order` (`C`/`A`/`K`).
+Default dtype is `float32`.
 
 ### `numlua.identity(n[, opts])`
 
@@ -120,7 +122,8 @@ numlua.arange(0, 1.5, 0.5)
 
 ### `numlua.linspace(start, stop[, num[, opts]])`
 
-`num` defaults to 50 and is inclusive of both endpoints. Default dtype is
+`num` defaults to 50. `opts.endpoint` (default `true`) includes both
+endpoints; `opts.retstep = true` returns `values, step`. Default dtype is
 `float32`. Passing an options table as the third argument is allowed.
 
 ```lua
@@ -2506,6 +2509,8 @@ dtype, or backend constraints are forwarded as-is.
 - `copy` clones and `ascontiguousarray` may reuse already-contiguous storage.
   `array`/`asarray` support `ndmin`, `copy`, and C/A/K order; Fortran order is
   rejected. Allocation helpers also validate but otherwise ignore order;
+  `eye`/`identity` validate order and support rectangular shapes/offsets;
+  `linspace` supports `endpoint` and `retstep`;
   `linalg.tensorinv`/`tensorsolve` reshape tensor systems and do not implement
   the NumPy `axes` permutation.
 - `vectorize` broadcasts scalar/tensor/table arguments and applies a Lua
