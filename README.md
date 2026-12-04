@@ -470,7 +470,8 @@ and `numlua.find_common_type` add dtype introspection/promotion helpers;
 `numlua.iinfo`/`numlua.finfo` expose integer/floating limits.
 
 `numlua.linalg.tensorinv` and `numlua.linalg.tensorsolve` reshape tensor
-systems into matrix operations. `numlua.linalg.matmul`, `numlua.linalg.matvec`, and
+systems into matrix operations; `tensorsolve` accepts an axes permutation and
+`tensorinv` accepts negative `ind`. `numlua.linalg.matmul`, `numlua.linalg.matvec`, and
 `numlua.linalg.vecmat` provide explicit matrix/vector products, and `numlua.matrix_transpose`/
 `numlua.permute_dims` expose the NumPy 2.0 transpose aliases. `numlua.linalg.lu` returns `P, L, U`,
 `numlua.linalg.lu_solve` solves using
@@ -834,7 +835,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 826 tests.
+It currently contains 831 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

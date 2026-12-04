@@ -1230,18 +1230,18 @@ local q, r = la.qr(a)
 
 | Function | Result |
 | --- | --- |
-| `linalg.norm(t[, p[, dim[, keepdim]]])` | 0-D norm, or a tensor when `dim` is given; `p` defaults to 2 |
+| `linalg.norm(t[, p[, dim[, keepdim]]])` | 0-D norm, or a tensor when `dim`/axis table is given; `p` defaults to 2 |
 | `linalg.inv(t)` | inverse of a square matrix, or a stack of matrices |
 | `linalg.det(t)` | determinant (0-D for a matrix, batched tensor for stacks) |
 | `linalg.solve(a, b)` | solves `a * x = b` for a matrix or batch; `b` is a vector/matrix (shared or batched) |
 | `linalg.svd(t[, full_matrices])` | returns `U, S, Vh` for a matrix or matrix stack; `full_matrices` defaults to `true` |
 | `linalg.qr(t[, mode])` | returns `Q, R` for a matrix or stack; `mode` is `"reduced"` (default), `"complete"`, or `"r"` |
-| `numlua.linalg.tensorinv(t[, ind])` | tensor pseudoinverse via reshape |
-| `numlua.linalg.tensorsolve(a, b)` | solve a reshaped tensor system |
+| `numlua.linalg.tensorinv(t[, ind])` | tensor pseudoinverse via reshape; negative `ind` accepted |
+| `numlua.linalg.tensorsolve(a, b[, axes])` | solve a reshaped tensor system with an optional permutation |
 | `numlua.linalg.lu(t)` | returns `P, L, U` for a matrix or stack |
 | `numlua.linalg.lu_solve(p, l, u, b)` | solves using existing `P, L, U` factors, including batches |
 | `numlua.linalg.svdvals(t)` | singular-value vector, or `batch .. min` tensor |
-| `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | vector norm wrapper |
+| `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | vector norm wrapper; `axis` may be a table |
 | `numlua.linalg.cholesky(t)` | lower Cholesky factor (batched) |
 | `numlua.linalg.eigh(t)` | symmetric eigenvalues/eigenvectors (batched) |
 | `numlua.linalg.eigvalsh(t)` | symmetric eigenvalues only (batched) |
@@ -1271,7 +1271,7 @@ Additional matrix helpers:
 | --- | --- |
 | `linalg.pinv(t[, rcond])` | Moore-Penrose pseudoinverse via SVD (batched) |
 | `linalg.lstsq(a, b[, rcond])` | minimum-norm least-squares solution (batched) |
-| `linalg.matrix_norm(t[, ord])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched) |
+| `linalg.matrix_norm(t[, ord[, keepdims]])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched; optional keepdims) |
 
 `matvec`/`vecmat` use the last matrix/vector dimensions and broadcast batch
 axes. `matrix_transpose` requires at least 2-D input; `permute_dims` shares
@@ -2493,7 +2493,9 @@ dtype, or backend constraints are forwarded as-is.
   `vector_norm` delegates to `norm`. `inv`/`det`/`slogdet`/`cholesky`/`eigh`/
   `eigvalsh`/`svd`/`svdvals`/`lu`/`lu_solve`/`solve`/`qr`/`cond`/
   `matrix_rank`/`matrix_power`/`pinv`/`lstsq`/`matrix_norm` accept leading
-  batch axes. `matvec`/`vecmat` use the last dimensions and broadcast batch
+  batch axes. `norm`/`vector_norm` accept axis tables; `matrix_norm` supports
+  `keepdims`; `tensorsolve` accepts an axes permutation and `tensorinv`
+  negative `ind`. `matvec`/`vecmat` use the last dimensions and broadcast batch
   axes; `matmul` is a thin linalg alias. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may

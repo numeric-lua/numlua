@@ -21,10 +21,12 @@
 - Add 2-D threshold summaries and nested line wrapping to formatting.
 - Generalize `sliding_window_view` to N-D windows and axes.
 - Add nditer order/multi-index/reset and broadcast iterators.
+- Add axis-table norms, matrix_norm keepdims, tensorsolve axes, and negative
+  tensorinv indices.
 
 ### Tests
 
-- 826 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 831 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -40,7 +42,8 @@
   `test_histogram_nd_bins.lua` covers N-D string bin estimators;
   `test_formatting_twod.lua` covers 2-D summaries and nested wrapping;
   `test_window_nd.lua` covers N-D sliding windows;
-  `test_iterators.lua` covers nditer/broadcast iterators.
+  `test_iterators.lua` covers nditer/broadcast iterators;
+  `test_linalg_options.lua` covers axis norms and linalg options.
 
 ## 0.27.0 — 2026-12-02
 

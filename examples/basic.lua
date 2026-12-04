@@ -468,8 +468,15 @@ print("vector_norm = " .. tostring(la.vector_norm(square):item()))
 local tensor_identity = numlua.eye(4, { dtype = "float64" }):reshape(2, 2, 2, 2)
 print("tensorinv shape: " ..
   table.concat(numlua.shape(la.tensorinv(tensor_identity)), " x "))
+print("tensorinv negative ind: " ..
+  table.concat(numlua.shape(la.tensorinv(tensor_identity, -2)), " x "))
 print("tensorsolve:\n" .. la.tensorsolve(tensor_identity,
   numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "float64" })):format())
+print("tensorsolve axes:\n" .. la.tensorsolve(tensor_identity,
+  numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "float64" }),
+  { 1, 2, 3, 4 }):format())
+print("norm axes: " .. table.concat(la.norm(numlua.ones(2, 2, 2), 2,
+  { 1, 2 }):totable(), ", "))
 local stacked = numlua.array({
   { { 2, 0 }, { 0, 4 } }, { { 3, 0 }, { 0, 5 } },
 }, { dtype = "float64" })
@@ -488,6 +495,8 @@ print("batched lstsq:\n" .. la.lstsq(stacked,
   numlua.array({ { 2, 8 }, { 3, 10 } }, { dtype = "float64" })):format())
 print("batched matrix_norm: " ..
   table.concat(la.matrix_norm(stacked):totable(), ", "))
+print("matrix_norm keepdims: " ..
+  table.concat(numlua.shape(la.matrix_norm(stacked, "fro", true)), " x "))
 print("batched multi_dot:\n" .. la.multi_dot({ stacked, stacked }):format())
 print("linalg matvec: " .. table.concat(la.matvec(
   numlua.array({ { 1, 2 }, { 3, 4 } }), numlua.array({ 1, 1 })):totable(),

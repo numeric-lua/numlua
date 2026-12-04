@@ -69,21 +69,67 @@ end
 
 -- norm(t[, p[, dim[, keepdim]]]) delegates to Tensor:norm.  p defaults to 2;
 -- dim is 1-based.  With no dim the result is a 0-D flattened/Frobenius norm.
+local function norm_axes(t, p, axes, keepdim, name)
+  if type(axes) ~= "table" or #axes == 0 then
+    error("numlua.linalg." .. name .. ": axis table must not be empty", 2)
+  end
+  local normalized, seen = {}, {}
+  for index = 1, #axes do
+    local axis = axes[index]
+    if type(axis) ~= "number" or axis % 1 ~= 0 or axis == 0 then
+      error("numlua.linalg." .. name .. ": axes must be non-zero integers", 2)
+    end
+    local dim = axis > 0 and axis or t:dim() + axis + 1
+    if dim < 1 or dim > t:dim() then
+      error("numlua.linalg." .. name .. ": axis is out of range", 2)
+    end
+    if seen[dim] then
+      error("numlua.linalg." .. name .. ": axes must be unique", 2)
+    end
+    seen[dim] = true
+    normalized[index] = dim
+  end
+  local selected = {}
+  for index = 1, #normalized do selected[normalized[index]] = true end
+  local order, free = {}, {}
+  for dim = 1, t:dim() do
+    if not selected[dim] then
+      order[#order + 1] = dim
+      free[#free + 1] = dim
+    end
+  end
+  for index = 1, #normalized do order[#order + 1] = normalized[index] end
+  local moved = t:permute(order)
+  local flat_shape, product = {}, 1
+  for index = 1, #free do flat_shape[index] = t:size(free[index]) end
+  for index = 1, #normalized do product = product * t:size(normalized[index]) end
+  flat_shape[#flat_shape + 1] = product
+  local flat = moved:reshape(flat_shape)
+  local result = flat:norm(p or 2, #flat_shape, false)
+  if keepdim then
+    local shape = t:sizes()
+    for index = 1, #normalized do shape[normalized[index]] = 1 end
+    result = result:reshape(shape)
+  end
+  return result
+end
+
 function linalg.norm(t, p, dim, keepdim)
   tensor(t, "norm")
   if p ~= nil and type(p) ~= "number" then
     error("numlua.linalg.norm: p must be a number or nil", 2)
   end
-  if dim ~= nil then
-    if type(dim) ~= "number" or dim % 1 ~= 0 then
-      error("numlua.linalg.norm: dim must be an integer or nil", 2)
-    end
-    if dim == 0 then
-      error("numlua.linalg.norm: dimensions are 1-based; dim 0 is invalid", 2)
-    end
+  if dim ~= nil and type(dim) ~= "number" and type(dim) ~= "table" then
+    error("numlua.linalg.norm: dim must be an integer, table, or nil", 2)
   end
   if keepdim ~= nil and type(keepdim) ~= "boolean" then
     error("numlua.linalg.norm: keepdim must be a boolean or nil", 2)
+  end
+  if type(dim) == "table" then
+    return norm_axes(t, p, dim, keepdim, "norm")
+  end
+  if dim == 0 then
+    error("numlua.linalg.norm: dimensions are 1-based; dim 0 is invalid", 2)
   end
   return t:norm(p, dim, keepdim)
 end
@@ -223,8 +269,11 @@ end
 -- matrix_norm(t[, ord]) supports the Frobenius norm (default), the spectral
 -- and smallest-singular-value norms (2 and -2), 1, infinity, and the nuclear
 -- norm for a 2-D matrix.  ord=2, ord=-2, and "nuc" use the SVD.
-function linalg.matrix_norm(t, ord)
+function linalg.matrix_norm(t, ord, keepdims)
   batch_matrix(t, "matrix_norm")
+  if keepdims ~= nil and type(keepdims) ~= "boolean" then
+    error("numlua.linalg.matrix_norm: keepdims must be a boolean or nil", 2)
+  end
   ord = ord or "fro"
   local ndim = t:dim()
   if ndim > 2 then
@@ -235,24 +284,35 @@ function linalg.matrix_norm(t, ord)
       outputs[index] = linalg.matrix_norm(flat:select(1, index), ord)
     end
     local shape = batch_shape(t)
+    if keepdims then
+      shape[#shape + 1] = 1
+      shape[#shape + 1] = 1
+    end
     if count == 0 then return torch.empty(shape, { dtype = t:dtype() }) end
     return torch.stack(outputs, 1):reshape(shape)
   end
+  local function finish(value)
+    if keepdims then return value:reshape({ 1, 1 }) end
+    return value
+  end
   if ord == "fro" or ord == "f" then
-    return t:norm(2)
+    return finish(t:norm(2))
   elseif ord == 1 then
-    return t:abs():sum(1):max()
+    return finish(t:abs():sum(1):max())
   elseif ord == math.huge then
-    return t:abs():sum(2):max()
+    return finish(t:abs():sum(2):max())
   elseif ord == -1 then
-    return t:abs():sum(1):min()
+    return finish(t:abs():sum(1):min())
   elseif ord == -math.huge then
-    return t:abs():sum(2):min()
+    return finish(t:abs():sum(2):min())
   elseif ord == 2 or ord == -2 or ord == "nuc" then
     local _, s = t:svd(false)
-    if ord == "nuc" then return s:sum() end
-    if ord == -2 then return s:min() end
-    return s:max()
+    local result
+    if ord == "nuc" then result = s:sum()
+    elseif ord == -2 then result = s:min()
+    else result = s:max() end
+    if keepdims then result = result:reshape({ 1, 1 }) end
+    return result
   end
   error("numlua.linalg.matrix_norm: unsupported ord " .. tostring(ord), 2)
 end
@@ -276,7 +336,11 @@ end
 function linalg.tensorinv(t, ind)
   tensor(t, "tensorinv")
   ind = ind == nil and 2 or ind
-  if type(ind) ~= "number" or ind % 1 ~= 0 or ind < 1 or ind >= t:dim() then
+  if type(ind) ~= "number" or ind % 1 ~= 0 then
+    error("numlua.linalg.tensorinv: ind must be an integer in 1..ndim-1", 2)
+  end
+  if ind < 0 then ind = t:dim() + ind end
+  if ind < 1 or ind >= t:dim() then
     error("numlua.linalg.tensorinv: ind must be an integer in 1..ndim-1", 2)
   end
   local left = product_shape(t, 1, ind)
@@ -295,7 +359,23 @@ function linalg.tensorsolve(a, b, axes)
   tensor(a, "tensorsolve")
   tensor(b, "tensorsolve")
   if axes ~= nil then
-    error("numlua.linalg.tensorsolve: axes is not supported", 2)
+    if type(axes) ~= "table" or #axes ~= a:dim() then
+      error("numlua.linalg.tensorsolve: axes must be a full permutation", 2)
+    end
+    local seen = {}
+    for index = 1, #axes do
+      local axis = axes[index]
+      if type(axis) ~= "number" or axis % 1 ~= 0 or axis == 0 then
+        error("numlua.linalg.tensorsolve: axes must be non-zero integers", 2)
+      end
+      local dim = axis > 0 and axis or a:dim() + axis + 1
+      if dim < 1 or dim > a:dim() or seen[dim] then
+        error("numlua.linalg.tensorsolve: axes must be a unique permutation",
+          2)
+      end
+      seen[dim] = true
+    end
+    a = a:permute(axes)
   end
   if a:dim() % 2 ~= 0 then
     error("numlua.linalg.tensorsolve expects an even-rank coefficient tensor", 2)
