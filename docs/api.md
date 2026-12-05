@@ -786,8 +786,8 @@ Options are `precision` (default `8`), `separator` (default `" "`), `prefix`,
 (default `"nan"`/`"inf"`), and `floatmode` (`"fixed"`, `"unique"`,
 `"maxprec"`, or `"maxprec_equal"`). `array_str` is an
 alias. Multi-dimensional rows are separated by newlines; `threshold`
-summarizes flattened output or 2-D rows/columns, and `max_line_width` wraps
-flat and nested rows.
+summarizes flattened output, 2-D rows/columns, or recursively N-D axes, and
+`max_line_width` wraps flat and nested rows.
 This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
 
 ### `numlua.array_repr(t[, options])`
@@ -2558,7 +2558,8 @@ dtype, or backend constraints are forwarded as-is.
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened
-  output, and `max_line_width` wraps flat/nested rows. `formatter` callbacks
+  output, or recursively N-D axes, and `max_line_width` wraps flat/nested
+  rows. `formatter` callbacks
   customize values, `nanstr`/`infstr` rename non-finite values, and `floatmode`
   selects fixed/unique rendering. `format_float_positional`/
   `format_float_scientific` produce standalone float strings. `fromregex` uses Lua patterns and one

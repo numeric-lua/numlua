@@ -174,6 +174,7 @@ local files = {
   "test_format_float_options.lua",
   "test_histogram_nd_bins.lua",
   "test_formatting_twod.lua",
+  "test_formatting_nd.lua",
   "test_window_nd.lua",
   "test_iterators.lua",
   "test_linalg_options.lua",

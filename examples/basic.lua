@@ -231,6 +231,8 @@ print("print wrap: " .. numlua.printoptions({
 }, function() return numlua.array2string(numlua.array({ 1, 2, 3 })) end))
 print("print 2d summary: " .. numlua.array2string(numlua.arange(1, 17):reshape(4, 4),
   { threshold = 5, edgeitems = 1 }))
+print("print 3d summary: " .. numlua.array2string(numlua.arange(1, 17):reshape(2, 2, 4),
+  { threshold = 5, edgeitems = 1 }))
 print("print nested wrap: " .. numlua.array2string(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { max_line_width = 3 }))

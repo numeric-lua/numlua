@@ -410,8 +410,8 @@ binary, optionally with a fixed width/two's-complement field, and
 `numlua.array_repr` wraps that output in `array(...)`.
 `numlua.set_printoptions`/`numlua.get_printoptions` manage the global defaults
 used by those formatters; `numlua.printoptions` applies temporary settings and
-restores them. Formatting supports `threshold`/`edgeitems` (including 2-D
-row/column summaries), row and flat `max_line_width`, a `sign` prefix, custom
+restores them. Formatting supports `threshold`/`edgeitems` (including 2-D and N-D
+summaries), row and flat `max_line_width`, a `sign` prefix, custom
 formatter functions/tables,
 custom `nanstr`/`infstr`, and `floatmode` (`fixed`/`unique`/`maxprec`).
 `numlua.format_float_positional` and `numlua.format_float_scientific` provide standalone
@@ -837,7 +837,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 841 tests.
+It currently contains 846 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -968,8 +968,8 @@ This is an MVP, not a complete NumPy replacement:
 - `array2string`/`array_str` produce a simple `[...]` representation without
   NumPy's line wrapping/alignment; `set_printoptions` updates process-wide
   defaults, `printoptions` scopes them, and `threshold`/`edgeitems` summarize
-  flattened output (with 2-D row/column summaries). `max_line_width` wraps
-  flat and nested rows; `formatter` callbacks/tables customize values,
+  flattened output (with 2-D row/column and recursive N-D summaries).
+  `max_line_width` wraps flat and nested rows; `formatter` callbacks/tables customize values,
   `nanstr`/`infstr` rename non-finite values, and `floatmode` selects
   fixed/unique rendering.
   `format_float_positional`/`format_float_scientific` provide standalone float

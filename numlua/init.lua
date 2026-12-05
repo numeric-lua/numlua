@@ -595,6 +595,28 @@ function numlua.array2string(t, options)
         root[#root + 1] = values
       end
     end
+  elseif settings.threshold > 0 and t:numel() > settings.threshold and
+      t:dim() > 2 then
+    local edgeitems = settings.edgeitems
+    local function summarize(value)
+      local count = #value
+      local function item(index)
+        return type(value[index]) == "table" and summarize(value[index])
+          or value[index]
+      end
+      local result = {}
+      if count <= 2 * edgeitems then
+        for index = 1, count do result[index] = item(index) end
+        return result
+      end
+      for index = 1, edgeitems do result[#result + 1] = item(index) end
+      result[#result + 1] = "..."
+      for index = count - edgeitems + 1, count do
+        result[#result + 1] = item(index)
+      end
+      return result
+    end
+    root = summarize(t:totable())
   elseif settings.threshold > 0 and t:numel() > settings.threshold then
     local flat = t:reshape(-1):totable()
     root = {}
