@@ -783,9 +783,13 @@ os.remove(path)
 
 local npz_path = root .. "/examples/.basic-demo.npz"
 local npz_handle = assert(io.open(npz_path, "w+b"))
-assert(numlua.savez(npz_handle, { block = product }))
+assert(numlua.savez(npz_handle, { block = product }, {
+  allow_pickle = false, fix_imports = false,
+}))
 npz_handle:seek("set", 0)
-local archive = numlua.loadz(npz_handle)
+local archive = numlua.loadz(npz_handle, {
+  allow_pickle = false, max_header_size = 1000,
+})
 assert(archive.block:equal(product))
 assert(io.type(npz_handle) == "file")
 npz_handle:close()

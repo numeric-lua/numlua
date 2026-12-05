@@ -2118,9 +2118,10 @@ ZIP directory.
 `options.version` selects the NPY header version used for every member. It
 accepts the same values as `numlua.save`: `1`, `2`, `3`, `"1.0"`, `"2.0"`, or
 `"3.0"`. The default is v1.0, so archives without the option remain
-byte-identical. `savez` rejects `fallback` (compression is not requested) and
-any other unknown option, and validates the version before writing member
-payloads or opening the output file.
+byte-identical. `allow_pickle` must be false and `fix_imports` is accepted as a
+boolean flag. `savez` rejects `fallback` (compression is not requested) and any
+other unknown option, and validates the version before writing member payloads
+or opening the output file.
 
 Writing starts in ZIP32 form and writes a ZIP64 end-of-central-directory
 record, locator, and member extra fields when the entry count, member sizes, or
@@ -2144,17 +2145,20 @@ By default the call fails with a
 error when zlib cannot be loaded, before any file is created. Pass
 `{ fallback = "stored" }` to write stored entries instead; the call then returns
 `true, "stored"` so the fallback is observable. Other `fallback` values and
-non-table options are rejected. `options.version` is also accepted, with the
-same values and default as `savez`, and may be combined with `fallback`; it
+non-table options are rejected. `allow_pickle`/`fix_imports` are accepted like
+`savez`. `options.version` is also accepted, with the same values and default
+as `savez`, and may be combined with `fallback`; it
 chooses the NPY member header version written by either path. An invalid
 version fails before any file is created. `NUMLUA_DISABLE_ZLIB=1` forces the
 no-zlib path for testing.
 
-### `numlua.loadz(path_or_file)`
+### `numlua.loadz(path_or_file[, options])`
 
 Reads an `.npz` archive from a path or an open Lua file handle and returns a
 table whose keys are member names with
-the `.npy` suffix removed. Members are ordinary `.npy` files, so v1.0, v2.0,
+the `.npy` suffix removed. `allow_pickle` must be false; `mmap_mode` is
+rejected; `max_header_size` is forwarded to each member reader. `numlua.load`
+forwards the same options when it auto-detects an archive. Members are ordinary `.npy` files, so v1.0, v2.0,
 and v3.0 member headers are all accepted; a ZIP end-of-central-directory
 comment is ignored. An open handle is read from its current position to EOF and
 is left open, so seek to the start of a later archive before reading it;

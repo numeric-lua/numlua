@@ -453,10 +453,24 @@ local function parse_options(options, function_name, compressed)
     error("numlua." .. function_name .. " expects an options table", 2)
   end
   for key in pairs(options) do
-    if key ~= "version" and not (compressed and key == "fallback") then
+    if key ~= "version" and key ~= "allow_pickle" and
+        key ~= "fix_imports" and not (compressed and key == "fallback") then
       error("numlua." .. function_name .. ": unknown option '" ..
         tostring(key) .. "'", 2)
     end
+  end
+  if options.allow_pickle ~= nil and
+      type(options.allow_pickle) ~= "boolean" then
+    error("numlua." .. function_name ..
+      ": allow_pickle must be a boolean or nil", 2)
+  end
+  if options.allow_pickle then
+    error("numlua." .. function_name ..
+      ": pickled object arrays are not supported", 2)
+  end
+  if options.fix_imports ~= nil and type(options.fix_imports) ~= "boolean" then
+    error("numlua." .. function_name ..
+      ": fix_imports must be a boolean or nil", 2)
   end
   local version = 1
   if options.version ~= nil then
@@ -753,7 +767,35 @@ local function member_bytes(data, name, central_start, method, flags,
     "local data for '" .. name .. "'")
 end
 
-function M.loadz(path)
+local function parse_load_options(options)
+  if options == nil then return nil end
+  if type(options) ~= "table" then
+    error("numlua.loadz: options must be a table or nil", 2)
+  end
+  for key in pairs(options) do
+    if key ~= "allow_pickle" and key ~= "mmap_mode" and
+        key ~= "max_header_size" then
+      error("numlua.loadz: unknown option '" .. tostring(key) .. "'", 2)
+    end
+  end
+  if options.allow_pickle ~= nil and
+      type(options.allow_pickle) ~= "boolean" then
+    error("numlua.loadz: allow_pickle must be a boolean or nil", 2)
+  end
+  if options.allow_pickle then
+    error("numlua.loadz: pickled object arrays are not supported", 2)
+  end
+  if options.mmap_mode ~= nil then
+    error("numlua.loadz: mmap_mode is not supported", 2)
+  end
+  return {
+    allow_pickle = false,
+    max_header_size = options.max_header_size,
+  }
+end
+
+function M.loadz(path, options)
+  local load_options = parse_load_options(options)
   local is_handle = archive_target(path, "loadz")
   local data, read_error
   if is_handle then
@@ -951,7 +993,7 @@ function M.loadz(path)
         "': " .. tostring(close_write_error), 2)
     end
 
-    local ok, tensor = pcall(npy.load, temp)
+    local ok, tensor = pcall(npy.load, temp, load_options)
     local removed, remove_error = os.remove(temp)
     if not ok then
       error("numlua.loadz: invalid .npy member '" .. name .. "': " ..

@@ -569,8 +569,8 @@ table to return named column tensors.
 ## `.npz` I/O
 
 `numlua.savez(path_or_file, { arrays = tensor, ... })` writes a stored
-(uncompressed) ZIP archive of `.npy` members; `numlua.loadz(path_or_file)`
-returns a table keyed by array name. `numlua.load(path)` also auto-detects
+(uncompressed) ZIP archive of `.npy` members; `numlua.loadz(path_or_file[,
+options])` returns a table keyed by array name. `numlua.load(path)` also auto-detects
 ZIP magic and returns the same table for `.npz`/archive paths, while ordinary
 `.npy` files keep their existing tensor result. This matches the common
 `np.savez` output
@@ -588,9 +588,12 @@ it.
 Both writers accept an options table with `version = 1`, `2`, or `3` (or
 `"1.0"`, `"2.0"`, `"3.0"`), selecting the NPY header version for every member.
 The default is v1.0, so output without the option stays byte-identical;
-`savez_compressed` may combine `version` with `fallback`. Unknown options and
+`savez_compressed` may combine `version` with `fallback`. `allow_pickle` must
+be false and `fix_imports` is accepted as a boolean flag. Unknown options and
 invalid versions are rejected before any file is created. `numlua.loadz`
-already reads members written in all three versions.
+accepts `allow_pickle = false`, rejects `mmap_mode`, and forwards
+`max_header_size` to each member reader; `numlua.load` forwards these options
+for auto-detected archives.
 
 `numlua.loadz` accepts these ZIP compression methods:
 
@@ -841,7 +844,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 851 tests.
+It currently contains 856 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
