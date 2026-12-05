@@ -1230,7 +1230,7 @@ local q, r = la.qr(a)
 
 | Function | Result |
 | --- | --- |
-| `linalg.norm(t[, p[, dim[, keepdim]]])` | 0-D norm, or a tensor when `dim`/axis table is given; `p` defaults to 2 |
+| `linalg.norm(t[, p[, dim[, keepdim]]])` | vector norm, or matrix norm when `dim` is a two-axis table; `p` defaults to 2 |
 | `linalg.inv(t)` | inverse of a square matrix, or a stack of matrices |
 | `linalg.det(t)` | determinant (0-D for a matrix, batched tensor for stacks) |
 | `linalg.solve(a, b)` | solves `a * x = b` for a matrix or batch; `b` is a vector/matrix (shared or batched) |
@@ -1241,7 +1241,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.lu(t)` | returns `P, L, U` for a matrix or stack |
 | `numlua.linalg.lu_solve(p, l, u, b)` | solves using existing `P, L, U` factors, including batches |
 | `numlua.linalg.svdvals(t)` | singular-value vector, or `batch .. min` tensor |
-| `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | vector norm wrapper; `axis` may be a table |
+| `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | vector norm wrapper; axis tables are flattened |
 | `numlua.linalg.cholesky(t)` | lower Cholesky factor (batched) |
 | `numlua.linalg.eigh(t)` | symmetric eigenvalues/eigenvectors (batched) |
 | `numlua.linalg.eigvalsh(t)` | symmetric eigenvalues only (batched) |
@@ -2494,8 +2494,9 @@ dtype, or backend constraints are forwarded as-is.
   `vector_norm` delegates to `norm`. `inv`/`det`/`slogdet`/`cholesky`/`eigh`/
   `eigvalsh`/`svd`/`svdvals`/`lu`/`lu_solve`/`solve`/`qr`/`cond`/
   `matrix_rank`/`matrix_power`/`pinv`/`lstsq`/`matrix_norm` accept leading
-  batch axes. `norm`/`vector_norm` accept axis tables; `matrix_norm` supports
-  `keepdims` and an axis pair; `tensorsolve` accepts an axes permutation and
+  batch axes. `norm` accepts axis tables and uses matrix semantics with two
+  axes; `vector_norm` flattens selected axes; `matrix_norm` supports `keepdims`
+  and an axis pair; `tensorsolve` accepts an axes permutation and
   `tensorinv` negative `ind`. `matvec`/`vecmat` use the last dimensions and broadcast batch
   axes; `matmul` is a thin linalg alias. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.

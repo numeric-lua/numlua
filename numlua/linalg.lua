@@ -116,8 +116,8 @@ end
 
 function linalg.norm(t, p, dim, keepdim)
   tensor(t, "norm")
-  if p ~= nil and type(p) ~= "number" then
-    error("numlua.linalg.norm: p must be a number or nil", 2)
+  if p ~= nil and type(p) ~= "number" and p ~= "fro" and p ~= "nuc" then
+    error("numlua.linalg.norm: p must be a number, 'fro', 'nuc', or nil", 2)
   end
   if dim ~= nil and type(dim) ~= "number" and type(dim) ~= "table" then
     error("numlua.linalg.norm: dim must be an integer, table, or nil", 2)
@@ -126,7 +126,18 @@ function linalg.norm(t, p, dim, keepdim)
     error("numlua.linalg.norm: keepdim must be a boolean or nil", 2)
   end
   if type(dim) == "table" then
+    if #dim == 2 and (p == nil or p == "fro" or p == "nuc" or p == 1 or
+        p == 2 or p == -1 or p == -2 or p == math.huge or
+        p == -math.huge) then
+      return linalg.matrix_norm(t, p, keepdim, dim)
+    end
+    if type(p) == "string" then
+      error("numlua.linalg.norm: matrix ord requires two axes", 2)
+    end
     return norm_axes(t, p, dim, keepdim, "norm")
+  end
+  if type(p) == "string" then
+    error("numlua.linalg.norm: 'fro'/'nuc' require a two-axis table", 2)
   end
   if dim == 0 then
     error("numlua.linalg.norm: dimensions are 1-based; dim 0 is invalid", 2)
@@ -497,7 +508,17 @@ function linalg.svdvals(t)
 end
 
 function linalg.vector_norm(t, ord, axis, keepdims)
-  return linalg.norm(t, ord, axis, keepdims)
+  tensor(t, "vector_norm")
+  if ord ~= nil and type(ord) ~= "number" then
+    error("numlua.linalg.vector_norm: ord must be a number or nil", 2)
+  end
+  if keepdims ~= nil and type(keepdims) ~= "boolean" then
+    error("numlua.linalg.vector_norm: keepdims must be a boolean or nil", 2)
+  end
+  if type(axis) == "table" then
+    return norm_axes(t, ord, axis, keepdims, "vector_norm")
+  end
+  return t:norm(ord, axis, keepdims)
 end
 
 function linalg.cholesky(t)

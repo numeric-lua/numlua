@@ -477,7 +477,8 @@ systems into matrix operations; `tensorsolve` accepts an axes permutation and
 `numlua.permute_dims` expose the NumPy 2.0 transpose aliases. `numlua.linalg.lu` returns `P, L, U`,
 `numlua.linalg.lu_solve` solves using
 existing factors, `numlua.linalg.svdvals` returns the singular-value vector,
-and `numlua.linalg.vector_norm` mirrors `norm`.
+and `numlua.linalg.vector_norm` flattens selected axes. `numlua.linalg.norm`
+with a two-axis table applies matrix orders.
 
 `numlua.copy` clones a tensor and `numlua.ascontiguousarray` returns a
 contiguous layout. `transpose`, `swapaxes`, `moveaxis`, `atleast_*`,
@@ -836,7 +837,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 836 tests.
+It currently contains 841 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -915,10 +916,11 @@ This is an MVP, not a complete NumPy replacement:
   `linalg.lu_solve` solves from those factors, `linalg.tensorinv`/
   `tensorsolve` reshape tensor systems into matrix operations, `linalg.svdvals`
   returns a 1-D vector for a matrix and a `batch .. min` tensor for batches,
-  and `linalg.vector_norm` delegates to `norm`. `solve`, `qr`, `cond`,
-  `matrix_rank`, and `lu_solve` accept leading batches; `slogdet` returns Lua
-  numbers for a single matrix but sign/log tensors for batches. `matrix_norm`
-  supports `keepdims` and axis pairs; `norm`/`vector_norm` accept axis tables;
+  and `linalg.vector_norm` always flattens selected axes. `solve`, `qr`,
+  `cond`, `matrix_rank`, and `lu_solve` accept leading batches; `slogdet`
+  returns Lua numbers for a single matrix but sign/log tensors for batches.
+  `matrix_norm` supports `keepdims` and axis pairs; `norm` accepts an axis
+  table and uses matrix semantics for two axes;
 - `trapezoid`/`trapz` default to the last axis, accept a 1-D coordinate vector
   or full-shape coordinates, and use ATen's arithmetic promotion (integer
   input becomes `float32`);

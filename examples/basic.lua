@@ -477,6 +477,8 @@ print("tensorsolve axes:\n" .. la.tensorsolve(tensor_identity,
   { 1, 2, 3, 4 }):format())
 print("norm axes: " .. table.concat(la.norm(numlua.ones(2, 2, 2), 2,
   { 1, 2 }):totable(), ", "))
+print("norm matrix: " .. tostring(la.norm(
+  numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } }), 1, { 1, 2 }):item()))
 local stacked = numlua.array({
   { { 2, 0 }, { 0, 4 } }, { { 3, 0 }, { 0, 5 } },
 }, { dtype = "float64" })
