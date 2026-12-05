@@ -2,40 +2,76 @@
 
 ## Unreleased
 
+## [0.28.0] — 2026-12-05
+
 ### Added
 
-- Add `random.triangular/hypergeometric/zipf/wald/vonmises`.
-- Add `empty` and `ndmin`/`copy`/`order` creation options.
-- Add `random.power/noncentral_chisquare/noncentral_f/random_integers/tomaxint`.
-- Add `astype`/`copyto` casting options and `count_nonzero` keepdims.
-- Add `nanstr`/`infstr` and `floatmode` to array formatting.
-- Add `unique_values`/`unique_counts`/`unique_inverse`/`unique_all` and
-  `concat`.
-- Add `vecdot`, `unstack`, `sliding_window_view`, `broadcast`, and `nditer`.
-- Add string histogram bin estimators.
-- Add random aliases, bytes, and multivariate hypergeometric sampling.
-- Add `linspace` endpoint/retstep and `eye` rectangular/offset options.
-- Add bitwise aliases, `bitwise_count`, and `isdtype`.
-- Add `unique` and padding options to standalone float formatters.
-- Add string bin estimators to histogram2d/histogramdd.
-- Add 2-D threshold summaries and nested line wrapping to formatting.
-- Generalize `sliding_window_view` to N-D windows and axes.
-- Add nditer order/multi-index/reset and broadcast iterators.
-- Add axis-table norms, matrix_norm keepdims, tensorsolve axes, and negative
-  tensorinv indices.
-- Add matrix_norm axis pairs.
-- Add matrix semantics to `linalg.norm` for two-axis tables.
-- Add recursive N-D summaries to array formatting.
-- Add `.npy` save/load compatibility options.
-- Add `.npz` save/load compatibility options and option forwarding.
-- Add text I/O encoding compatibility and `genfromtxt` skiprows/autostrip.
-- Add `genfromtxt` header names/sanitization and ndfromtxt/recfromtxt aliases.
-- Add dtype suffix options to `array_repr`.
-- Add `equal_nan` support to `unique` and its wrappers.
+- `numlua.empty(...)` mirrors the allocation helpers but leaves its storage
+  uninitialized; `numlua.array` and `numlua.asarray` accept `ndmin`, `copy`,
+  and `order` (`"C"`, `"A"`, or `"K"`), rejecting Fortran order.
+- `numlua.linspace` accepts `endpoint` and `retstep`, and `numlua.eye` accepts
+  a rectangular `m` and a diagonal offset `k`.
+- `numlua.astype` accepts `order`, `casting`, and `copy`; `numlua.copyto`
+  accepts an explicit `casting` mode; and `numlua.count_nonzero` accepts
+  `keepdims`.
+- `numlua.array2string`, `numlua.array_str`, and `numlua.array_repr` accept
+  `nanstr`/`infstr` and `floatmode`; `numlua.array_repr` adds a `dtype` suffix
+  (`true`, `"auto"`, or `false`), and
+  `numlua.format_float_positional`/`format_float_scientific` accept `unique`
+  and `pad_left`/`pad_right`.
+- Array formatting summarizes 2-D rows and columns with `threshold` and wraps
+  flat and nested rows to `max_line_width`; recursive N-D summaries extend the
+  same behavior to higher ranks.
+- `numlua.unique_values`, `numlua.unique_counts`, `numlua.unique_inverse`, and
+  `numlua.unique_all` add the NumPy 2.0 convenience forms, and
+  `numlua.concat` aliases `concatenate`.
+- `numlua.unique` and its wrappers accept `equal_nan`, collapsing NaNs in the
+  flat form and NaN-containing slices in the axis form.
+- `numlua.vecdot`, `numlua.unstack`, `numlua.sliding_window_view`,
+  `numlua.broadcast`, and `numlua.nditer` add vector products, axis slices,
+  window views, broadcast metadata, and flat iteration.
+- `numlua.histogram` and `numlua.histogram_bin_edges` accept string bin
+  estimators, and `numlua.histogram2d`/`numlua.histogramdd` accept one per
+  axis.
+- `numlua.random` gains `triangular`, `hypergeometric`, `zipf`, `wald`, and
+  `vonmises`, plus `power`, `noncentral_chisquare`, `noncentral_f`,
+  `random_integers`, and `tomaxint`.
+- `numlua.random` adds the `random`/`ranf`/`sample` aliases, `bytes`, and
+  `multivariate_hypergeometric`.
+- `numlua.bitwise_invert`, `numlua.bitwise_left_shift`, and
+  `numlua.bitwise_right_shift` alias the existing bitwise helpers;
+  `numlua.bitwise_count` counts set bits, and `numlua.isdtype` checks
+  NumPy-style dtype kinds.
+- `numlua.linalg.norm` and `numlua.linalg.vector_norm` accept axis tables,
+  `numlua.linalg.matrix_norm` accepts `keepdims`, `numlua.linalg.tensorsolve`
+  accepts an `axes` permutation, and `numlua.linalg.tensorinv` accepts
+  negative `ind` values.
+- `numlua.linalg.matrix_norm` accepts an axis pair and preserves the selected
+  axes with `keepdims`.
+- `.npy` `save` accepts `allow_pickle`/`fix_imports`, and `load` accepts
+  `allow_pickle`/`max_header_size` while rejecting `mmap_mode`.
+- `.npz` `savez`/`savez_compressed` accept the same compatibility flags, and
+  `loadz`/`load` forward the member options.
+- Text I/O accepts an `encoding` compatibility option, and `genfromtxt` adds
+  `skiprows` and `autostrip`; `ndfromtxt` and `recfromtxt` alias `genfromtxt`.
+
+### Changed
+
+- `numlua.sliding_window_view` now accepts N-D window and axis tables,
+  defaulting to trailing axes, instead of only 1-D windows.
+- `numlua.nditer` accepts `order`/`multi_index` options and returns a reset
+  function; `numlua.broadcast` exposes `iter`/`reset` alongside its shape
+  metadata.
+- `numlua.linalg.norm` applies matrix orders when `dim` is a two-axis table;
+  `numlua.linalg.vector_norm` flattens axis tables instead of forwarding them
+  to `norm`.
+- `genfromtxt` with `names = true` now consumes the first non-comment row as
+  the header instead of generating `f0`, `f1`, ... names; header labels are
+  sanitized with `deletechars`/`replace_space`.
 
 ### Tests
 
-- 876 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 877 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -61,7 +97,8 @@
   `test_text_options.lua` covers text encoding and genfromtxt options;
   `test_genfromtxt_header.lua` covers header names/sanitization and aliases;
   `test_array_repr.lua` covers dtype suffix options;
-  `test_unique_equal_nan.lua` covers NaN collapsing in unique.
+  `test_unique_equal_nan.lua` covers NaN collapsing in unique and its inverse
+  mapping.
 
 ## 0.27.0 — 2026-12-02
 

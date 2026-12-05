@@ -9,7 +9,7 @@ Load it with:
 
 ```lua
 local numlua = require("numlua")
-print(numlua.VERSION) -- "0.27.0"
+print(numlua.VERSION) -- "0.28.0"
 ```
 
 ## Conventions
@@ -1022,7 +1022,7 @@ values are truthy, like NumPy.
 
 Returns an `int64` tensor with the number of elements that are not equal to
 zero. With no `axis`, the result is a 0-D tensor; with an `axis`, that axis is
-reduced and removed. NaN counts as nonzero. There is no `keepdims` parameter.
+reduced and removed unless `keepdims` is true. NaN counts as nonzero.
 
 ```lua
 local t = numlua.array({ { 0, 1, 0 }, { 2, 0, 3 } })

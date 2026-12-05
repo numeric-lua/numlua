@@ -48,3 +48,24 @@ test("unique_all accepts equal_nan", function()
   assert_eq(inverse:numel(), 3)
   assert_near(counts:sum():item(), 3, 0)
 end)
+
+test("unique_inverse and index collapse NaN positions", function()
+  local values = numlua.array({ nan(), 1, nan(), 2 }, { dtype = "float64" })
+  local unique, index, inverse, counts = numlua.unique(values, {
+    equal_nan = true,
+    return_index = true,
+    return_inverse = true,
+    return_counts = true,
+  })
+  assert_eq(unique:numel(), 3)
+  assert_eq(index:get(3), 1)
+  assert_eq(inverse:get(1), 3)
+  assert_eq(inverse:get(3), 3)
+  assert_eq(counts:get(3), 2)
+
+  local wrapper_values, wrapper_inverse = numlua.unique_inverse(values, nil,
+    true)
+  assert_eq(wrapper_values:numel(), 3)
+  assert_eq(wrapper_inverse:get(1), 3)
+  assert_eq(wrapper_inverse:get(3), 3)
+end)

@@ -27,7 +27,7 @@ local unpack = table.unpack or unpack
 
 local numlua = {}
 
-numlua.VERSION = "0.27.0"
+numlua.VERSION = "0.28.0"
 
 -- ---------------------------------------------------------------------------
 -- validation helpers

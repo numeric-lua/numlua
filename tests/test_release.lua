@@ -29,7 +29,8 @@ test("VERSION matches the rockspec and changelog", function()
     "rockspec tag does not match numlua.VERSION")
 
   local changelog = read_file(root .. "/CHANGELOG.md")
-  assert_true(changelog:find("## " .. version .. " —", 1, true) ~= nil,
+  assert_true(changelog:find("## " .. version .. " —", 1, true) ~= nil or
+      changelog:find("## [" .. version .. "] —", 1, true) ~= nil,
     "CHANGELOG has no entry for " .. version)
 end)
 
