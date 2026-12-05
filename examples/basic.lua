@@ -221,6 +221,8 @@ print("isdtype: " .. tostring(numlua.isdtype("int32", "signed integer")))
 print("binary_repr: " .. numlua.binary_repr(-5, 8))
 print("array2string: " .. numlua.array2string(numlua.array({ 1, 2, 3 })))
 print("array_repr: " .. numlua.array_repr(numlua.array({ 1, 2, 3 })))
+print("array_repr dtype: " .. numlua.array_repr(numlua.array({ 1, 2 },
+  { dtype = "int64" }), { dtype = true }))
 numlua.set_printoptions({ precision = 3, separator = ", " })
 print("printoptions: " .. numlua.array2string(numlua.array({ 1.2345 })))
 print("print threshold: " .. numlua.printoptions({

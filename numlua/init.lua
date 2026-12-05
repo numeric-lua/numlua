@@ -641,7 +641,24 @@ numlua.array_str = numlua.array2string
 
 function numlua.array_repr(t, options)
   check_tensor(t, "array_repr")
-  return "array(" .. numlua.array2string(t, options) .. ")"
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.array_repr: options must be a table or nil", 2)
+  end
+  local printing = {}
+  for key, value in pairs(options or {}) do
+    if key ~= "dtype" then printing[key] = value end
+  end
+  local dtype_option = options and options.dtype
+  if dtype_option ~= nil and type(dtype_option) ~= "boolean" and
+      dtype_option ~= "auto" then
+    error("numlua.array_repr: dtype must be a boolean, 'auto', or nil", 2)
+  end
+  local suffix = ""
+  if dtype_option == true or
+      (dtype_option == "auto" and t:dtype() ~= "float32") then
+    suffix = ", dtype=" .. t:dtype()
+  end
+  return "array(" .. numlua.array2string(t, printing) .. suffix .. ")"
 end
 
 local function float_format_options(value, name, options, scientific)

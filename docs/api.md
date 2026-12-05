@@ -793,7 +793,8 @@ This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
 ### `numlua.array_repr(t[, options])`
 
 Wraps `array2string` output as `array(...)`, accepting the same formatting
-options.
+options plus `dtype`: `true` appends `dtype=<name>`, `"auto"` appends it for
+non-`float32` tensors, and `false` suppresses it.
 
 ### `numlua.set_printoptions([options])`, `numlua.get_printoptions()`
 

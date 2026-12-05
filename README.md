@@ -407,7 +407,9 @@ dimension instead of flattening. `numlua.binary_repr` formats an integer in
 binary, optionally with a fixed width/two's-complement field, and
 `numlua.base_repr` formats an integer in bases 2..36. `numlua.array2string`
 (and its `array_str` alias) formats tensors without the `tensor(...)` prefix;
-`numlua.array_repr` wraps that output in `array(...)`.
+`numlua.array_repr` wraps that output in `array(...)`; `dtype = true` appends
+`dtype=...`, `"auto"` does so for non-`float32` tensors, and `false` suppresses
+it.
 `numlua.set_printoptions`/`numlua.get_printoptions` manage the global defaults
 used by those formatters; `numlua.printoptions` applies temporary settings and
 restores them. Formatting supports `threshold`/`edgeitems` (including 2-D and N-D
@@ -851,7 +853,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 866 tests.
+It currently contains 871 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
