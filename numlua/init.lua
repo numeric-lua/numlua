@@ -6328,6 +6328,8 @@ numlua.fromregex = text.fromregex
 numlua.loadtxt = text.loadtxt
 numlua.savetxt = text.savetxt
 numlua.genfromtxt = text.genfromtxt
+numlua.ndfromtxt = text.ndfromtxt
+numlua.recfromtxt = text.recfromtxt
 
 local random_api = {}
 

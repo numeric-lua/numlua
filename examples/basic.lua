@@ -873,6 +873,14 @@ local named = numlua.genfromtxt(genfromtxt_path, {
   names = { "left", "right" },
 })
 print("genfromtxt names: " .. table.concat(named.left:totable(), ", "))
+local header_handle = assert(io.open(genfromtxt_path, "w"))
+assert(header_handle:write("left,right\n1,2\n3,4\n"))
+header_handle:close()
+local header_named = numlua.ndfromtxt(genfromtxt_path, {
+  delimiter = ",", dtype = "int64", names = true,
+})
+print("genfromtxt header names: " ..
+  table.concat(header_named.left:totable(), ", "))
 local option_handle = assert(io.open(genfromtxt_path, "w"))
 assert(option_handle:write('" 1 "," 2 "\n" 3 "," 4 "\n'))
 option_handle:close()

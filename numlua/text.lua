@@ -90,6 +90,8 @@ local GENFROMTXT_OPTIONS = {
   skiprows = true,
   autostrip = true,
   encoding = true,
+  deletechars = true,
+  replace_space = true,
 }
 
 local SAVE_OPTIONS = {
@@ -193,6 +195,20 @@ local function check_unpack(value, name)
       name, tostring(value)), 3)
   end
   return value == true
+end
+
+local DEFAULT_DELETECHARS = "~!@#$%^&*()-=+~\\|]}[{';: /?>,<"
+
+local function pattern_escape(char)
+  return (char:gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1"))
+end
+
+local function sanitize_name(label, deletechars, replace_space)
+  label = label:gsub(" ", replace_space)
+  for index = 1, #deletechars do
+    label = label:gsub(pattern_escape(deletechars:sub(index, index)), "")
+  end
+  return label
 end
 
 local function check_encoding(value, name)
@@ -928,6 +944,16 @@ function text.genfromtxt(path, options)
     error("numlua.genfromtxt: autostrip must be a boolean or nil", 2)
   end
   autostrip = autostrip == true
+  local deletechars = options.deletechars
+  if deletechars == nil then deletechars = DEFAULT_DELETECHARS end
+  if type(deletechars) ~= "string" then
+    error("numlua.genfromtxt: deletechars must be a string or nil", 2)
+  end
+  local replace_space = options.replace_space
+  if replace_space == nil then replace_space = "_" end
+  if type(replace_space) ~= "string" then
+    error("numlua.genfromtxt: replace_space must be a string or nil", 2)
+  end
   local invalid_raise = options.invalid_raise
   if invalid_raise ~= nil and type(invalid_raise) ~= "boolean" then
     error("numlua.genfromtxt: invalid_raise must be a boolean or nil", 2)
@@ -1024,6 +1050,26 @@ function text.genfromtxt(path, options)
   end
 
   local first_line = skip_header + 1
+  local header_names
+  if names == true then
+    local scan = first_line
+    while scan <= #lines do
+      local candidate = strip_comments(lines[scan], markers, quotechar)
+      if trim(candidate) ~= "" then
+        header_names = split_fields(candidate, delimiter, quotechar,
+          "genfromtxt")
+        for index = 1, #header_names do
+          header_names[index] = trim(header_names[index])
+        end
+        break
+      end
+      scan = scan + 1
+    end
+    if header_names == nil then
+      error("numlua.genfromtxt: names=true requires a header row", 2)
+    end
+    first_line = scan + 1
+  end
   local last_line = #lines - skip_footer
   for line_number = first_line, last_line do
     if max_rows == 0 then break end
@@ -1091,8 +1137,7 @@ function text.genfromtxt(path, options)
     end
     local labels
     if names == true then
-      labels = {}
-      for index = 1, output_columns do labels[index] = "f" .. (index - 1) end
+      labels = header_names
     else
       if #names ~= output_columns then
         error(string.format(
@@ -1101,9 +1146,14 @@ function text.genfromtxt(path, options)
       end
       labels = names
     end
+    if #labels ~= output_columns then
+      error(string.format(
+        "numlua.genfromtxt: header has %d names but %d columns were read",
+        #labels, output_columns), 2)
+    end
     local named, seen = {}, {}
     for column = 1, output_columns do
-      local label = labels[column]
+      local label = sanitize_name(labels[column], deletechars, replace_space)
       if type(label) ~= "string" or label == "" then
         error("numlua.genfromtxt: names entries must be non-empty strings", 2)
       end
@@ -1239,6 +1289,9 @@ end
 
 -- Write a 1-D/2-D tensor as numeric text.  Floating-point defaults use enough
 -- digits to round-trip at the tensor's dtype; integral dtypes use base 10.
+text.ndfromtxt = text.genfromtxt
+text.recfromtxt = text.genfromtxt
+
 function text.savetxt(path, tensor, options)
   local target_kind = io.type(path)
   if target_kind == "closed file" then

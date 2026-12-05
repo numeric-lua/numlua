@@ -564,7 +564,9 @@ into a 1-D tensor. It requires a non-empty text separator (binary mode is not
 implemented), supports the same numeric/bool spellings as `loadtxt`, and
 stops after `count` values when supplied. `genfromtxt` accepts
 `invalid_raise = false` to skip malformed rows and `names = true` or a name
-table to return named column tensors.
+table to return named column tensors. With `names = true`, the first
+non-comment row is the header; `deletechars`/`replace_space` sanitize its
+labels. `numlua.ndfromtxt` and `numlua.recfromtxt` are aliases.
 
 ## `.npz` I/O
 
@@ -778,8 +780,10 @@ missing integers to zero, and missing bools to false; converters run before
 missing-value handling, and
 `skip_header`/`skip_footer` replace `loadtxt`'s `skiprows` (or use the
 `skiprows` alias alone). `autostrip = true` trims whitespace around parsed
-fields. Numeric-only scope, `usecols`, `unpack`, `ndmin`, and the squeeze rules
-are unchanged.
+fields. With `names = true`, the first row supplies column names; default
+`deletechars` punctuation is removed and spaces become `_` (configurable with
+`replace_space`). `ndfromtxt`/`recfromtxt` alias `genfromtxt`. Numeric-only
+scope, `usecols`, `unpack`, `ndmin`, and the squeeze rules are unchanged.
 
 `savetxt` writes sufficient digits for `float16`/`float32`/`float64`
 round-trips, writes `nan`/`inf` explicitly, and supports a `fmt` format string,
@@ -847,7 +851,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 861 tests.
+It currently contains 866 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

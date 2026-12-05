@@ -2359,7 +2359,9 @@ position and is never closed. Options:
 | `ndmin` | `0` | minimum result rank: `0`, `1`, or `2` |
 | `quotechar` | none | single-character quote for fields containing delimiters or spaces |
 | `invalid_raise` | `true` | when `false`, skip malformed rows instead of raising |
-| `names` | none | `true` or a table of column names; returns named column tensors |
+| `names` | none | `true` (first row is the header) or a table of column names; returns named column tensors |
+| `deletechars` | punctuation set | characters removed from names |
+| `replace_space` | `"_"` | replacement for spaces in names |
 | `autostrip` | `false` | trim whitespace around parsed fields |
 | `encoding` | none | accepted for NumPy compatibility; bytes are read directly |
 
@@ -2380,9 +2382,12 @@ no converter handles that physical column. `usecols` is applied for output,
 but `converters`, `missing_values`, and `filling_values` refer to physical input
 columns. A field that is neither converted nor missing must still parse as a
 number; `genfromtxt` does not silently replace unrelated malformed fields.
-`names = true` uses `f0`, `f1`, ...; a name table must have one unique non-empty
-string per output column. Named output is a Lua table of 1-D tensors and cannot
-be combined with `unpack` or `ndmin=2`. Structured dtypes, string columns, and
+`names = true` consumes the first non-comment row as the header; a name table
+must have one unique non-empty string per output column. Header labels have
+default punctuation removed and spaces replaced through
+`deletechars`/`replace_space`. Named output is a Lua table of 1-D tensors and
+cannot be combined with `unpack` or `ndmin=2`. `numlua.ndfromtxt` and
+`numlua.recfromtxt` are aliases for `numlua.genfromtxt`. Structured dtypes, string columns, and
 masked-array output are not supported; text I/O remains numeric/bool-only.
 `max_rows = 0` returns an empty tensor, and `max_rows` together with
 `skip_footer` is rejected.

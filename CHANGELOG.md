@@ -29,10 +29,11 @@
 - Add `.npy` save/load compatibility options.
 - Add `.npz` save/load compatibility options and option forwarding.
 - Add text I/O encoding compatibility and `genfromtxt` skiprows/autostrip.
+- Add `genfromtxt` header names/sanitization and ndfromtxt/recfromtxt aliases.
 
 ### Tests
 
-- 861 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 866 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -55,7 +56,8 @@
   `test_formatting_nd.lua` covers recursive N-D summaries;
   `test_npy_options.lua` covers save/load compatibility options;
   `test_npz_options.lua` covers npz compatibility options;
-  `test_text_options.lua` covers text encoding and genfromtxt options.
+  `test_text_options.lua` covers text encoding and genfromtxt options;
+  `test_genfromtxt_header.lua` covers header names/sanitization and aliases.
 
 ## 0.27.0 — 2026-12-02
 
