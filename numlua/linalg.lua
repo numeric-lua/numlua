@@ -269,13 +269,61 @@ end
 -- matrix_norm(t[, ord]) supports the Frobenius norm (default), the spectral
 -- and smallest-singular-value norms (2 and -2), 1, infinity, and the nuclear
 -- norm for a 2-D matrix.  ord=2, ord=-2, and "nuc" use the SVD.
-function linalg.matrix_norm(t, ord, keepdims)
+function linalg.matrix_norm(t, ord, keepdims, axis_value)
   batch_matrix(t, "matrix_norm")
   if keepdims ~= nil and type(keepdims) ~= "boolean" then
     error("numlua.linalg.matrix_norm: keepdims must be a boolean or nil", 2)
   end
   ord = ord or "fro"
   local ndim = t:dim()
+  if axis_value ~= nil then
+    if type(axis_value) ~= "table" or #axis_value ~= 2 then
+      error("numlua.linalg.matrix_norm: axis must be a two-entry table", 2)
+    end
+    local normalized, seen = {}, {}
+    for index = 1, 2 do
+      local axis = axis_value[index]
+      if type(axis) ~= "number" or axis % 1 ~= 0 or axis == 0 then
+        error("numlua.linalg.matrix_norm: axes must be non-zero integers", 2)
+      end
+      local dim = axis > 0 and axis or ndim + axis + 1
+      if dim < 1 or dim > ndim or seen[dim] then
+        error("numlua.linalg.matrix_norm: axes must be a unique pair", 2)
+      end
+      seen[dim] = true
+      normalized[index] = dim
+    end
+    local selected = { [normalized[1]] = true, [normalized[2]] = true }
+    local order, free = {}, {}
+    for dim = 1, ndim do
+      if not selected[dim] then
+        order[#order + 1] = dim
+        free[#free + 1] = dim
+      end
+    end
+    order[#order + 1] = normalized[1]
+    order[#order + 1] = normalized[2]
+    local moved = t:permute(order)
+    local flat = moved:reshape(#free == 0 and 1 or
+      (function()
+        local size = 1
+        for index = 1, #free do size = size * t:size(free[index]) end
+        return size
+      end)(), t:size(normalized[1]), t:size(normalized[2]))
+    local count = flat:size(1)
+    local outputs = {}
+    for index = 1, count do
+      outputs[index] = linalg.matrix_norm(flat:select(1, index), ord, false)
+    end
+    local shape = {}
+    for index = 1, #free do shape[index] = t:size(free[index]) end
+    if keepdims then
+      local target = t:sizes()
+      target[normalized[1]], target[normalized[2]] = 1, 1
+      return torch.stack(outputs, 1):reshape(target)
+    end
+    return torch.stack(outputs, 1):reshape(shape)
+  end
   if ndim > 2 then
     local count = batch_count(t)
     local flat = t:reshape(count, t:size(ndim - 1), t:size(ndim))

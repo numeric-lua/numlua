@@ -177,6 +177,7 @@ local files = {
   "test_window_nd.lua",
   "test_iterators.lua",
   "test_linalg_options.lua",
+  "test_matrix_norm_axis.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

@@ -460,8 +460,9 @@ determinant sign and log-absolute value. `numlua.linalg.kron` supports 1-D and
 numbers. Most square-matrix helpers accept leading batch dimensions: `inv`,
 `det`, `slogdet`, `cholesky`, `eigh`/`eigvalsh`, `svd`/`svdvals`, `lu`,
 `lu_solve`, `solve`, `qr`, `cond`, `matrix_rank`, `matrix_power`, `pinv`,
-`lstsq`, and `matrix_norm` are batched. `numlua.issubdtype`/`numlua.issubclass_` classify dtype names and groups such
-as `"integer"`, `"floating"`, `"number"`, and `"generic"`.
+`lstsq`, and `matrix_norm` are batched; `matrix_norm` also accepts `keepdims`
+and an axis pair. `numlua.issubdtype`/`numlua.issubclass_` classify dtype names
+and groups such as `"integer"`, `"floating"`, `"number"`, and `"generic"`.
 `numlua.typename`, `numlua.obj2sctype`, `numlua.sctype2char`, and
 `numlua.common_type` expose the facade's dtype-character helpers.
 `numlua.astype` accepts `order`, `casting`, and `copy` options.
@@ -835,7 +836,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 831 tests.
+It currently contains 836 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -916,7 +917,8 @@ This is an MVP, not a complete NumPy replacement:
   returns a 1-D vector for a matrix and a `batch .. min` tensor for batches,
   and `linalg.vector_norm` delegates to `norm`. `solve`, `qr`, `cond`,
   `matrix_rank`, and `lu_solve` accept leading batches; `slogdet` returns Lua
-  numbers for a single matrix but sign/log tensors for batches;
+  numbers for a single matrix but sign/log tensors for batches. `matrix_norm`
+  supports `keepdims` and axis pairs; `norm`/`vector_norm` accept axis tables;
 - `trapezoid`/`trapz` default to the last axis, accept a 1-D coordinate vector
   or full-shape coordinates, and use ATen's arithmetic promotion (integer
   input becomes `float32`);

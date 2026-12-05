@@ -497,6 +497,9 @@ print("batched matrix_norm: " ..
   table.concat(la.matrix_norm(stacked):totable(), ", "))
 print("matrix_norm keepdims: " ..
   table.concat(numlua.shape(la.matrix_norm(stacked, "fro", true)), " x "))
+print("matrix_norm axis pair: " ..
+  table.concat(la.matrix_norm(numlua.arange(1, 25):reshape(2, 3, 4),
+    "fro", false, { 1, 3 }):totable(), ", "))
 print("batched multi_dot:\n" .. la.multi_dot({ stacked, stacked }):format())
 print("linalg matvec: " .. table.concat(la.matvec(
   numlua.array({ { 1, 2 }, { 3, 4 } }), numlua.array({ 1, 1 })):totable(),

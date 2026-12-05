@@ -23,10 +23,11 @@
 - Add nditer order/multi-index/reset and broadcast iterators.
 - Add axis-table norms, matrix_norm keepdims, tensorsolve axes, and negative
   tensorinv indices.
+- Add matrix_norm axis pairs.
 
 ### Tests
 
-- 831 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 836 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -43,7 +44,8 @@
   `test_formatting_twod.lua` covers 2-D summaries and nested wrapping;
   `test_window_nd.lua` covers N-D sliding windows;
   `test_iterators.lua` covers nditer/broadcast iterators;
-  `test_linalg_options.lua` covers axis norms and linalg options.
+  `test_linalg_options.lua` covers axis norms and linalg options;
+  `test_matrix_norm_axis.lua` covers matrix_norm axis pairs.
 
 ## 0.27.0 — 2026-12-02
 

@@ -1271,12 +1271,13 @@ Additional matrix helpers:
 | --- | --- |
 | `linalg.pinv(t[, rcond])` | Moore-Penrose pseudoinverse via SVD (batched) |
 | `linalg.lstsq(a, b[, rcond])` | minimum-norm least-squares solution (batched) |
-| `linalg.matrix_norm(t[, ord[, keepdims]])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched; optional keepdims) |
+| `linalg.matrix_norm(t[, ord[, keepdims[, axis]]])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched; optional keepdims/axis pair) |
 
 `matvec`/`vecmat` use the last matrix/vector dimensions and broadcast batch
 axes. `matrix_transpose` requires at least 2-D input; `permute_dims` shares
 `transpose` axis validation. `matrix_norm` returns a 0-D tensor for a matrix
-and a batch tensor for stacks.
+and a batch tensor for stacks; an optional axis pair selects the two matrix
+axes and `keepdims` preserves them as size 1.
 `ord=2` is the spectral norm (largest singular value), `ord=-2` the smallest
 singular value, and `"nuc"` the nuclear norm; all three use the SVD. `"fro"` is
 the default Frobenius norm, and the remaining orders follow NumPy's max/min
@@ -2494,8 +2495,8 @@ dtype, or backend constraints are forwarded as-is.
   `eigvalsh`/`svd`/`svdvals`/`lu`/`lu_solve`/`solve`/`qr`/`cond`/
   `matrix_rank`/`matrix_power`/`pinv`/`lstsq`/`matrix_norm` accept leading
   batch axes. `norm`/`vector_norm` accept axis tables; `matrix_norm` supports
-  `keepdims`; `tensorsolve` accepts an axes permutation and `tensorinv`
-  negative `ind`. `matvec`/`vecmat` use the last dimensions and broadcast batch
+  `keepdims` and an axis pair; `tensorsolve` accepts an axes permutation and
+  `tensorinv` negative `ind`. `matvec`/`vecmat` use the last dimensions and broadcast batch
   axes; `matmul` is a thin linalg alias. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
