@@ -732,7 +732,8 @@ luatorch tensor. Both accept a path or an already-open Lua file handle; handles
 are used at their current position and are never closed by `numlua`. Plain
 whitespace is the default separator, and `delimiter = ","` handles simple CSV.
 Comment markers default to `"#"` and can be changed, supplied as a table, or
-disabled.
+disabled. `encoding` is accepted for NumPy compatibility; Lua reads/writes
+bytes directly, so no transcoding is performed.
 
 ```lua
 local numlua = require("numlua")
@@ -775,8 +776,10 @@ list, or a table keyed by 1-based physical column; `filling_values` accepts one
 number, a per-column list, or a per-column map. Missing floats default to NaN,
 missing integers to zero, and missing bools to false; converters run before
 missing-value handling, and
-`skip_header`/`skip_footer` replace `loadtxt`'s `skiprows`. Numeric-only scope,
-`usecols`, `unpack`, `ndmin`, and the squeeze rules are unchanged.
+`skip_header`/`skip_footer` replace `loadtxt`'s `skiprows` (or use the
+`skiprows` alias alone). `autostrip = true` trims whitespace around parsed
+fields. Numeric-only scope, `usecols`, `unpack`, `ndmin`, and the squeeze rules
+are unchanged.
 
 `savetxt` writes sufficient digits for `float16`/`float32`/`float64`
 round-trips, writes `nan`/`inf` explicitly, and supports a `fmt` format string,
@@ -844,7 +847,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 856 tests.
+It currently contains 861 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

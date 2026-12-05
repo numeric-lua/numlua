@@ -68,6 +68,7 @@ local LOAD_OPTIONS = {
   unpack = true,
   ndmin = true,
   quotechar = true,
+  encoding = true,
 }
 
 local GENFROMTXT_OPTIONS = {
@@ -86,6 +87,9 @@ local GENFROMTXT_OPTIONS = {
   quotechar = true,
   invalid_raise = true,
   names = true,
+  skiprows = true,
+  autostrip = true,
+  encoding = true,
 }
 
 local SAVE_OPTIONS = {
@@ -95,6 +99,7 @@ local SAVE_OPTIONS = {
   footer = true,
   comments = true,
   newline = true,
+  encoding = true,
 }
 
 local function check_options(options, name, allowed)
@@ -188,6 +193,14 @@ local function check_unpack(value, name)
       name, tostring(value)), 3)
   end
   return value == true
+end
+
+local function check_encoding(value, name)
+  if value == nil then return end
+  if type(value) ~= "string" or value == "" then
+    error("numlua." .. name .. ": encoding must be a non-empty string or nil",
+      3)
+  end
 end
 
 local function check_string(value, option, name)
@@ -569,6 +582,7 @@ function text.loadtxt(path, options)
       "handle", 2)
   end
   options = check_options(options, "loadtxt", LOAD_OPTIONS)
+  check_encoding(options.encoding, "loadtxt")
   local delimiter = check_delimiter(options.delimiter, "loadtxt")
   local quotechar = check_quotechar(options.quotechar, "loadtxt")
   local markers = comment_markers(options.comments, "loadtxt")
@@ -887,12 +901,17 @@ function text.genfromtxt(path, options)
       "handle", 2)
   end
   options = check_options(options, "genfromtxt", GENFROMTXT_OPTIONS)
+  check_encoding(options.encoding, "genfromtxt")
   local delimiter = check_delimiter(options.delimiter, "genfromtxt")
   local quotechar = check_quotechar(options.quotechar, "genfromtxt")
   local markers = comment_markers(options.comments, "genfromtxt")
   local dtype = check_load_dtype(options.dtype, "genfromtxt")
+  if options.skiprows ~= nil and options.skip_header ~= nil then
+    error("numlua.genfromtxt: skiprows and skip_header cannot be combined", 2)
+  end
   local skip_header = check_nonnegative_integer(
-    options.skip_header, "skip_header", "genfromtxt") or 0
+    options.skiprows ~= nil and options.skiprows or options.skip_header,
+    options.skiprows ~= nil and "skiprows" or "skip_header", "genfromtxt") or 0
   local skip_footer = check_nonnegative_integer(
     options.skip_footer, "skip_footer", "genfromtxt") or 0
   local max_rows = check_nonnegative_integer(
@@ -904,6 +923,11 @@ function text.genfromtxt(path, options)
   local converters = parse_converters(options.converters, "genfromtxt")
   local unpack = check_unpack(options.unpack, "genfromtxt")
   local ndmin = check_ndmin(options.ndmin, "genfromtxt")
+  local autostrip = options.autostrip
+  if autostrip ~= nil and type(autostrip) ~= "boolean" then
+    error("numlua.genfromtxt: autostrip must be a boolean or nil", 2)
+  end
+  autostrip = autostrip == true
   local invalid_raise = options.invalid_raise
   if invalid_raise ~= nil and type(invalid_raise) ~= "boolean" then
     error("numlua.genfromtxt: invalid_raise must be a boolean or nil", 2)
@@ -1006,6 +1030,9 @@ function text.genfromtxt(path, options)
     local line = strip_comments(lines[line_number], markers, quotechar)
     if trim(line) ~= "" then
       local fields = split_fields(line, delimiter, quotechar, "genfromtxt")
+      if autostrip then
+        for index = 1, #fields do fields[index] = trim(fields[index]) end
+      end
       local skip_line = false
       if columns == nil then
         columns = #fields
@@ -1225,6 +1252,7 @@ function text.savetxt(path, tensor, options)
     error("numlua.savetxt expects a tensor, got " .. type(tensor), 2)
   end
   options = check_options(options, "savetxt", SAVE_OPTIONS)
+  check_encoding(options.encoding, "savetxt")
   local delimiter = check_delimiter(options.delimiter, "savetxt")
     or DEFAULT_SAVE_DELIMITER
   local header = check_string(options.header, "header", "savetxt") or ""

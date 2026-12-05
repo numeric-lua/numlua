@@ -2231,6 +2231,7 @@ Options:
 | `unpack` | `false` | transpose a 2-D result so columns become rows |
 | `ndmin` | `0` | minimum result rank: `0`, `1`, or `2` |
 | `quotechar` | none | single-character quote for fields containing delimiters or spaces |
+| `encoding` | none | accepted for NumPy compatibility; bytes are read directly |
 
 Blank lines and comments are ignored. Comment text starts at the first occurrence
 of any configured marker on a line, so both full-line and trailing comments work.
@@ -2347,6 +2348,7 @@ position and is never closed. Options:
 | `comments` | `"#"` | comment marker, a table of markers, or `false`/`""` to disable |
 | `dtype` | `"float32"` | result dtype, including `bool` |
 | `skip_header` | `0` | number of physical lines to skip at the start |
+| `skiprows` | none | alias for `skip_header`; cannot be combined with it |
 | `skip_footer` | `0` | number of physical lines to skip at the end |
 | `max_rows` | all | maximum data rows to read; cannot be combined with `skip_footer` |
 | `usecols` | all | 1-based column number or table of columns to read |
@@ -2358,6 +2360,8 @@ position and is never closed. Options:
 | `quotechar` | none | single-character quote for fields containing delimiters or spaces |
 | `invalid_raise` | `true` | when `false`, skip malformed rows instead of raising |
 | `names` | none | `true` or a table of column names; returns named column tensors |
+| `autostrip` | `false` | trim whitespace around parsed fields |
+| `encoding` | none | accepted for NumPy compatibility; bytes are read directly |
 
 `missing_values` may be a string (commas split multiple markers), a number, a
 list of markers applied to every column, or a table mapping **1-based physical
@@ -2423,6 +2427,7 @@ Options:
 | `footer` | `""` | text written after the data, one comment-prefixed line per input line |
 | `comments` | `"# "` | prefix applied to each header/footer line |
 | `newline` | `"\n"` | line terminator for data, header, and footer |
+| `encoding` | none | accepted for NumPy compatibility; bytes are written directly |
 
 The default floating formats use enough significant digits to round-trip the
 tensor's dtype (`float16`, `float32`, or `float64`); integral dtypes use base 10.

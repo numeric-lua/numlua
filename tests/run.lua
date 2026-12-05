@@ -182,6 +182,7 @@ local files = {
   "test_norm_matrix_axis.lua",
   "test_npy_options.lua",
   "test_npz_options.lua",
+  "test_text_options.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

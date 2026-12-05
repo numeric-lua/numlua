@@ -873,6 +873,13 @@ local named = numlua.genfromtxt(genfromtxt_path, {
   names = { "left", "right" },
 })
 print("genfromtxt names: " .. table.concat(named.left:totable(), ", "))
+local option_handle = assert(io.open(genfromtxt_path, "w"))
+assert(option_handle:write('" 1 "," 2 "\n" 3 "," 4 "\n'))
+option_handle:close()
+local stripped = numlua.genfromtxt(genfromtxt_path, {
+  delimiter = ",", quotechar = '"', autostrip = true, encoding = "UTF-8",
+})
+print("genfromtxt autostrip: " .. tostring(stripped:get(2, 2)))
 os.remove(genfromtxt_path)
 
 print("\nnumlua example finished successfully.")
