@@ -237,9 +237,10 @@ print(numlua.argwhere(a:eq(1)):format())    -- {{1, 2}, {2, 3}}
 
 `numlua.unique` also accepts `{ axis = ... }` to deduplicate slices along one
 1-based axis, returning the same optional index/inverse/count arrays as the
-flat form. `numlua.unique_values`, `numlua.unique_counts`,
-`numlua.unique_inverse`, and `numlua.unique_all` provide the NumPy 2.0
-convenience forms; `numlua.concat` aliases `concatenate`.
+flat form. `equal_nan = true` collapses NaNs (flat) or NaN-containing rows
+(axis). `numlua.unique_values`, `numlua.unique_counts`,
+`numlua.unique_inverse`, and `numlua.unique_all` accept an optional trailing
+`equal_nan` flag; `numlua.concat` aliases `concatenate`.
 `numlua.vecdot` reduces vector products, `numlua.unstack` returns axis slices,
 `numlua.sliding_window_view` builds N-D windows over trailing or explicit
 axes, `numlua.broadcast` reports common-shape metadata plus an iterator, and
@@ -853,7 +854,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 871 tests.
+It currently contains 876 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -1042,11 +1043,10 @@ This is an MVP, not a complete NumPy replacement:
   0-D input is rejected, as in `argsort`;
 - `unique` flattens by default or deduplicates slices with `{ axis = ... }`;
   `unique_values`/`unique_counts`/`unique_inverse`/`unique_all` wrap the same
-  options, and `concat` is a thin alias for `concatenate`. `sliding_window_view`
-  currently supports only 1-D input; `broadcast` returns metadata, not an
-  iterator object;
-  it has no `equal_nan` or unsorted mode, and its first-occurrence/inverse
-  indices are 1-based;
+  options, and `concat` is a thin alias for `concatenate`. `unique` supports
+  `equal_nan` but no unsorted mode; first-occurrence/inverse indices are
+  1-based. `sliding_window_view` materializes N-D windows; `broadcast` returns
+  metadata plus an iterator;
 - `nonzero` and `argwhere` use 1-based C-order coordinates and reject 0-D
   input; use `flatnonzero` for flat indices or a 0-D scalar;
 - `squeeze` delegates to luatorch; squeezing an axis whose size is not 1 leaves

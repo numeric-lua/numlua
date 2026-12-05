@@ -4628,6 +4628,7 @@ function numlua.flatnonzero(t)
 end
 
 local UNIQUE_OPTIONS = {
+  equal_nan = true,
   return_index = true,
   return_inverse = true,
   return_counts = true,
@@ -4651,13 +4652,13 @@ local function unique_row_less(left, right)
   return false
 end
 
-local function unique_row_equal(left, right)
+local function unique_row_equal(left, right, equal_nan)
   for index = 1, #left do
     local a, b = left[index], right[index]
     if a ~= b then
       local a_nan = type(a) == "number" and a ~= a
       local b_nan = type(b) == "number" and b ~= b
-      if not (a_nan and b_nan) then return false end
+      if not (equal_nan and a_nan and b_nan) then return false end
     end
   end
   return true
@@ -4688,7 +4689,8 @@ local function unique_axis(t, dim, options)
   for _, original in ipairs(order) do
     local key = row_values[original]
     local slot
-    if #keys > 0 and unique_row_equal(keys[#keys], key) then
+    if #keys > 0 and unique_row_equal(keys[#keys], key,
+        options.equal_nan == true) then
       slot = #keys
     else
       keys[#keys + 1] = key
@@ -4769,7 +4771,47 @@ function numlua.unique(t, options)
   local want_counts = options.return_counts == true
   local flat = t:reshape({ t:numel() })
   local values, inverse, counts = flat:unique(
-    true, want_index or want_inverse, want_counts)
+    true, want_index or want_inverse or options.equal_nan, want_counts)
+  if options.equal_nan and inverse ~= nil then
+    local dtype = t:dtype()
+    if dtype == "float16" or dtype == "float32" or dtype == "float64" then
+      local value_list = values:reshape(-1):totable()
+      local inverse_list = inverse:reshape(-1):totable()
+      local first_nan
+      for position = 1, #value_list do
+        if value_list[position] ~= value_list[position] then
+          first_nan = position
+          break
+        end
+      end
+      if first_nan ~= nil and first_nan < #value_list then
+        local kept, count_list = {}, counts and counts:reshape(-1):totable()
+        for position = 1, #value_list do
+          if position <= first_nan or value_list[position] == value_list[position]
+              then kept[#kept + 1] = value_list[position] end
+        end
+        if count_list ~= nil then
+          local collapsed = {}
+          for position = 1, first_nan do collapsed[position] = count_list[position] end
+          for position = first_nan + 1, #count_list do
+            if value_list[position] ~= value_list[position] then
+              collapsed[first_nan] = collapsed[first_nan] + count_list[position]
+            else
+              collapsed[#collapsed + 1] = count_list[position]
+            end
+          end
+          count_list = collapsed
+        end
+        for position = 1, #inverse_list do
+          if value_list[inverse_list[position]] ~= value_list[inverse_list[position]]
+              then inverse_list[position] = first_nan end
+        end
+        values = torch.tensor(kept, { dtype = dtype })
+        if counts ~= nil then counts = torch.tensor(count_list, { dtype = "int64" }) end
+        inverse = torch.tensor(inverse_list, { dtype = "int64" })
+      end
+    end
+  end
 
   local index
   if want_index then
@@ -4795,32 +4837,32 @@ function numlua.unique(t, options)
   return unpack(result, 1, #result)
 end
 
-function numlua.unique_values(t, axis)
+function numlua.unique_values(t, axis, equal_nan)
   check_tensor(t, "unique_values")
-  return numlua.unique(t, { axis = axis })
+  return numlua.unique(t, { axis = axis, equal_nan = equal_nan })
 end
 
-function numlua.unique_counts(t, axis)
+function numlua.unique_counts(t, axis, equal_nan)
   check_tensor(t, "unique_counts")
   local values, counts = numlua.unique(t, {
-    axis = axis, return_counts = true,
+    axis = axis, equal_nan = equal_nan, return_counts = true,
   })
   return values, counts
 end
 
-function numlua.unique_inverse(t, axis)
+function numlua.unique_inverse(t, axis, equal_nan)
   check_tensor(t, "unique_inverse")
   local values, inverse = numlua.unique(t, {
-    axis = axis, return_inverse = true,
+    axis = axis, equal_nan = equal_nan, return_inverse = true,
   })
   return values, inverse
 end
 
-function numlua.unique_all(t, axis)
+function numlua.unique_all(t, axis, equal_nan)
   check_tensor(t, "unique_all")
   return numlua.unique(t, {
-    axis = axis, return_index = true, return_inverse = true,
-    return_counts = true,
+    axis = axis, equal_nan = equal_nan, return_index = true,
+    return_inverse = true, return_counts = true,
   })
 end
 

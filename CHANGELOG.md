@@ -31,10 +31,11 @@
 - Add text I/O encoding compatibility and `genfromtxt` skiprows/autostrip.
 - Add `genfromtxt` header names/sanitization and ndfromtxt/recfromtxt aliases.
 - Add dtype suffix options to `array_repr`.
+- Add `equal_nan` support to `unique` and its wrappers.
 
 ### Tests
 
-- 871 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 876 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -59,7 +60,8 @@
   `test_npz_options.lua` covers npz compatibility options;
   `test_text_options.lua` covers text encoding and genfromtxt options;
   `test_genfromtxt_header.lua` covers header names/sanitization and aliases;
-  `test_array_repr.lua` covers dtype suffix options.
+  `test_array_repr.lua` covers dtype suffix options;
+  `test_unique_equal_nan.lua` covers NaN collapsing in unique.
 
 ## 0.27.0 — 2026-12-02
 

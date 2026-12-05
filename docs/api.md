@@ -1469,8 +1469,9 @@ rank and the reduced axis has one entry per unique slice. `index` contains the
 slot; `counts` gives each slice's multiplicity. Values keep the input dtype,
 index results are `int64`, and requested results follow NumPy's fixed order:
 `values[, index[, inverse[, counts]]]`. Unknown options, non-boolean flags, and
-invalid axes raise a `numlua.unique:` error. There is no `equal_nan` or
-unsorted mode.
+invalid axes raise a `numlua.unique:` error. `equal_nan = true` collapses NaNs
+in the flat form and treats NaN-containing rows as equal along an axis; there is
+no unsorted mode.
 
 ```lua
 local a = numlua.array({ { 3, 1, 2 }, { 3, 2, 1 } })
@@ -1485,7 +1486,7 @@ local values, index, inverse, counts = numlua.unique(a, {
 -- counts  = {2, 2, 2}
 ```
 
-### `numlua.unique_values(t[, axis])`, `numlua.unique_counts(t[, axis])`, `numlua.unique_inverse(t[, axis])`, `numlua.unique_all(t[, axis])`
+### `numlua.unique_values(t[, axis[, equal_nan]])`, `numlua.unique_counts(t[, axis[, equal_nan]])`, `numlua.unique_inverse(t[, axis[, equal_nan]])`, `numlua.unique_all(t[, axis[, equal_nan]])`
 
 NumPy 2.0 convenience wrappers over `numlua.unique`. `unique_values` returns
 values; `unique_counts` returns `values, counts`; `unique_inverse` returns
@@ -2749,8 +2750,8 @@ dtype, or backend constraints are forwarded as-is.
   NumPy has no descending argument. The flag must be a boolean or `nil`.
   `sort` defaults to the last axis and rejects 0-D input, like `argsort`.
 - `unique` flattens by default or deduplicates slices with `{ axis = ... }`;
-  it has no `equal_nan` or unsorted mode. Its first-occurrence and inverse
-  indices are 1-based.
+  `equal_nan` is supported but there is no unsorted mode. Its first-occurrence
+  and inverse indices are 1-based.
 - `nonzero` and `argwhere` return 1-based coordinates in C order and reject
   0-D input; use `flatnonzero` for flat indices or a 0-D scalar.
 - `squeeze` follows luatorch's permissive behavior for non-unit axes.

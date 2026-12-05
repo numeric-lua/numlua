@@ -637,6 +637,10 @@ print("unique_all: " .. table.concat(uv:totable(), ", ") .. " | " ..
   table.concat(ui:totable(), ", ") .. " | " ..
   table.concat(uinv:totable(), ", ") .. " | " ..
   table.concat(uc:totable(), ", "))
+local nan_unique, nan_counts = numlua.unique_counts(
+  numlua.array({ 0 / 0, 0 / 0, 1 }, { dtype = "float64" }), nil, true)
+print("unique equal_nan: " .. tostring(nan_unique:numel()) .. " values, " ..
+  tostring(nan_counts:sum():item()) .. " entries")
 print("concat:\n" .. numlua.concat({
   numlua.array({ { 1, 2 } }), numlua.array({ { 3, 4 } }),
 }):format())
