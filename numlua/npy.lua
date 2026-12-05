@@ -124,13 +124,56 @@ local function parse_save_options(options)
     error("numlua.save: options must be a table or nil", 3)
   end
   for key in pairs(options) do
-    if key ~= "version" then
+    if key ~= "version" and key ~= "allow_pickle" and
+        key ~= "fix_imports" then
       error("numlua.save: unknown option '" .. tostring(key) .. "'", 3)
     end
+  end
+  if options.allow_pickle ~= nil and
+      type(options.allow_pickle) ~= "boolean" then
+    error("numlua.save: allow_pickle must be a boolean or nil", 3)
+  end
+  if options.allow_pickle then
+    error("numlua.save: pickled object arrays are not supported", 3)
+  end
+  if options.fix_imports ~= nil and type(options.fix_imports) ~= "boolean" then
+    error("numlua.save: fix_imports must be a boolean or nil", 3)
   end
   local requested = options.version
   if requested == nil then return DEFAULT_VERSION end
   return npy.parse_version(requested, "numlua.save")
+end
+
+local function parse_load_options(options)
+  if options == nil then
+    return { max_header_size = 10000 }
+  end
+  if type(options) ~= "table" then
+    error("numlua.load: options must be a table or nil", 3)
+  end
+  for key in pairs(options) do
+    if key ~= "allow_pickle" and key ~= "mmap_mode" and
+        key ~= "max_header_size" then
+      error("numlua.load: unknown option '" .. tostring(key) .. "'", 3)
+    end
+  end
+  if options.allow_pickle ~= nil and
+      type(options.allow_pickle) ~= "boolean" then
+    error("numlua.load: allow_pickle must be a boolean or nil", 3)
+  end
+  if options.allow_pickle then
+    error("numlua.load: pickled object arrays are not supported", 3)
+  end
+  if options.mmap_mode ~= nil then
+    error("numlua.load: mmap_mode is not supported", 3)
+  end
+  local max_header_size = options.max_header_size == nil and 10000
+    or options.max_header_size
+  if type(max_header_size) ~= "number" or max_header_size % 1 ~= 0 or
+      max_header_size < 1 then
+    error("numlua.load: max_header_size must be a positive integer", 3)
+  end
+  return { max_header_size = max_header_size }
 end
 
 local function shape_to_string(shape)
@@ -318,7 +361,8 @@ end
 -- Load a NumPy .npy v1.0 file from a path or open file handle and return a
 -- luatorch Tensor.  Caller-owned handles are read from their current position
 -- and are never closed by numlua.
-function npy.load(path)
+function npy.load(path, options)
+  local load_options = parse_load_options(options)
   local target_kind = io.type(path)
   if target_kind == "closed file" then
     error("numlua.load: cannot read from a closed file handle", 2)
@@ -357,6 +401,11 @@ function npy.load(path)
   end
   if header_size < 1 then
     error("numlua.load: malformed .npy header (zero length)", 2)
+  end
+  if header_size > load_options.max_header_size then
+    error(string.format(
+      "numlua.load: header size %d exceeds max_header_size %d",
+      header_size, load_options.max_header_size), 2)
   end
   if #data < prefix_size + header_size then
     error("numlua.load: truncated .npy header", 2)

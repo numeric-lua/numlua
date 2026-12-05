@@ -1942,8 +1942,10 @@ handle and returns `true`. The default format is
 v1.0. Pass `options.version = 2` or `3` (the strings `"2.0"` and `"3.0"` are
 accepted too) to write v2.0/v3.0 instead. Those versions replace v1.0's 2-byte
 header length with a 4-byte one; v3.0 additionally permits UTF-8 header text,
-though this writer only emits ASCII keys. Unknown options and invalid version
-values raise a `numlua.save:` error before any output is written. A v1.0
+though this writer only emits ASCII keys. `allow_pickle` must be false (pickled
+object arrays are unsupported), and `fix_imports` is accepted as a boolean
+compatibility flag. Unknown options and invalid version values raise a
+`numlua.save:` error before any output is written. A v1.0
 header above 65535 bytes is rejected; v2.0/v3.0 headers are bounded by their
 32-bit length field. A caller-owned handle is written at its current position
 and is never closed by `save`; close or reposition it yourself. A closed handle
@@ -1970,10 +1972,12 @@ error. Only little-endian hosts are supported. luatorch cannot construct a
 `float16` tensor directly from a Lua table; create it in another dtype and
 cast with `:to("float16")` first.
 
-### `numlua.load(path_or_file)`
+### `numlua.load(path_or_file[, options])`
 
 Reads a NumPy `.npy` v1.0, v2.0, or v3.0 file from a path or an already-open
-Lua file handle and returns a luatorch tensor.
+Lua file handle and returns a luatorch tensor. `allow_pickle` must be false;
+`mmap_mode` is rejected; `max_header_size` (default 10000) bounds the declared
+header length. Options are not accepted for `.npz` archives.
 v2.0/v3.0 differ from v1.0 only in the 4-byte header-length field (and v3.0's
 UTF-8 header encoding), which `load` parses directly; `save` writes v1.0 by
 default and can emit v2.0/v3.0 when asked. Supports 1-D, 2-D, N-D, and 0-D

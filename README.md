@@ -631,10 +631,13 @@ including archives produced by NumPy.
 
 ## `.npy` I/O
 
-`numlua.save(path_or_file, tensor)` writes a NumPy v1.0 `.npy` file in C order
-and `numlua.load(path_or_file)` returns a luatorch tensor. Both accept a path
-string or an already-open Lua file handle; handles are read/written at their
-current position and are never closed by `numlua`. `load` accepts NPY v1.0,
+`numlua.save(path_or_file, tensor[, options])` writes a NumPy v1.0 `.npy` file
+in C order and `numlua.load(path_or_file[, options])` returns a luatorch tensor.
+Both accept a path string or an already-open Lua file handle; handles are
+read/written at their current position and are never closed by `numlua`.
+`save` accepts `allow_pickle = false` and `fix_imports`; `load` accepts
+`allow_pickle = false`, rejects `mmap_mode`, and enforces
+`max_header_size` (default 10000). `load` accepts NPY v1.0,
 v2.0, and v3.0 headers. Pass `{ version = 2 }` or `{ version = 3 }` (or `"2.0"`/`"3.0"`)
 as the third argument to write v2.0/v3.0; the default remains v1.0, so existing
 output is byte-identical.
@@ -677,6 +680,7 @@ assert(b:equal(a))
 -- Opt in to the wider v2.0/v3.0 header format when the reader supports it.
 numlua.save("arrays-v3.npy", a, { version = 3 })
 assert(numlua.load("arrays-v3.npy"):equal(a))
+assert(numlua.load("arrays-v3.npy", { max_header_size = 1000 }):equal(a))
 
 -- File handles avoid reopening the path; seek before reading a write handle.
 local handle = assert(io.open("arrays-handle.npy", "w+b"))
@@ -837,7 +841,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 846 tests.
+It currently contains 851 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

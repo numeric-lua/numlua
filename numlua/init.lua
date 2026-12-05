@@ -6298,17 +6298,27 @@ end
 numlua.save = npy.save
 
 local raw_npy_load = npy.load
-function numlua.load(source)
+function numlua.load(source, options)
   if type(source) == "string" then
-    if source:sub(-4):lower() == ".npz" then return npz.loadz(source) end
+    if source:sub(-4):lower() == ".npz" then
+      if options ~= nil then
+        error("numlua.load: options are not supported for .npz archives", 2)
+      end
+      return npz.loadz(source)
+    end
     local handle = io.open(source, "rb")
     if handle ~= nil then
       local magic = handle:read(4)
       handle:close()
-      if magic == "PK\003\004" then return npz.loadz(source) end
+      if magic == "PK\003\004" then
+        if options ~= nil then
+          error("numlua.load: options are not supported for .npz archives", 2)
+        end
+        return npz.loadz(source)
+      end
     end
   end
-  return raw_npy_load(source)
+  return raw_npy_load(source, options)
 end
 
 numlua.fromfile = npy.fromfile

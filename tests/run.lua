@@ -180,6 +180,7 @@ local files = {
   "test_linalg_options.lua",
   "test_matrix_norm_axis.lua",
   "test_norm_matrix_axis.lua",
+  "test_npy_options.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

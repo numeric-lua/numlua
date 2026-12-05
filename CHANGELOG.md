@@ -26,10 +26,11 @@
 - Add matrix_norm axis pairs.
 - Add matrix semantics to `linalg.norm` for two-axis tables.
 - Add recursive N-D summaries to array formatting.
+- Add `.npy` save/load compatibility options.
 
 ### Tests
 
-- 846 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 851 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_random8.lua` covers triangular/hypergeometric/zipf/wald/vonmises;
   `test_creation_options.lua` covers empty/ndmin/copy/order;
   `test_random9.lua` covers power/noncentral/integer random helpers;
@@ -49,7 +50,8 @@
   `test_linalg_options.lua` covers axis norms and linalg options;
   `test_matrix_norm_axis.lua` covers matrix_norm axis pairs;
   `test_norm_matrix_axis.lua` covers norm matrix axis semantics;
-  `test_formatting_nd.lua` covers recursive N-D summaries.
+  `test_formatting_nd.lua` covers recursive N-D summaries;
+  `test_npy_options.lua` covers save/load compatibility options.
 
 ## 0.27.0 — 2026-12-02
 

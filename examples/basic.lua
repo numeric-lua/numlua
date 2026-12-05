@@ -763,8 +763,12 @@ print("restored " .. tostring(restored:nbytes()) .. " payload bytes from " .. pa
 os.remove(path)
 
 local v3_path = root .. "/examples/.basic-demo-v3.npy"
-assert(numlua.save(v3_path, product, { version = 3 }))
-assert(numlua.load(v3_path):equal(product))
+assert(numlua.save(v3_path, product, {
+  version = 3, allow_pickle = false, fix_imports = false,
+}))
+assert(numlua.load(v3_path, {
+  allow_pickle = false, max_header_size = 1000,
+}):equal(product))
 print("restored the same tensor from a v3.0 header")
 os.remove(v3_path)
 
