@@ -1381,7 +1381,7 @@ coordinate vectors and 1-based flat indices. `order` is `"C"` (default) or
 `numlua.partition(t, kth[, axis])` and `numlua.argpartition(t, kth[, axis])`
 return fully sorted values/indices; this satisfies `np.partition`'s kth-position
 contract, though the order of other elements differs. `kth` may be a number or
-a table of 1-based positions.
+a table of 1-based positions; negative positions count from the end.
 
 `numlua.indices(dimensions[, opts])` returns a `(ndim, d1, ..., dn)` tensor of
 1-based coordinates. `numlua.diag_indices`, `numlua.tril_indices`, and

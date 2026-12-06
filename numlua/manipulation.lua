@@ -1823,8 +1823,13 @@ local function check_kth(kth, size, name)
   end
   for index = 1, #values do
     local value = values[index]
-    if type(value) ~= "number" or value % 1 ~= 0 or
-        value < 1 or value > size then
+    if type(value) ~= "number" or value % 1 ~= 0 or value == 0 then
+      error(string.format(
+        "numlua.%s: kth %s is out of range for an axis of size %d",
+        name, tostring(value), size), 2)
+    end
+    local normalized = value > 0 and value or size + value + 1
+    if normalized < 1 or normalized > size then
       error(string.format(
         "numlua.%s: kth %s is out of range for an axis of size %d",
         name, tostring(value), size), 2)

@@ -597,6 +597,8 @@ print("stable argsort: " .. table.concat(numlua.argsort(
   numlua.array({ 2, 1, 2, 1 }), nil, false, true):totable(), ", "))
 print("msort:\n" .. numlua.msort(matrix):format())
 print("partition:\n" .. numlua.partition(matrix, 1, 2):format())
+print("partition kth=-1: " .. numlua.partition(
+  numlua.array({ 3, 1, 2 }), -1):format())
 assert(numlua.partition(matrix, 1, 2):equal(sorted))
 print("indices shape: " ..
   table.concat(numlua.shape(numlua.indices({ 2, 3 })), " x "))
