@@ -1735,7 +1735,41 @@ function M.cumprod(t, axis_value)
   return t:cumprod(axis(axis_value, t:dim(), "cumprod"))
 end
 
-function M.argsort(t, axis_value, descending)
+local function stable_indices(t, dim, descending)
+  local moved = M.moveaxis(t, dim, t:dim())
+  local sizes = moved:sizes()
+  local length = sizes[#sizes]
+  local shape = {}
+  for index = 1, #sizes - 1 do shape[index] = sizes[index] end
+  local count = 1
+  for index = 1, #shape do count = count * shape[index] end
+  if length == 0 then
+    return torch.empty(t:sizes(), { dtype = "int64" })
+  end
+  local rows = moved:reshape(count, length)
+  local result = {}
+  for row = 1, count do
+    local values = rows:select(1, row):totable()
+    local order = {}
+    for index = 1, length do order[index] = index end
+    table.sort(order, function(left, right)
+      local a, b = values[left], values[right]
+      if a ~= b then
+        if a ~= a then return false end
+        if b ~= b then return true end
+        if descending then return a > b end
+        return a < b
+      end
+      return left < right
+    end)
+    result[row] = order
+  end
+  shape[#shape + 1] = length
+  local indices = torch.tensor(result, { dtype = "int64" }):reshape(shape)
+  return M.moveaxis(indices, indices:dim(), dim)
+end
+
+function M.argsort(t, axis_value, descending, stable)
   tensor(t, "argsort")
   if t:dim() == 0 then
     error("numlua.argsort expects at least a 1-D tensor", 2)
@@ -1743,7 +1777,11 @@ function M.argsort(t, axis_value, descending)
   if descending ~= nil and type(descending) ~= "boolean" then
     error("numlua.argsort: descending must be a boolean or nil", 2)
   end
+  if stable ~= nil and type(stable) ~= "boolean" then
+    error("numlua.argsort: stable must be a boolean or nil", 2)
+  end
   local dim = axis_value == nil and t:dim() or axis(axis_value, t:dim(), "argsort")
+  if stable then return stable_indices(t, dim, descending == true) end
   local _, indices = t:sort(dim, descending == true)
   return indices
 end
@@ -1751,7 +1789,7 @@ end
 -- sort returns the values in ascending order along the last axis by default,
 -- matching np.sort.  The optional descending flag is the same numlua
 -- extension as argsort.  The result owns independent storage.
-function M.sort(t, axis_value, descending)
+function M.sort(t, axis_value, descending, stable)
   tensor(t, "sort")
   if t:dim() == 0 then
     error("numlua.sort expects at least a 1-D tensor", 2)
@@ -1759,7 +1797,13 @@ function M.sort(t, axis_value, descending)
   if descending ~= nil and type(descending) ~= "boolean" then
     error("numlua.sort: descending must be a boolean or nil", 2)
   end
+  if stable ~= nil and type(stable) ~= "boolean" then
+    error("numlua.sort: stable must be a boolean or nil", 2)
+  end
   local dim = axis_value == nil and t:dim() or axis(axis_value, t:dim(), "sort")
+  if stable then
+    return t:gather(dim, stable_indices(t, dim, descending == true))
+  end
   return (t:sort(dim, descending == true))
 end
 

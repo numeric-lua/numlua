@@ -6,11 +6,14 @@
 
 - `numlua.interp` accepts a cyclic `period` and wraps coordinates into the
   grid span.
+- `numlua.sort`/`numlua.argsort` accept a `stable` flag that preserves tie
+  order.
 
 ### Tests
 
-- 882 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
-  `test_interp_period.lua` covers cyclic interpolation.
+- 887 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_interp_period.lua` covers cyclic interpolation;
+  `test_sort_stable.lua` covers stable sorting.
 
 ## [0.28.0] — 2026-12-05
 

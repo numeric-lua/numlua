@@ -590,6 +590,8 @@ assert(sorted:equal(numlua.array({ { 10, 20, 30 }, { 40, 50, 60 } })))
 
 print("sort values:\n" .. numlua.sort(matrix):format())
 assert(numlua.sort(matrix):equal(sorted))
+print("stable argsort: " .. table.concat(numlua.argsort(
+  numlua.array({ 2, 1, 2, 1 }), nil, false, true):totable(), ", "))
 print("msort:\n" .. numlua.msort(matrix):format())
 print("partition:\n" .. numlua.partition(matrix, 1, 2):format())
 assert(numlua.partition(matrix, 1, 2):equal(sorted))

@@ -855,7 +855,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 882 tests.
+It currently contains 887 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -1041,8 +1041,9 @@ This is an MVP, not a complete NumPy replacement:
   accept booleans, numbers, and tensors;
 - fancy indexing is not exposed; use the returned luatorch tensors and `torch`
   for those operations;
-- `sort` defaults to the last axis and accepts a numlua `descending` flag;
-  0-D input is rejected, as in `argsort`;
+- `sort` defaults to the last axis and accepts numlua `descending`/`stable`
+  flags; stable sorts preserve original tie order and materialize per-slice
+  indices; 0-D input is rejected, as in `argsort`;
 - `unique` flattens by default or deduplicates slices with `{ axis = ... }`;
   `unique_values`/`unique_counts`/`unique_inverse`/`unique_all` wrap the same
   options, and `concat` is a thin alias for `concatenate`. `unique` supports
