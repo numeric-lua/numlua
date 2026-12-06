@@ -608,12 +608,13 @@ adjacent double in the direction of infinity. Number-only calls return Lua
 numbers; `float64` tensor inputs are broadcast elementwise and return a
 `float64` tensor.
 
-### `numlua.interp(x, xp, fp[, left[, right]])`
+### `numlua.interp(x, xp, fp[, left[, right[, period]]])`
 
 Linear interpolation of the 1-D strictly increasing grid `xp`/`fp` at `x`.
 `x` may be a number, tensor, or table and keeps its shape; the result is
 `float64`. Values outside the grid use `left`/`right`, defaulting to `fp[1]`
-and `fp[-1]`. NaN coordinates produce NaN.
+and `fp[-1]`. A positive `period` wraps coordinates cyclically and must cover
+the grid span. NaN coordinates produce NaN.
 
 ```lua
 numlua.interp(2, numlua.array({ 1, 3, 5 }), numlua.array({ 10, 30, 50 }))
@@ -2527,8 +2528,8 @@ dtype, or backend constraints are forwarded as-is.
   `i0` uses a truncated power series. `nextafter`/`spacing` are scalar Lua
   helpers and do not cover every subnormal/overflow boundary.
 - `interp` requires a strictly increasing 1-D `xp` grid and returns `float64`;
-  `left`/`right` are positional scalars and default to the first/last `fp`
-  value.
+  `left`/`right`/`period` are positional scalars and default to the first/last
+  `fp` value and no wrapping.
 - `unwrap` takes `discont`, `axis`, and `period` positionally (NumPy exposes
   `discont`/`axis`/`period` as keywords), promotes integer input to `float64`,
   and returns independent storage.

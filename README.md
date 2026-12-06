@@ -384,7 +384,8 @@ sample covariance matrices and
 `numlua.trapezoid` (with `numlua.trapz` as its historical alias) integrates
 along one axis with uniform `dx` or coordinate arrays; the default axis is the
 last one. `numlua.interp` performs linear interpolation over a strictly
-increasing 1-D grid and keeps the shape of its coordinate input. `numlua.unwrap`
+increasing 1-D grid, keeps the shape of its coordinate input, and accepts an
+optional `period` for cyclic interpolation. `numlua.unwrap`
 removes phase jumps along a 1-based axis with a configurable period and
 discontinuity threshold. `numlua.polyval` evaluates descending-degree
 coefficients and `numlua.polyfit` performs an SVD least-squares fit with
@@ -854,7 +855,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 877 tests.
+It currently contains 882 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -942,8 +943,9 @@ This is an MVP, not a complete NumPy replacement:
   or full-shape coordinates, and use ATen's arithmetic promotion (integer
   input becomes `float32`);
 - `interp` requires a strictly increasing 1-D grid, returns `float64`, and
-  takes `left`/`right` positionally; `unwrap` takes `discont`/`axis`/`period`
-  positionally and promotes integer input to `float64`;
+  takes `left`/`right`/`period` positionally; `period` must cover the grid
+  span. `unwrap` takes `discont`/`axis`/`period` positionally and promotes
+  integer input to `float64`;
 - `average` accepts no weights, 1-D weights along one axis, or full-shape
   weights; weighted sums that are zero raise an error;
 - `diff` prepend/append values must match the input rank and non-axis shape

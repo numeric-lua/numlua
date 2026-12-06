@@ -4167,7 +4167,7 @@ end
 -- x may be a scalar or any-rank tensor/table; the result is float64 and keeps
 -- x's shape.  Out-of-range values use `left`/`right`, defaulting to fp[1] and
 -- fp[-1].
-function numlua.interp(x, xp, fp, left, right)
+function numlua.interp(x, xp, fp, left, right, period)
   xp = interp_vector(xp, "interp", "xp")
   fp = interp_vector(fp, "interp", "fp")
   local count = xp:size(1)
@@ -4188,6 +4188,12 @@ function numlua.interp(x, xp, fp, left, right)
   if right ~= nil and type(right) ~= "number" then
     error("numlua.interp: right must be a number or nil", 2)
   end
+  if period ~= nil and (type(period) ~= "number" or period <= 0) then
+    error("numlua.interp: period must be a positive number or nil", 2)
+  end
+  if period ~= nil and period < xp:get(count) - xp:get(1) then
+    error("numlua.interp: period is smaller than the xp span", 2)
+  end
 
   local original_shape
   local flat_x
@@ -4204,6 +4210,19 @@ function numlua.interp(x, xp, fp, left, right)
   else
     error("numlua.interp: x must be a number, tensor, or table, got " ..
       type(x), 2)
+  end
+
+  if period ~= nil then
+    local first = xp:get(1)
+    flat_x = flat_x:sub(first):remainder(period):add(first)
+    local last = xp:get(count)
+    if last < first + period then
+      xp = torch.cat({ xp, torch.tensor({ first + period },
+        { dtype = xp:dtype() }) })
+      fp = torch.cat({ fp, torch.tensor({ fp:get(1) },
+        { dtype = fp:dtype() }) })
+      count = count + 1
+    end
   end
 
   local indices = numlua.searchsorted(xp, flat_x, "left")

@@ -185,6 +185,7 @@ local files = {
   "test_text_options.lua",
   "test_genfromtxt_header.lua",
   "test_unique_equal_nan.lua",
+  "test_interp_period.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

@@ -758,6 +758,9 @@ print("heaviside: " .. table.concat(numlua.heaviside(
 print("unwrap:\n" .. numlua.unwrap(numlua.array({ 0, 3.5, 7 })):format())
 print("interp: " .. tostring(numlua.interp(2,
   numlua.array({ 1, 3, 5 }), numlua.array({ 10, 30, 50 })):item()))
+print("interp period: " .. tostring(numlua.interp(7,
+  numlua.array({ 1, 3, 5 }), numlua.array({ 10, 30, 50 }), nil, nil,
+  4):item()))
 
 heading(".npy round-trip")
 local path = root .. "/examples/.basic-demo.npy"
