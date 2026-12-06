@@ -4605,8 +4605,11 @@ function numlua.intersect1d(left, right, assume_unique)
   if assume_unique ~= nil and type(assume_unique) ~= "boolean" then
     error("numlua.intersect1d: assume_unique must be a boolean or nil", 2)
   end
-  local a = numlua.unique(set_sequence(left, "intersect1d"))
-  local b = numlua.unique(set_sequence(right, "intersect1d"))
+  local a = set_sequence(left, "intersect1d")
+  local b = set_sequence(right, "intersect1d")
+  if not assume_unique then
+    a, b = numlua.unique(a), numlua.unique(b)
+  end
   local lookup = set_lookup(b:totable())
   local result = {}
   for _, value in ipairs(a:totable()) do
@@ -4625,8 +4628,10 @@ function numlua.setdiff1d(left, right, assume_unique)
   if assume_unique ~= nil and type(assume_unique) ~= "boolean" then
     error("numlua.setdiff1d: assume_unique must be a boolean or nil", 2)
   end
-  local a = numlua.unique(set_sequence(left, "setdiff1d"))
-  local b = set_lookup(numlua.unique(set_sequence(right, "setdiff1d")):totable())
+  local a = set_sequence(left, "setdiff1d")
+  local b = set_sequence(right, "setdiff1d")
+  if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
+  b = set_lookup(b:totable())
   local result = {}
   for _, value in ipairs(a:totable()) do
     if not b[value] then result[#result + 1] = value end
@@ -4638,8 +4643,10 @@ function numlua.setxor1d(left, right, assume_unique)
   if assume_unique ~= nil and type(assume_unique) ~= "boolean" then
     error("numlua.setxor1d: assume_unique must be a boolean or nil", 2)
   end
-  local a = numlua.unique(set_sequence(left, "setxor1d"))
-  local b = numlua.unique(set_sequence(right, "setxor1d")):to(a:dtype())
+  local a = set_sequence(left, "setxor1d")
+  local b = set_sequence(right, "setxor1d")
+  if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
+  b = b:to(a:dtype())
   local a_values, b_values = a:totable(), b:totable()
   local a_set, b_set = set_lookup(a_values), set_lookup(b_values)
   local result = {}
@@ -4649,7 +4656,8 @@ function numlua.setxor1d(left, right, assume_unique)
   for _, value in ipairs(b_values) do
     if not a_set[value] then result[#result + 1] = value end
   end
-  return numlua.unique(torch.tensor(result, { dtype = a:dtype() }))
+  local tensor = torch.tensor(result, { dtype = a:dtype() })
+  return assume_unique and tensor or numlua.unique(tensor)
 end
 
 function numlua.isin(element, test_elements, invert)

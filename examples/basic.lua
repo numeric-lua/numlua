@@ -646,6 +646,8 @@ print("unique counts:\n" .. unique_counts:format())
 assert(unique_values:equal(numlua.array({ 1, 2, 3 })))
 print("intersect1d: " .. table.concat(numlua.intersect1d(
   { 3, 1, 2 }, { 2, 3, 4 }):totable(), ", "))
+print("intersect1d assume_unique: " .. table.concat(numlua.intersect1d(
+  { 2, 1, 2 }, { 2 }, true):totable(), ", "))
 print("unique axis 1:\n" .. numlua.unique(
   numlua.array({ { 1, 2 }, { 1, 2 }, { 3, 4 } }), { axis = 1 }):format())
 local uv, ui, uinv, uc = numlua.unique_all(numlua.array({ 3, 1, 3 }))

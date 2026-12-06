@@ -248,7 +248,8 @@ flat form. `equal_nan = true` collapses NaNs (flat) or NaN-containing rows
 axes, `numlua.broadcast` reports common-shape metadata plus an iterator, and
 `numlua.nditer` iterates in C/F order with optional multi-index and reset.
 `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
-`numlua.setxor1d` return sorted 1-D set results;
+`numlua.setxor1d` return sorted 1-D set results; the three binary helpers
+accept `assume_unique = true` to skip deduplication;
 `numlua.isin` keeps the input shape and `numlua.in1d` returns a flat membership
 mask.
 
@@ -862,7 +863,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 912 tests.
+It currently contains 917 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -915,7 +916,8 @@ This is an MVP, not a complete NumPy replacement:
   scalar 1-based position at a time;
 - `choose` uses 0-based integer indices; `extract` flattens both operands and
   permits a shorter condition prefix; `trim_zeros` is 1-D only;
-- set helpers return sorted 1-D unique results; `isin` preserves the input
+- set helpers return sorted 1-D unique results unless `assume_unique = true`;
+  `isin` preserves the input
   shape while `in1d` flattens; `fromstring` requires a non-empty text
   separator and does not implement binary parsing;
 - `searchsorted` sorters are 1-based and must be a permutation of the sorted
