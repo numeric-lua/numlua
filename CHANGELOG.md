@@ -14,10 +14,11 @@
 - Add `sparse` support to `indices`.
 - Generalize `fill_diagonal` to N-D tensors and optional wrapping.
 - Honor `assume_unique` in the binary set helpers.
+- Add `return_indices` to `intersect1d`/`setdiff1d`.
 
 ### Tests
 
-- 917 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 922 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_interp_period.lua` covers cyclic interpolation;
   `test_sort_stable.lua` covers stable sorting;
   `test_text_helpers.lua` covers recfromcsv and helper encoding;
@@ -25,7 +26,8 @@
   `test_partition_negative.lua` covers negative kth positions;
   `test_indices_sparse.lua` covers sparse coordinate grids;
   `test_fill_diagonal_nd.lua` covers N-D/wrapped diagonals;
-  `test_set_assume_unique.lua` covers set-helper deduplication.
+  `test_set_assume_unique.lua` covers set-helper deduplication;
+  `test_set_return_indices.lua` covers set source indices.
 
 ## [0.28.0] — 2026-12-05
 

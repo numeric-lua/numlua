@@ -4601,12 +4601,16 @@ local function set_result(values, dtype)
   return torch.tensor(values, { dtype = dtype })
 end
 
-function numlua.intersect1d(left, right, assume_unique)
+function numlua.intersect1d(left, right, assume_unique, return_indices)
   if assume_unique ~= nil and type(assume_unique) ~= "boolean" then
     error("numlua.intersect1d: assume_unique must be a boolean or nil", 2)
   end
-  local a = set_sequence(left, "intersect1d")
-  local b = set_sequence(right, "intersect1d")
+  if return_indices ~= nil and type(return_indices) ~= "boolean" then
+    error("numlua.intersect1d: return_indices must be a boolean or nil", 2)
+  end
+  local raw_a = set_sequence(left, "intersect1d")
+  local raw_b = set_sequence(right, "intersect1d")
+  local a, b = raw_a, raw_b
   if not assume_unique then
     a, b = numlua.unique(a), numlua.unique(b)
   end
@@ -4615,7 +4619,22 @@ function numlua.intersect1d(left, right, assume_unique)
   for _, value in ipairs(a:totable()) do
     if lookup[value] then result[#result + 1] = value end
   end
-  return set_result(result, a:dtype())
+  local values = set_result(result, a:dtype())
+  if not return_indices then return values end
+  local left_first, right_first = {}, {}
+  for index, value in ipairs(raw_a:totable()) do
+    if left_first[value] == nil then left_first[value] = index end
+  end
+  for index, value in ipairs(raw_b:totable()) do
+    if right_first[value] == nil then right_first[value] = index end
+  end
+  local left_indices, right_indices = {}, {}
+  for index, value in ipairs(result) do
+    left_indices[index] = left_first[value]
+    right_indices[index] = right_first[value]
+  end
+  return values, torch.tensor(left_indices, { dtype = "int64" }),
+    torch.tensor(right_indices, { dtype = "int64" })
 end
 
 function numlua.union1d(left, right)
@@ -4624,11 +4643,15 @@ function numlua.union1d(left, right)
   return numlua.unique(torch.cat({ a, b }, 1))
 end
 
-function numlua.setdiff1d(left, right, assume_unique)
+function numlua.setdiff1d(left, right, assume_unique, return_indices)
   if assume_unique ~= nil and type(assume_unique) ~= "boolean" then
     error("numlua.setdiff1d: assume_unique must be a boolean or nil", 2)
   end
-  local a = set_sequence(left, "setdiff1d")
+  if return_indices ~= nil and type(return_indices) ~= "boolean" then
+    error("numlua.setdiff1d: return_indices must be a boolean or nil", 2)
+  end
+  local raw_a = set_sequence(left, "setdiff1d")
+  local a = raw_a
   local b = set_sequence(right, "setdiff1d")
   if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
   b = set_lookup(b:totable())
@@ -4636,7 +4659,15 @@ function numlua.setdiff1d(left, right, assume_unique)
   for _, value in ipairs(a:totable()) do
     if not b[value] then result[#result + 1] = value end
   end
-  return set_result(result, a:dtype())
+  local values = set_result(result, a:dtype())
+  if not return_indices then return values end
+  local first = {}
+  for index, value in ipairs(raw_a:totable()) do
+    if first[value] == nil then first[value] = index end
+  end
+  local indices = {}
+  for index, value in ipairs(result) do indices[index] = first[value] end
+  return values, torch.tensor(indices, { dtype = "int64" })
 end
 
 function numlua.setxor1d(left, right, assume_unique)

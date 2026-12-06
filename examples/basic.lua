@@ -648,6 +648,11 @@ print("intersect1d: " .. table.concat(numlua.intersect1d(
   { 3, 1, 2 }, { 2, 3, 4 }):totable(), ", "))
 print("intersect1d assume_unique: " .. table.concat(numlua.intersect1d(
   { 2, 1, 2 }, { 2 }, true):totable(), ", "))
+local common, left_at, right_at = numlua.intersect1d(
+  { 3, 1, 2 }, { 2, 3 }, false, true)
+print("intersect1d indices: " .. table.concat(common:totable(), ", ") ..
+  " | " .. table.concat(left_at:totable(), ", ") .. " | " ..
+  table.concat(right_at:totable(), ", "))
 print("unique axis 1:\n" .. numlua.unique(
   numlua.array({ { 1, 2 }, { 1, 2 }, { 3, 4 } }), { axis = 1 }):format())
 local uv, ui, uinv, uc = numlua.unique_all(numlua.array({ 3, 1, 3 }))

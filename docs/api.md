@@ -1532,10 +1532,12 @@ Returns an iterator closure and a reset function. By default it yields scalar
 values in C order; `options.order = "F"` uses Fortran order, and
 `options.multi_index = true` returns `value, coordinates` with 1-based axes.
 
-`numlua.intersect1d(left, right[, assume_unique])`,
+`numlua.intersect1d(left, right[, assume_unique[, return_indices]])`,
 `numlua.setdiff1d`, and `numlua.setxor1d` return sorted 1-D unique set results;
-`assume_unique = true` skips deduplication of the inputs. `numlua.union1d` does
-not take that flag. `numlua.isin(element,
+`assume_unique = true` skips deduplication of the inputs.
+`return_indices = true` makes `intersect1d` return `values, left_indices,
+right_indices` and `setdiff1d` return `values, left_indices`, using 1-based
+source positions. `numlua.union1d` does not take those flags. `numlua.isin(element,
 test_elements[, invert])` returns a boolean mask with `element`'s shape;
 `numlua.in1d` is the flattened form.
 

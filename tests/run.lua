@@ -193,6 +193,7 @@ local files = {
   "test_indices_sparse.lua",
   "test_fill_diagonal_nd.lua",
   "test_set_assume_unique.lua",
+  "test_set_return_indices.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",
