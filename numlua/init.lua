@@ -976,16 +976,49 @@ function numlua.place(t, mask, values)
   return numlua.put(t, positions, values)
 end
 
-function numlua.fill_diagonal(t, value)
+function numlua.fill_diagonal(t, value, wrap)
   check_tensor(t, "fill_diagonal")
-  if t:dim() ~= 2 then
-    error("numlua.fill_diagonal expects a 2-D tensor", 2)
+  if t:dim() < 2 then
+    error("numlua.fill_diagonal expects at least a 2-D tensor", 2)
   end
   if type(value) ~= "number" and type(value) ~= "boolean" then
     error("numlua.fill_diagonal: value must be a number or boolean", 2)
   end
-  local length = math.min(t:size(1), t:size(2))
-  for index = 1, length do t:set(index, index, value) end
+  if wrap ~= nil and type(wrap) ~= "boolean" then
+    error("numlua.fill_diagonal: wrap must be a boolean or nil", 2)
+  end
+  local ndim = t:dim()
+  local rows, columns = t:size(ndim - 1), t:size(ndim)
+  if rows == 0 or columns == 0 then return t end
+  local function fill(prefix)
+    if #prefix == ndim - 2 then
+      if wrap then
+        for row = 1, rows do
+          local point = { unpack(prefix) }
+          point[#point + 1] = row
+          point[#point + 1] = (row - 1) % columns + 1
+          point[#point + 1] = value
+          t:set(unpack(point, 1, #point))
+        end
+      else
+        for index = 1, math.min(rows, columns) do
+          local point = { unpack(prefix) }
+          point[#point + 1] = index
+          point[#point + 1] = index
+          point[#point + 1] = value
+          t:set(unpack(point, 1, #point))
+        end
+      end
+      return
+    end
+    local dim = #prefix + 1
+    for index = 1, t:size(dim) do
+      prefix[dim] = index
+      fill(prefix)
+    end
+    prefix[dim] = nil
+  end
+  fill({})
   return t
 end
 

@@ -191,6 +191,7 @@ local files = {
   "test_lexsort_nd.lua",
   "test_partition_negative.lua",
   "test_indices_sparse.lua",
+  "test_fill_diagonal_nd.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

@@ -521,7 +521,8 @@ optionally only where a `where` mask is true and with an explicit casting
 mode; `numlua.putmask` writes a
 replacement where a boolean/numeric mask is true. `numlua.place` fills masked
 flat positions with cyclically repeated values, and `numlua.fill_diagonal`
-writes the main diagonal of a 2-D tensor.
+writes the last-two-axis diagonal of an N-D tensor, optionally wrapping tall
+matrices.
 `numlua.put_along_axis` writes per-slice values in place (broadcasting singleton
 input dimensions and scalar or matching values). `numlua.delete` removes
 1-based or negative indices, flattening when no axis is given.
@@ -861,7 +862,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 907 tests.
+It currently contains 912 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -971,8 +972,8 @@ This is an MVP, not a complete NumPy replacement:
   bases 2..36; `copyto`/`putmask` mutate their destination and `putmask`
   requires broadcastable replacement values. `copyto` accepts optional
   `where` and `casting` arguments (default `unsafe` for compatibility), `place`
-  cycles values over masked flat positions, and `fill_diagonal` supports 2-D
-  tensors and scalar values only;
+  cycles values over masked flat positions, and `fill_diagonal` supports N-D
+  tensors, scalar values, and optional wrapping;
 - `array`/`asarray` and the allocation helpers accept only `order = "C"`,
   `"A"`, or `"K"`; Fortran order is rejected. `eye`/`identity` validate order
   as well, and `linspace` returns a second step value when `retstep = true`.

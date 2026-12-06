@@ -1675,8 +1675,9 @@ only masked positions are copied. `casting` defaults to `"unsafe"` for
 backward compatibility and accepts the same modes as `can_cast`. `numlua.putmask(t, mask, values)` writes `values` where
 `mask` is true (using `where` broadcasting), mutates `t`, and returns it.
 `numlua.place(t, mask, values)` fills the masked flat positions, cycling the
-values, and returns `t`. `numlua.fill_diagonal(t, value)` writes a scalar to
-the main diagonal of a 2-D tensor.
+values, and returns `t`. `numlua.fill_diagonal(t, value[, wrap])` writes a
+scalar to the last-two-axis diagonal of an N-D tensor; `wrap = true` repeats
+the diagonal across tall matrices.
 
 `numlua.put_along_axis(t, indices, values, axis)` is the per-slice counterpart
 of `put`: `indices` and `t` must have the same rank, non-axis dimensions may
@@ -2604,7 +2605,8 @@ dtype, or backend constraints are forwarded as-is.
 - `copyto`/`putmask` mutate their destination; `copyto` accepts optional
   `where` and `casting` arguments (default `unsafe`), `putmask` requires
   broadcastable replacement values, `place` cycles values over masked flat
-  positions, and `fill_diagonal` supports 2-D tensors with scalar values only.
+  positions, and `fill_diagonal` supports N-D tensors with scalar values and
+  optional wrapping.
   `astype` supports `order`/`casting`/`copy`, rejecting Fortran order.
 - `typename`/`obj2sctype`/`sctype2char`/`common_type` cover only the facade's
   dtypes and type characters. `issctype` accepts dtype names/ids, not tensor
