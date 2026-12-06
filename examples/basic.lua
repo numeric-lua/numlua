@@ -269,6 +269,9 @@ end, { 2, 3 }):format())
 print("lexsort: " .. table.concat(numlua.lexsort({
   numlua.array({ 1, 1, 0 }), numlua.array({ 0, 1, 0 }),
 }):totable(), ", "))
+print("lexsort N-D:\n" .. numlua.lexsort({
+  numlua.zeros(2, 3), numlua.array({ { 3, 2, 1 }, { 6, 5, 4 } }),
+}):format())
 numlua.random.seed(42)
 print("random rand: " ..
   table.concat(numlua.random.rand(2, 2):reshape(-1):totable(), ", "))

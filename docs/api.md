@@ -1809,8 +1809,9 @@ tensor dtype or `float32` for a scalar result.
 
 ### `numlua.lexsort(keys[, axis])`
 
-Returns stable `int64` indices for 1-D keys, using the last key as the primary
-sort key. Only axis 1/-1 (or nil) is supported.
+Returns stable `int64` indices for keys with a shared shape, using the last key
+as the primary sort key. `axis` defaults to the last axis and accepts negative
+indices; 1-based axes follow the facade convention.
 
 ## Dtype
 
@@ -2567,7 +2568,7 @@ dtype, or backend constraints are forwarded as-is.
 - `vectorize` broadcasts scalar/tensor/table arguments and applies a Lua
   callback per element; `excluded` arguments pass through unchanged and an
   `otypes` table requests multiple outputs. `frompyfunc` requires fixed arity,
-  and `lexsort` accepts only 1-D keys.
+  and `lexsort` supports N-D keys along an axis.
 - `numlua.random` uses the global `math.random` state;
   `rand`/`randn`/`uniform`/`normal`/`standard_normal`/`random_sample`/
   `exponential` return `float64`, and `randint`/`binomial`/`poisson`/

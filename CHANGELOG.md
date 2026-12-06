@@ -9,13 +9,15 @@
 - `numlua.sort`/`numlua.argsort` accept a `stable` flag that preserves tie
   order.
 - Add `numlua.recfromcsv` and encoding options for `fromstring`/`fromregex`.
+- Generalize `lexsort` to N-D keys and explicit axes.
 
 ### Tests
 
-- 892 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 897 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_interp_period.lua` covers cyclic interpolation;
   `test_sort_stable.lua` covers stable sorting;
-  `test_text_helpers.lua` covers recfromcsv and helper encoding.
+  `test_text_helpers.lua` covers recfromcsv and helper encoding;
+  `test_lexsort_nd.lua` covers N-D lexsort axes.
 
 ## [0.28.0] — 2026-12-05
 

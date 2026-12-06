@@ -187,8 +187,10 @@ broadcasts its arguments and applies `func` to each scalar tuple; `otypes` may
 be a dtype string or a table for multiple outputs, and `excluded` lists 1-based
 arguments passed through unchanged. `numlua.frompyfunc(func, nin, nout)` wraps
 a fixed-arity callback, while `numlua.fromfunction(func, shape[, dtype])`
-evaluates a callback over 0-based coordinate tensors. `numlua.lexsort(keys)`
-returns stable indices for 1-D multi-key sorts. `numlua.random` provides `seed`, `rand`, `randn`, `uniform`, `randint`,
+evaluates a callback over 0-based coordinate tensors.
+`numlua.lexsort(keys[, axis])` returns stable indices for multi-key sorts,
+defaulting to the last axis. `numlua.random` provides `seed`, `rand`, `randn`,
+`uniform`, `randint`,
 `normal`, `binomial`, `choice`, `shuffle`, `permutation`, `standard_normal`,
 `random_sample`, `exponential`, `poisson`, `geometric`, `gamma`,
 `standard_gamma`, `beta`, `chisquare`, `standard_exponential`, `logistic`,
@@ -857,7 +859,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 892 tests.
+It currently contains 897 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -978,8 +980,8 @@ This is an MVP, not a complete NumPy replacement:
   dtypes and supported type characters;
 - `vectorize` broadcasts tensor/table/scalar arguments, applies a Lua callback
   per element, supports `excluded` arguments, and returns one or more tensors
-  via an `otypes` table. `frompyfunc` requires fixed arity, and `lexsort`
-  accepts only 1-D keys;
+  via an `otypes` table. `frompyfunc` requires fixed arity; `lexsort` accepts
+  N-D keys with a shared shape and sorts along the last axis by default;
 - `numlua.random` uses LuaJIT's global `math.random` state; `seed` affects the
   whole process, `rand`/`randn`/`uniform`/`normal` return `float64`, and
   `randint`/`binomial` return `int64` (`randint` uses an exclusive upper

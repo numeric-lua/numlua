@@ -7318,46 +7318,88 @@ end
 
 function numlua.lexsort(keys, axis_value)
   if type(keys) ~= "table" or #keys == 0 then
-    error("numlua.lexsort expects a non-empty table of 1-D keys", 2)
+    error("numlua.lexsort expects a non-empty table of keys", 2)
   end
-  if axis_value ~= nil and axis_value ~= 1 and axis_value ~= -1 then
-    error("numlua.lexsort supports only 1-D keys", 2)
-  end
-  local vectors, length = {}, nil
+  local vectors = {}
+  local shape
   for index = 1, #keys do
     local value = torch.is_tensor(keys[index]) and keys[index]
       or numlua.array(keys[index])
-    if value:dim() ~= 1 then
-      error("numlua.lexsort expects 1-D keys", 2)
+    if value:dim() == 0 then
+      error("numlua.lexsort expects keys with at least one dimension", 2)
     end
-    if length == nil then length = value:numel()
-    elseif value:numel() ~= length then
-      error("numlua.lexsort expects keys of equal length", 2)
-    end
-    vectors[index] = value:totable()
-  end
-  local indices = {}
-  for index = 1, length or 0 do indices[index] = index end
-  table.sort(indices, function(left, right)
-    for key = #vectors, 1, -1 do
-      local a, b = vectors[key][left], vectors[key][right]
-      if a ~= b then
-        if a ~= a or b ~= b then
-          if a ~= a and b ~= b then
-            -- NaNs compare equal for tie-breaking.
-          elseif a ~= a then
-            return false
-          else
-            return true
-          end
-        else
-          return a < b
+    local sizes = value:sizes()
+    if shape == nil then
+      shape = sizes
+    else
+      if #sizes ~= #shape then
+        error("numlua.lexsort expects keys with the same shape", 2)
+      end
+      for dim = 1, #shape do
+        if sizes[dim] ~= shape[dim] then
+          error("numlua.lexsort expects keys with the same shape", 2)
         end
       end
     end
-    return left < right
-  end)
-  return torch.tensor(indices, { dtype = "int64" })
+    vectors[index] = value
+  end
+  local ndim = #shape
+  local dim = ndim
+  if axis_value ~= nil then
+    if type(axis_value) ~= "number" or axis_value % 1 ~= 0 or
+        axis_value == 0 then
+      error("numlua.lexsort: axis must be a non-zero integer or nil", 2)
+    end
+    dim = axis_value > 0 and axis_value or ndim + axis_value + 1
+    if dim < 1 or dim > ndim then
+      error("numlua.lexsort: axis is out of range", 2)
+    end
+  end
+  local length = shape[dim]
+  local count = 1
+  for index = 1, ndim do
+    if index ~= dim then count = count * shape[index] end
+  end
+  if length == 0 then
+    return torch.empty(shape, { dtype = "int64" })
+  end
+  local moved, rows = {}, {}
+  for index = 1, #vectors do
+    moved[index] = numlua.moveaxis(vectors[index], dim, ndim)
+    rows[index] = moved[index]:reshape(count, length)
+  end
+  local result = {}
+  for row = 1, count do
+    local values = {}
+    for key = 1, #vectors do
+      values[key] = rows[key]:select(1, row):totable()
+    end
+    local indices = {}
+    for index = 1, length do indices[index] = index end
+    table.sort(indices, function(left, right)
+      for key = #values, 1, -1 do
+        local a, b = values[key][left], values[key][right]
+        if a ~= b then
+          if a ~= a or b ~= b then
+            if a ~= a and b ~= b then
+              -- NaNs compare equal for tie-breaking.
+            elseif a ~= a then
+              return false
+            else
+              return true
+            end
+          else
+            return a < b
+          end
+        end
+      end
+      return left < right
+    end)
+    result[row] = indices
+  end
+  local indices = torch.tensor(result, { dtype = "int64" })
+    :reshape(moved[1]:sizes())
+  return numlua.moveaxis(indices, ndim, dim)
 end
 
 export(manipulation)
