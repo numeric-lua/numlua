@@ -2201,19 +2201,22 @@ the real size mismatch instead.
 
 ## Text and CSV I/O
 
-### `numlua.fromstring(data, dtype, count, sep)`
+### `numlua.fromstring(data, dtype, count, sep[, options])`
 
 Parses already-loaded numeric text into a 1-D tensor. A non-empty text
 separator is required; binary mode is not implemented. `count` truncates the
 result when supplied. Numeric and bool spellings match `loadtxt`.
+`options.encoding` is accepted for NumPy compatibility; no transcoding is
+performed.
 
-### `numlua.fromregex(source, pattern[, dtype[, count]])`
+### `numlua.fromregex(source, pattern[, dtype[, count[, options]]])`
 
 Extracts all non-overlapping Lua-pattern matches from a path or open handle and
 parses the first capture (or the whole match when there is no capture) as a 1-D
-tensor. `dtype` defaults to `"float64"`; `count` truncates. When `dtype` is a
-table of one to four matching dtype strings, each match contributes one row
-from the corresponding captures and the result is 2-D. Python regular
+tensor. `dtype` defaults to `"float64"`; `count` truncates.
+`options.encoding` is accepted for compatibility. When `dtype` is a table of
+one to four matching dtype strings, each match contributes one row from the
+corresponding captures and the result is 2-D. Python regular
 expression syntax is not supported.
 
 ### `numlua.loadtxt(path_or_file[, options])`
@@ -2421,6 +2424,11 @@ local values = numlua.genfromtxt("data.csv", {
   filling_values = { [3] = 0 },
 })
 ```
+
+### `numlua.recfromcsv(path_or_file[, options])`
+
+Alias for `numlua.genfromtxt` that defaults to `delimiter = ","` and
+`names = true`. Explicit options override those defaults.
 
 ### `numlua.savetxt(path_or_file, tensor[, options])`
 

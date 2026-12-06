@@ -563,14 +563,16 @@ directly through its tensor adapter. See `examples/plot.lua`.
 
 ## Text parsing helpers
 
-`numlua.fromstring(data, dtype, count, sep)` parses already-loaded numeric text
-into a 1-D tensor. It requires a non-empty text separator (binary mode is not
-implemented), supports the same numeric/bool spellings as `loadtxt`, and
-stops after `count` values when supplied. `genfromtxt` accepts
+`numlua.fromstring(data, dtype, count, sep[, options])` parses already-loaded
+numeric text into a 1-D tensor. It requires a non-empty text separator (binary
+mode is not implemented), supports the same numeric/bool spellings as
+`loadtxt`, stops after `count` values when supplied, and accepts an `encoding`
+compatibility option. `genfromtxt` accepts
 `invalid_raise = false` to skip malformed rows and `names = true` or a name
 table to return named column tensors. With `names = true`, the first
 non-comment row is the header; `deletechars`/`replace_space` sanitize its
-labels. `numlua.ndfromtxt` and `numlua.recfromtxt` are aliases.
+labels. `numlua.ndfromtxt` and `numlua.recfromtxt` are aliases;
+`numlua.recfromcsv` defaults to a comma delimiter and `names = true`.
 
 ## `.npz` I/O
 
@@ -855,7 +857,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 887 tests.
+It currently contains 892 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

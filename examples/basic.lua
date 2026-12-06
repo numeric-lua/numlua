@@ -892,6 +892,9 @@ local header_named = numlua.ndfromtxt(genfromtxt_path, {
 })
 print("genfromtxt header names: " ..
   table.concat(header_named.left:totable(), ", "))
+local csv_named = numlua.recfromcsv(genfromtxt_path)
+print("recfromcsv names: " ..
+  table.concat(csv_named.right:totable(), ", "))
 local option_handle = assert(io.open(genfromtxt_path, "w"))
 assert(option_handle:write('" 1 "," 2 "\n" 3 "," 4 "\n'))
 option_handle:close()

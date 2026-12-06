@@ -187,6 +187,7 @@ local files = {
   "test_unique_equal_nan.lua",
   "test_interp_period.lua",
   "test_sort_stable.lua",
+  "test_text_helpers.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

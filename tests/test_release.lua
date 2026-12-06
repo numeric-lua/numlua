@@ -69,6 +69,7 @@ test("new public API and format support are documented", function()
       "numlua.nanmean", "numlua.nanmin", "numlua.nanmax", "numlua.nanvar",
       "numlua.nanstd", "numlua.meshgrid", "numlua.gradient",
       "numlua.genfromtxt", "numlua.ndfromtxt", "numlua.recfromtxt",
+      "numlua.recfromcsv",
       "numlua.prod", "numlua.nanprod", "numlua.ptp",
       "numlua.logspace", "numlua.geomspace", "numlua.identity", "numlua.tri",
       "numlua.vander", "numlua.compress", "numlua.inner", "numlua.outer",
@@ -314,7 +315,8 @@ test("new public API and format support are documented", function()
   assert_true(readme:find("numlua.gradient", 1, true) ~= nil,
     "README.md does not document gradient")
   assert_true(readme:find("numlua.genfromtxt", 1, true) ~= nil and
-      readme:find("numlua.ndfromtxt", 1, true) ~= nil,
+      readme:find("numlua.ndfromtxt", 1, true) ~= nil and
+      readme:find("numlua.recfromcsv", 1, true) ~= nil,
     "README.md does not document genfromtxt")
   assert_true(readme:find("numlua.prod", 1, true) ~= nil and
       readme:find("numlua.ptp", 1, true) ~= nil and

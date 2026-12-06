@@ -1292,6 +1292,17 @@ end
 text.ndfromtxt = text.genfromtxt
 text.recfromtxt = text.genfromtxt
 
+function text.recfromcsv(source, options)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.recfromcsv: options must be a table or nil", 2)
+  end
+  local merged = {}
+  for key, value in pairs(options or {}) do merged[key] = value end
+  if merged.delimiter == nil then merged.delimiter = "," end
+  if merged.names == nil then merged.names = true end
+  return text.genfromtxt(source, merged)
+end
+
 function text.savetxt(path, tensor, options)
   local target_kind = io.type(path)
   if target_kind == "closed file" then
@@ -1403,7 +1414,17 @@ end
 
 -- fromstring parses numeric text into a 1-D tensor.  Binary mode (an empty
 -- separator) is intentionally unsupported; pass a text separator.
-function text.fromstring(data, dtype, count, sep)
+function text.fromstring(data, dtype, count, sep, options)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.fromstring: options must be a table or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "encoding" then
+      error("numlua.fromstring: unknown option '" .. tostring(key) .. "'", 2)
+    end
+  end
+  check_encoding(options.encoding, "fromstring")
   if type(data) ~= "string" then
     error("numlua.fromstring expects a string", 2)
   end
@@ -1453,7 +1474,17 @@ end
 -- fromregex extracts all non-overlapping Lua-pattern matches (the first
 -- capture, or the whole match when there is no capture) and parses them as a
 -- 1-D tensor.  Python regular-expression syntax is not supported.
-function text.fromregex(source, pattern, dtype, count)
+function text.fromregex(source, pattern, dtype, count, options)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.fromregex: options must be a table or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "encoding" then
+      error("numlua.fromregex: unknown option '" .. tostring(key) .. "'", 2)
+    end
+  end
+  check_encoding(options.encoding, "fromregex")
   if type(pattern) ~= "string" or pattern == "" then
     error("numlua.fromregex expects a non-empty Lua pattern", 2)
   end

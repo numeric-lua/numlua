@@ -6408,6 +6408,7 @@ numlua.savetxt = text.savetxt
 numlua.genfromtxt = text.genfromtxt
 numlua.ndfromtxt = text.ndfromtxt
 numlua.recfromtxt = text.recfromtxt
+numlua.recfromcsv = text.recfromcsv
 
 local random_api = {}
 
