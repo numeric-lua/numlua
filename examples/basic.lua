@@ -376,6 +376,8 @@ print("logspace: " .. table.concat(numlua.logspace(0, 2, 3):totable(), ", "))
 print("geomspace: " ..
   table.concat(numlua.geomspace(1, 1000, 4):totable(), ", "))
 print("tri:\n" .. numlua.tri(3):format())
+print("pad empty shape: " .. table.concat(numlua.shape(
+  numlua.pad(numlua.zeros(2, 3), 1, "empty")), " x "))
 print("Vandermonde:\n" .. numlua.vander(numlua.array({ 1, 2, 3 })):format())
 assert(numlua.identity(2):equal(numlua.eye(2)))
 print("eye rectangular:\n" .. numlua.eye(2, 3, { k = 1 }):format())

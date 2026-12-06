@@ -194,6 +194,7 @@ local files = {
   "test_fill_diagonal_nd.lua",
   "test_set_assume_unique.lua",
   "test_set_return_indices.lua",
+  "test_pad_empty.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

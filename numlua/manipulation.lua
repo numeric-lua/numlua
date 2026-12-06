@@ -1231,10 +1231,11 @@ local PAD_MODES = {
   reflect = true,
   symmetric = true,
   wrap = true,
+  empty = true,
 }
 
-local PAD_MODE_LIST = "'constant', 'edge', 'linear_ramp', 'maximum', " ..
-  "'mean', 'median', 'minimum', 'reflect', 'symmetric', or 'wrap'"
+local PAD_MODE_LIST = "'constant', 'edge', 'empty', 'linear_ramp', " ..
+  "'maximum', 'mean', 'median', 'minimum', 'reflect', 'symmetric', or 'wrap'"
 
 function M.pad(t, pad_width, mode, value)
   tensor(t, "pad")
@@ -1266,6 +1267,24 @@ function M.pad(t, pad_width, mode, value)
   elseif value ~= nil then
     error(string.format(
       "numlua.pad: mode '%s' does not accept a value", mode), 2)
+  end
+
+  if mode == "empty" then
+    if value ~= nil then
+      error("numlua.pad: mode 'empty' does not accept a value", 2)
+    end
+    local target = {}
+    for dim = 1, ndim do
+      target[dim] = t:size(dim) + pairs[dim][1] + pairs[dim][2]
+    end
+    local result = torch.empty(target, { dtype = dtype })
+    local function region(view, dim)
+      if dim > ndim then return view end
+      return region(view:narrow(dim, pairs[dim][1] + 1, t:size(dim)),
+        dim + 1)
+    end
+    region(result, 1):copy_(t)
+    return result
   end
 
   local result = t:clone()
