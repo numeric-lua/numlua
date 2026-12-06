@@ -602,6 +602,12 @@ print("partition kth=-1: " .. numlua.partition(
 assert(numlua.partition(matrix, 1, 2):equal(sorted))
 print("indices shape: " ..
   table.concat(numlua.shape(numlua.indices({ 2, 3 })), " x "))
+local sparse_rows, sparse_columns = numlua.indices({ 2, 3 }, {
+  sparse = true,
+})
+print("sparse indices shapes: " ..
+  table.concat(numlua.shape(sparse_rows), "x") .. "/" ..
+  table.concat(numlua.shape(sparse_columns), "x"))
 local lower_rows, lower_columns = numlua.tril_indices(3)
 print("tril rows: " .. table.concat(lower_rows:totable(), ", ") ..
   " columns: " .. table.concat(lower_columns:totable(), ", "))

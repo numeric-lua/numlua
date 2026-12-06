@@ -11,15 +11,17 @@
 - Add `numlua.recfromcsv` and encoding options for `fromstring`/`fromregex`.
 - Generalize `lexsort` to N-D keys and explicit axes.
 - Accept negative `kth` positions in `partition`/`argpartition`.
+- Add `sparse` support to `indices`.
 
 ### Tests
 
-- 902 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 907 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_interp_period.lua` covers cyclic interpolation;
   `test_sort_stable.lua` covers stable sorting;
   `test_text_helpers.lua` covers recfromcsv and helper encoding;
   `test_lexsort_nd.lua` covers N-D lexsort axes;
-  `test_partition_negative.lua` covers negative kth positions.
+  `test_partition_negative.lua` covers negative kth positions;
+  `test_indices_sparse.lua` covers sparse coordinate grids.
 
 ## [0.28.0] — 2026-12-05
 

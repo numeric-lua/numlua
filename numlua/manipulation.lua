@@ -2586,17 +2586,33 @@ function M.indices(dimensions, opts)
     end
     dims[index] = dimension
   end
-  local dtype = index_dtype(opts, "indices")
+  local sparse = opts and opts.sparse
+  if sparse ~= nil and type(sparse) ~= "boolean" then
+    error("numlua.indices: sparse must be a boolean or nil", 2)
+  end
+  local clean = {}
+  for key, value in pairs(opts or {}) do
+    if key ~= "sparse" then clean[key] = value end
+  end
+  local dtype = index_dtype(next(clean) == nil and nil or clean, "indices")
   local target = { 1 }
   for index = 1, #dims do target[#target + 1] = dims[index] end
   local parts = {}
   for index = 1, #dims do
-    local shape = {}
-    for dimension = 1, #dims + 1 do shape[dimension] = 1 end
-    shape[index + 1] = dims[index]
     local values = torch.arange(1, dims[index] + 1, { dtype = dtype })
-    parts[index] = values:reshape(shape):expand(target)
+    if sparse then
+      local shape = {}
+      for dimension = 1, #dims do shape[dimension] = 1 end
+      shape[index] = dims[index]
+      parts[index] = values:reshape(shape)
+    else
+      local shape = {}
+      for dimension = 1, #dims + 1 do shape[dimension] = 1 end
+      shape[index + 1] = dims[index]
+      parts[index] = values:reshape(shape):expand(target)
+    end
   end
+  if sparse then return unpack(parts, 1, #parts) end
   return torch.cat(parts, 1)
 end
 

@@ -1359,7 +1359,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.flatnonzero(t)` | 1-based flat indices of non-zero entries |
 | `numlua.partition(t, kth[, axis])` | sorted values satisfying the kth contract |
 | `numlua.argpartition(t, kth[, axis])` | sorted indices satisfying the kth contract |
-| `numlua.indices(dimensions[, opts])` | 1-based coordinate grid |
+| `numlua.indices(dimensions[, opts])` | 1-based coordinate grid; `sparse` returns one tensor per axis |
 | `numlua.diag_indices(n[, ndim[, opts]])` | diagonal coordinate vectors |
 | `numlua.tril_indices(n[, k[, m[, opts]]])` / `triu_indices` | triangular coordinate vectors |
 | `numlua.diag_indices_from(t)` / `tril_indices_from` / `triu_indices_from` | shape-derived coordinate vectors |
@@ -1384,7 +1384,8 @@ contract, though the order of other elements differs. `kth` may be a number or
 a table of 1-based positions; negative positions count from the end.
 
 `numlua.indices(dimensions[, opts])` returns a `(ndim, d1, ..., dn)` tensor of
-1-based coordinates. `numlua.diag_indices`, `numlua.tril_indices`, and
+1-based coordinates. With `opts.sparse = true`, it returns `ndim` tensors with
+singleton axes away from each tensor's own axis, like `np.indices`. `numlua.diag_indices`, `numlua.tril_indices`, and
 `numlua.triu_indices` return 1-based coordinate tensors for diagonal and
 triangular positions; `opts.dtype` selects an integer dtype.
 `numlua.diag_indices_from(t)`, `numlua.tril_indices_from(t[, k])`, and

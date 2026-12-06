@@ -533,7 +533,8 @@ shape; `numlua.mask_indices(n, mask_func[, k])` calls a mask callback on an
 `numlua.partition` and `numlua.argpartition` return fully sorted values/indices
 that satisfy the `np.partition` kth-position contract; `kth` may be negative or
 a table of positions. `numlua.indices` builds
-a 1-based coordinate grid, while `numlua.diag_indices`,
+a 1-based coordinate grid and accepts `sparse = true` for one singleton-padded
+tensor per axis, while `numlua.diag_indices`,
 `numlua.tril_indices`, and `numlua.triu_indices` return 1-based coordinate
 vectors for diagonal and triangular positions. `numlua.digitize` returns 1-based insertion/bin positions relative
 to a sorted bins tensor; NumPy's equivalent result is 0-based.
@@ -860,7 +861,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 902 tests.
+It currently contains 907 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
