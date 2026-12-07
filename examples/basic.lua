@@ -628,6 +628,10 @@ local negative_take = numlua.take(matrix,
   numlua.array({ -1 }, { dtype = "int64" }))
 print("take last flat element: " .. tostring(negative_take:item()))
 assert(negative_take:item() == 50)
+print("take wrap: " .. table.concat(numlua.take(
+  numlua.array({ 10, 20, 30 }),
+  numlua.array({ 4, 5 }, { dtype = "int64" }), nil, "wrap"):totable(),
+  ", "))
 local written = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } })
 numlua.put_along_axis(written,
   numlua.array({ { 1 }, { 3 } }, { dtype = "int64" }),

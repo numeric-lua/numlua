@@ -1943,9 +1943,38 @@ local function take_shape(input_shape, index_shape, dim)
   return target
 end
 
-function M.take(t, indices, axis_value)
+local function take_mode_indices(indices, size, mode, label, name)
+  if mode == "raise" then
+    return normalize_take_indices(indices, size, label, name)
+  end
+  local values = indices:to("int64"):reshape(-1):totable()
+  for index = 1, #values do
+    local value = values[index]
+    if value == 0 then
+      error(string.format(
+        "numlua.%s: index 0 is out of range for %s with size %d " ..
+        "(indices are 1-based)", name, label, size), 3)
+    end
+    if value < 0 then value = size + value + 1 end
+    if mode == "wrap" then
+      value = (value - 1) % size + 1
+    elseif value < 1 then
+      value = 1
+    elseif value > size then
+      value = size
+    end
+    values[index] = value
+  end
+  return torch.tensor(values, { dtype = "int64" })
+end
+
+function M.take(t, indices, axis_value, mode)
   tensor(t, "take")
   check_take_indices(indices)
+  mode = mode or "raise"
+  if mode ~= "raise" and mode ~= "wrap" and mode ~= "clip" then
+    error("numlua.take: mode must be 'raise', 'wrap', or 'clip'", 2)
+  end
   local index_shape = indices:sizes()
   local flat_indices = indices:reshape({ indices:numel() })
   if axis_value == nil then
@@ -1953,7 +1982,7 @@ function M.take(t, indices, axis_value)
       error("numlua.take: cannot take from an empty tensor " ..
         "with non-empty indices", 2)
     end
-    flat_indices = normalize_take_indices(flat_indices, t:numel(),
+    flat_indices = take_mode_indices(flat_indices, t:numel(), mode,
       "the flattened input", "take")
     local selected = t:reshape({ t:numel() }):index_select(1, flat_indices)
     return selected:reshape(take_shape(t:sizes(), index_shape, nil))
@@ -1963,7 +1992,7 @@ function M.take(t, indices, axis_value)
     error("numlua.take: cannot take from empty axis " .. normalized ..
       " with non-empty indices", 2)
   end
-  flat_indices = normalize_take_indices(flat_indices, t:size(normalized),
+  flat_indices = take_mode_indices(flat_indices, t:size(normalized), mode,
     "axis " .. normalized, "take")
   local selected = t:index_select(normalized, flat_indices)
   return selected:reshape(take_shape(t:sizes(), index_shape, normalized))

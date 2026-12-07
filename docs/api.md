@@ -1347,7 +1347,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.unique(t[, options])` | sorted unique values, flat or along an axis, with optional index/inverse/counts |
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
-| `numlua.take(t, indices[, axis])` | flatten when `axis` is omitted; negative indices count from the end |
+| `numlua.take(t, indices[, axis[, mode]])` | flatten when `axis` is omitted; negative indices count from the end; `mode` is `"raise"`/`"wrap"`/`"clip"` |
 | `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; flattens when `axis` is omitted |
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment |
 | `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices (new tensor) |
@@ -1434,8 +1434,9 @@ With no axis, the input is flattened in C order first and the result has
 exactly the index shape. Empty index tensors are allowed, including empty N-D
 shapes. Negative indices count from the end (`-1` is the last element), while
 `0`, values below `-size`, and values above `size` raise a `numlua.take:`
-error; range errors name the offending index, the axis or flattened input, and
-its size. Selecting with non-empty indices from an empty tensor or empty axis
+error in the default `"raise"` mode; `"wrap"` and `"clip"` normalize those
+indices instead. Range errors name the offending index, the axis or flattened
+input, and its size. Selecting with non-empty indices from an empty tensor or empty axis
 also raises. 0-D and non-contiguous inputs are flattened in C order before
 selection. All selections are 1-based.
 

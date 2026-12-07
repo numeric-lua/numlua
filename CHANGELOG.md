@@ -16,10 +16,11 @@
 - Honor `assume_unique` in the binary set helpers.
 - Add `return_indices` to `intersect1d`/`setdiff1d`.
 - Add `pad(..., mode="empty")`.
+- Add `wrap`/`clip` modes to `take`.
 
 ### Tests
 
-- 927 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 932 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_interp_period.lua` covers cyclic interpolation;
   `test_sort_stable.lua` covers stable sorting;
   `test_text_helpers.lua` covers recfromcsv and helper encoding;
@@ -29,7 +30,8 @@
   `test_fill_diagonal_nd.lua` covers N-D/wrapped diagonals;
   `test_set_assume_unique.lua` covers set-helper deduplication;
   `test_set_return_indices.lua` covers set source indices;
-  `test_pad_empty.lua` covers uninitialized padding.
+  `test_pad_empty.lua` covers uninitialized padding;
+  `test_take_mode.lua` covers take index modes.
 
 ## [0.28.0] — 2026-12-05
 
