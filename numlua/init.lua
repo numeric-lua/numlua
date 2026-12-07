@@ -5461,7 +5461,7 @@ function numlua.select(condlist, choicelist, default)
 end
 
 -- choose(a, choices) selects choices[a[i]] for an integer index tensor.
-function numlua.choose(a, choices)
+function numlua.choose(a, choices, mode)
   check_tensor(a, "choose")
   if not SEARCH_INDEX_DTYPES[a:dtype()] then
     error("numlua.choose expects an integer index tensor", 2)
@@ -5469,7 +5469,27 @@ function numlua.choose(a, choices)
   if type(choices) ~= "table" or #choices == 0 then
     error("numlua.choose expects a non-empty choices table", 2)
   end
-  if a:numel() > 0 then
+  mode = mode or "raise"
+  if mode ~= "raise" and mode ~= "wrap" and mode ~= "clip" then
+    error("numlua.choose: mode must be 'raise', 'wrap', or 'clip'", 2)
+  end
+  local indices = a
+  if mode ~= "raise" and a:numel() > 0 then
+    local values = a:reshape(-1):to("int64"):totable()
+    for index = 1, #values do
+      local value = values[index]
+      if mode == "wrap" then
+        value = value % #choices
+        if value < 0 then value = value + #choices end
+      elseif value < 0 then
+        value = 0
+      elseif value >= #choices then
+        value = #choices - 1
+      end
+      values[index] = value
+    end
+    indices = torch.tensor(values, { dtype = "int64" }):reshape(a:sizes())
+  elseif a:numel() > 0 then
     local lowest, highest = a:min():item(), a:max():item()
     if lowest < 0 or highest >= #choices then
       error(string.format(
@@ -5478,7 +5498,9 @@ function numlua.choose(a, choices)
     end
   end
   local conditions = {}
-  for index = 1, #choices do conditions[index] = a:eq(index - 1) end
+  for index = 1, #choices do
+    conditions[index] = indices:eq(index - 1)
+  end
   return numlua.select(conditions, choices, 0)
 end
 

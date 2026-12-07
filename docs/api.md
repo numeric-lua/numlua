@@ -919,12 +919,12 @@ numlua.select({ negative, positive }, { -1, 1 }, 0)
 -- {-1, -1, 0, 1, 1}
 ```
 
-### `numlua.choose(indices, choices)`
+### `numlua.choose(indices, choices[, mode])`
 
 Selects `choices[indices[i]]` from a non-empty choices table using a 0-based
-integer index tensor. All indices must be in `0 .. #choices - 1`; negative or
-out-of-range values raise a `numlua.choose:` error. Choices and the index tensor
-broadcast through `select`.
+integer index tensor. In the default `"raise"` mode, indices must be in
+`0 .. #choices - 1`; `"wrap"` wraps cyclically and `"clip"` clamps to the valid
+range. Choices and the index tensor broadcast through `select`.
 
 ### `numlua.piecewise(x, condlist, funclist[, ...])`
 
@@ -2686,7 +2686,8 @@ dtype, or backend constraints are forwarded as-is.
   input dimensions, but values must be scalar or match the indices/broadcast
   size. `delete` accepts integer/table indices, not slice objects; `insert`
   supports one scalar 1-based position at a time.
-- `choose` uses 0-based integer indices; `extract` flattens both operands and
+- `choose` uses 0-based integer indices and accepts `raise`/`wrap`/`clip`
+  modes; `extract` flattens both operands and
   permits a shorter condition prefix; `trim_zeros` is 1-D only.
 - `nanmedian`/`nanquantile`/`nanpercentile` materialize each slice's valid
   values; the median follows `median`'s integer-input dtype behavior, q tables

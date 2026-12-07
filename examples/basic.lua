@@ -551,6 +551,9 @@ print("positive values selected:\n" ..
   numlua.where(values:gt(0), values, 0):format())
 print("choose: " .. table.concat(numlua.choose(
   numlua.array({ 0, 1, 0 }, { dtype = "int64" }), { 5, 7 }):totable(), ", "))
+print("choose wrap: " .. table.concat(numlua.choose(
+  numlua.array({ -1, 2 }, { dtype = "int64" }), { 5, 7 },
+  "wrap"):totable(), ", "))
 print("extract: " .. table.concat(numlua.extract(
   numlua.array({ true, false, true }, { dtype = "bool" }), values):totable(),
   ", "))

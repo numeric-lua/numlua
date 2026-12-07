@@ -17,10 +17,11 @@
 - Add `return_indices` to `intersect1d`/`setdiff1d`.
 - Add `pad(..., mode="empty")`.
 - Add `wrap`/`clip` modes to `take`.
+- Add `wrap`/`clip` modes to `choose`.
 
 ### Tests
 
-- 932 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 937 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_interp_period.lua` covers cyclic interpolation;
   `test_sort_stable.lua` covers stable sorting;
   `test_text_helpers.lua` covers recfromcsv and helper encoding;
@@ -31,7 +32,8 @@
   `test_set_assume_unique.lua` covers set-helper deduplication;
   `test_set_return_indices.lua` covers set source indices;
   `test_pad_empty.lua` covers uninitialized padding;
-  `test_take_mode.lua` covers take index modes.
+  `test_take_mode.lua` covers take index modes;
+  `test_choose_mode.lua` covers choose index modes.
 
 ## [0.28.0] — 2026-12-05
 
