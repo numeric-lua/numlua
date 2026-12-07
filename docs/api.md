@@ -1351,7 +1351,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; flattens when `axis` is omitted |
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment |
 | `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices (new tensor) |
-| `numlua.insert(t, position, values[, axis])` | insert at one 1-based position |
+| `numlua.insert(t, positions, values[, axis])` | insert at one or more 1-based positions |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
 | `numlua.apply_along_axis(func, axis, t[, ...])` | call `func` on each 1-D slice along `axis` (materialized) |
 | `numlua.apply_over_axes(func, t, axes[, ...])` | apply `func` over axes, restoring each reduced axis |
@@ -1696,11 +1696,12 @@ removed. With no axis the input is flattened first; otherwise slices are
 removed along the 1-based axis. `obj` may be an integer, a table/tensor of
 integers, or negative indices; slice objects are not supported.
 
-`numlua.insert(t, position, values[, axis])` returns a new tensor with `values`
-inserted at one 1-based `position` (`size + 1` appends; negative positions
-count from the end). With no axis both operands are flattened. With an axis,
-`values` may be a scalar or a tensor matching the input rank and non-axis
-dimensions.
+`numlua.insert(t, positions, values[, axis])` returns a new tensor with
+`values` inserted at one or more 1-based positions (`size + 1` appends;
+negative positions count from the end). A scalar payload broadcasts over
+multiple positions; otherwise the payload length/axis must match the number of
+positions. With no axis both operands are flattened. With an axis, `values`
+must match the input rank and non-axis dimensions.
 
 `pad_width` follows NumPy's common forms: a number pads every axis equally, a
 `{before, after}` pair pads every axis with that pair, and a table of per-axis

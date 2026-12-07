@@ -562,10 +562,11 @@ input.
 
 `numlua.choose(indices, choices[, mode])` selects from a non-empty choices list
 using a 0-based integer index tensor; `mode` may be `"raise"` (default),
-`"wrap"`, or `"clip"`, while `numlua.insert(t, position, values[,
-axis])` inserts at one 1-based position (negative positions count from the
-end). `insert` flattens when no axis is given; with an axis, values must be a
-scalar or match the input rank and non-axis dimensions.
+`"wrap"`, or `"clip"`. `numlua.insert(t, positions, values[, axis])` inserts at
+one or more 1-based positions (negative positions count from the end); multiple
+positions require a matching payload or a scalar broadcast. `insert` flattens
+when no axis is given; with an axis, values must be a scalar or match the input
+rank and non-axis dimensions.
 
 `numlua` arrays are ordinary luatorch tensors, so luaplotlib can plot them
 directly through its tensor adapter. See `examples/plot.lua`.
@@ -866,7 +867,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 937 tests.
+It currently contains 942 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -916,7 +917,7 @@ This is an MVP, not a complete NumPy replacement:
 - `put_along_axis` broadcasts singleton non-axis input dimensions but requires
   values to be scalar or match the indices/broadcast size; `delete` accepts
   integer indices/tables, not Python-style slice objects; `insert` supports one
-  scalar 1-based position at a time;
+  one or more 1-based positions with scalar broadcast;
 - `choose` uses 0-based integer indices and accepts `raise`/`wrap`/`clip`
   modes; `extract` flattens both operands and
   permits a shorter condition prefix; `trim_zeros` is 1-D only;

@@ -2504,6 +2504,45 @@ local function insert_position(obj, size, name)
   return value
 end
 
+local function insert_positions(obj, size, name)
+  local raw
+  if torch.is_tensor(obj) then
+    raw = obj:reshape(-1):totable()
+  elseif type(obj) == "table" then
+    raw = obj
+  else
+    raw = { obj }
+  end
+  if #raw == 0 then
+    error("numlua." .. name .. ": obj must not be empty", 2)
+  end
+  local positions = {}
+  for index = 1, #raw do
+    local value = raw[index]
+    if type(value) ~= "number" or value % 1 ~= 0 then
+      error("numlua." .. name .. ": positions must be integers", 2)
+    end
+    if value < 0 then value = size + value + 1 end
+    if value < 1 or value > size + 1 then
+      error(string.format(
+        "numlua.%s: insert position %d is out of range for size %d",
+        name, value, size), 2)
+    end
+    positions[index] = value
+  end
+  return positions
+end
+
+local function sorted_insertions(positions)
+  local order = {}
+  for index = 1, #positions do order[index] = index end
+  table.sort(order, function(left, right)
+    if positions[left] == positions[right] then return left < right end
+    return positions[left] < positions[right]
+  end)
+  return order
+end
+
 local function insert_values(value, dtype, shape, scalar)
   if type(value) == "number" then
     if scalar then
@@ -2538,17 +2577,88 @@ end
 -- dimensions.
 function numlua.insert(arr, obj, values, axis)
   check_tensor(arr, "insert")
+  local dim
+  if axis ~= nil then
+    check_axis(axis, "insert")
+    local ndim = arr:dim()
+    dim = axis > 0 and axis or ndim + axis + 1
+    if dim < 1 or dim > ndim then
+      error(string.format(
+        "numlua.insert: axis %d is out of range for a %d-D tensor", axis, ndim), 2)
+    end
+  end
+  local positions = insert_positions(obj, axis == nil and arr:numel()
+    or arr:size(dim), "insert")
+  if #positions == 1 then
+    if axis == nil then
+      local flat = arr:reshape(-1)
+      local payload = insert_values(values, arr:dtype(), { 1 }, false)
+      payload = payload:reshape(-1)
+      return torch.cat({
+        flat:narrow(1, 1, positions[1] - 1),
+        payload,
+        flat:narrow(1, positions[1], flat:numel() - positions[1] + 1),
+      }, 1)
+    end
+    check_axis(axis, "insert")
+    local ndim = arr:dim()
+    local dim = axis > 0 and axis or ndim + axis + 1
+    if dim < 1 or dim > ndim then
+      error(string.format(
+        "numlua.insert: axis %d is out of range for a %d-D tensor", axis, ndim), 2)
+    end
+    local size = arr:size(dim)
+    local payload
+    if type(values) == "number" then
+      local shape = arr:sizes()
+      shape[dim] = 1
+      payload = insert_values(values, arr:dtype(), shape, true)
+    else
+      payload = insert_values(values, arr:dtype(), nil, false)
+      if payload:dim() ~= ndim then
+        error("numlua.insert: values must match the input rank when axis is " ..
+          "given", 2)
+      end
+      for index = 1, ndim do
+        if index ~= dim and payload:size(index) ~= arr:size(index) then
+          error("numlua.insert: values shape does not match the input", 2)
+        end
+      end
+    end
+    return torch.cat({
+      arr:narrow(dim, 1, positions[1] - 1),
+      payload,
+      arr:narrow(dim, positions[1], size - positions[1] + 1),
+    }, dim)
+  end
+
+  local order = sorted_insertions(positions)
   if axis == nil then
     local flat = arr:reshape(-1)
-    local position = insert_position(obj, flat:numel(), "insert")
     local payload = insert_values(values, arr:dtype(), { 1 }, false)
-    payload = payload:reshape(-1)
-    return torch.cat({
-      flat:narrow(1, 1, position - 1),
-      payload,
-      flat:narrow(1, position, flat:numel() - position + 1),
-    }, 1)
+      :reshape(-1)
+    if type(values) == "number" then
+      payload = payload:reshape({ 1 }):expand({ #positions }):clone()
+    elseif payload:numel() ~= #positions then
+      error("numlua.insert: values length must match the number of positions",
+        2)
+    end
+    local parts, cursor = {}, 1
+    for slot = 1, #order do
+      local original = order[slot]
+      local position = positions[original]
+      if position > cursor then
+        parts[#parts + 1] = flat:narrow(1, cursor, position - cursor)
+      end
+      parts[#parts + 1] = payload:narrow(1, original, 1)
+      cursor = position
+    end
+    if cursor <= flat:numel() then
+      parts[#parts + 1] = flat:narrow(1, cursor, flat:numel() - cursor + 1)
+    end
+    return torch.cat(parts, 1)
   end
+
   check_axis(axis, "insert")
   local ndim = arr:dim()
   local dim = axis > 0 and axis or ndim + axis + 1
@@ -2557,11 +2667,10 @@ function numlua.insert(arr, obj, values, axis)
       "numlua.insert: axis %d is out of range for a %d-D tensor", axis, ndim), 2)
   end
   local size = arr:size(dim)
-  local position = insert_position(obj, size, "insert")
   local payload
   if type(values) == "number" then
     local shape = arr:sizes()
-    shape[dim] = 1
+    shape[dim] = #positions
     payload = insert_values(values, arr:dtype(), shape, true)
   else
     payload = insert_values(values, arr:dtype(), nil, false)
@@ -2569,17 +2678,31 @@ function numlua.insert(arr, obj, values, axis)
       error("numlua.insert: values must match the input rank when axis is " ..
         "given", 2)
     end
+    if payload:size(dim) ~= #positions and payload:size(dim) ~= 1 then
+      error("numlua.insert: values axis length must match the number of " ..
+        "positions", 2)
+    end
     for index = 1, ndim do
       if index ~= dim and payload:size(index) ~= arr:size(index) then
         error("numlua.insert: values shape does not match the input", 2)
       end
     end
   end
-  return torch.cat({
-    arr:narrow(dim, 1, position - 1),
-    payload,
-    arr:narrow(dim, position, size - position + 1),
-  }, dim)
+  local parts, cursor = {}, 1
+  for slot = 1, #order do
+    local original = order[slot]
+    local position = positions[original]
+    if position > cursor then
+      parts[#parts + 1] = arr:narrow(dim, cursor, position - cursor)
+    end
+    local source = payload:size(dim) == 1 and 1 or original
+    parts[#parts + 1] = payload:narrow(dim, source, 1)
+    cursor = position
+  end
+  if cursor <= size then
+    parts[#parts + 1] = arr:narrow(dim, cursor, size - cursor + 1)
+  end
+  return torch.cat(parts, dim)
 end
 
 -- ATen refuses to infer an output dtype for mean() on integer/bool tensors.

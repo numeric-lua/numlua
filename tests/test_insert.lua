@@ -33,8 +33,8 @@ test("insert validates positions, ranks, shapes, and axes", function()
   assert_error(function() numlua.insert(values, 0, 1) end, "out of range")
   assert_error(function() numlua.insert(values, 6, 1) end, "out of range")
   assert_error(function() numlua.insert(values, 1.5, 1) end, "integer")
-  assert_error(function() numlua.insert(values, { 1, 2 }, 1) end,
-    "scalar position")
+  assert_tensor(numlua.insert(values, { 1, 2 }, 1),
+    { 1, 1, 1, 2, 3, 4 })
   assert_error(function() numlua.insert(values, 1, 1, 0) end, "axis")
   assert_error(function() numlua.insert(values, 1, { 1, 2 }, 1) end,
     "rank")

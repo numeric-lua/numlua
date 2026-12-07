@@ -645,6 +645,8 @@ print("delete: " .. table.concat(numlua.delete(
   :totable(), ", "))
 print("insert: " .. table.concat(numlua.insert(
   numlua.array({ 1, 2, 3 }), 2, 9):totable(), ", "))
+print("insert multiple: " .. table.concat(numlua.insert(
+  numlua.array({ 1, 2, 3 }), { 1, 3 }, { 9, 8 }):totable(), ", "))
 print("trim_zeros: " .. table.concat(numlua.trim_zeros(
   numlua.array({ 0, 1, 2, 0 })):totable(), ", "))
 
