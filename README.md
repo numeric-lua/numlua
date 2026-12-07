@@ -11,7 +11,7 @@ a tensor engine of its own.
 Array-producing functions return `luatorch` tensors, and luatorch/ATen performs
 the actual computation.
 
-> **Status: 0.28.0 MVP.** The public API is small but usable: construction,
+> **Status: 0.29.0 MVP.** The public API is small but usable: construction,
 > shape/layout helpers, elementwise ufuncs, reductions, predicates, linalg,
 > `.npy`/`.npz`/raw binary and text, and CSV I/O.  It is packaged on LuaRocks
 > and tested against luatorch 0.40.x.
@@ -1116,7 +1116,7 @@ This is an MVP, not a complete NumPy replacement:
   converters use 1-based physical columns, default dtype is `float32`, a
   malformed non-missing field is an error unless `invalid_raise = false`, and
   `max_rows` cannot be combined with `skip_footer`;
-- LuaRocks packaging is provided by `numlua-0.28.0-1.rockspec`; the native
+- LuaRocks packaging is provided by `numlua-0.29.0-1.rockspec`; the native
   luatorch shim must still be built separately.
 
 ## License

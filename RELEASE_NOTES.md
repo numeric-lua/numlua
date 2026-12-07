@@ -1,3 +1,17 @@
+# numlua 0.29.0
+
+NumPy-shaped arrays for LuaJIT, backed by luatorch.
+
+## Highlights
+
+- cyclic `interp` periods, stable `sort`/`argsort`, `recfromcsv` and text
+  encoding options;
+- N-D `lexsort` axes, negative `kth`, sparse `indices`, N-D `fill_diagonal`,
+  `assume_unique`/`return_indices` set helpers;
+- `pad(..., mode="empty")`, `take`/`choose` wrap/clip modes, and multiple
+  insertion positions in `insert`;
+- 942 tests passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+
 # numlua 0.28.0
 
 NumPy-shaped arrays for LuaJIT, backed by luatorch.
