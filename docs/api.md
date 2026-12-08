@@ -1336,7 +1336,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.rot90(t[, k[, axes]])` | quarter-turn rotation; `k` is reduced modulo 4 and `axes` is a pair of 1-based axes (materialized; `k = 0` returns the input) |
 | `numlua.roll(t, shift[, axis])` | cyclic shift; shift/axis may be tables; flattens and sums shifts when `axis` is omitted |
 | `numlua.rollaxis(t, axis[, start])` | move one axis to a 1-based destination (view) |
-| `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"` (materialized) |
+| `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"`; `mode` may be a per-axis table (materialized) |
 | `numlua.diff(t[, n[, axis[, prepend[, append]]]])` | default axis is the last; optional edge values |
 | `numlua.ediff1d(t[, to_end[, to_begin]])` | flatten, difference, and add optional edges |
 | `numlua.gradient(t[, spacing[, axis[, options]]])` | edge/central differences; `options.edge_order` is 1 or 2 |
@@ -1705,6 +1705,7 @@ multiple positions; otherwise the payload length/axis must match the number of
 positions. With no axis both operands are flattened. With an axis, `values`
 must match the input rank and non-axis dimensions.
 
+`mode` may be a table with one mode per axis, applied in axis order.
 `pad_width` follows NumPy's common forms: a number pads every axis equally, a
 `{before, after}` pair pads every axis with that pair, and a table of per-axis
 pairs pads each axis separately. `"edge"` repeats the first and last values,

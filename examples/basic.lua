@@ -386,6 +386,9 @@ print("pad empty shape: " .. table.concat(numlua.shape(
   numlua.pad(numlua.zeros(2, 3), 1, "empty")), " x "))
 print("pad reflect odd: " .. table.concat(numlua.pad(
   numlua.array({ 1, 2, 3 }), 2, "reflect", nil, "odd"):totable(), ", "))
+print("pad mode table:\n" .. numlua.pad(numlua.array({
+  { 1, 2 }, { 3, 4 },
+}), 1, { "edge", "wrap" }):format())
 print("Vandermonde:\n" .. numlua.vander(numlua.array({ 1, 2, 3 })):format())
 assert(numlua.identity(2):equal(numlua.eye(2)))
 print("eye rectangular:\n" .. numlua.eye(2, 3, { k = 1 }):format())

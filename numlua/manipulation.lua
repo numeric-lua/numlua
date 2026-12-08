@@ -1270,6 +1270,31 @@ local PAD_MODE_LIST = "'constant', 'edge', 'empty', 'linear_ramp', " ..
 
 function M.pad(t, pad_width, mode, value, reflect_type)
   tensor(t, "pad")
+  local ndim = t:dim()
+  local dtype = t:dtype()
+  local pairs = pad_pair(pad_width, ndim)
+  if type(mode) == "table" then
+    if #mode ~= ndim then
+      error("numlua.pad: mode table must have one entry per axis", 2)
+    end
+    local result = t
+    for dim = 1, ndim do
+      if not PAD_MODES[mode[dim]] then
+        error(string.format("numlua.pad: invalid mode '%s'; expected %s",
+          tostring(mode[dim]), PAD_MODE_LIST), 2)
+      end
+      local width = {}
+      for index = 1, ndim do width[index] = { 0, 0 } end
+      width[dim] = pairs[dim]
+      local dim_reflect = (mode[dim] == "reflect" or
+        mode[dim] == "symmetric") and reflect_type or nil
+      local dim_value = (mode[dim] == "constant" or
+        mode[dim] == "linear_ramp" or PAD_STAT_MODES[mode[dim]]) and value
+        or nil
+      result = M.pad(result, width, mode[dim], dim_value, dim_reflect)
+    end
+    return result
+  end
   mode = mode or "constant"
   if not PAD_MODES[mode] then
     error(string.format("numlua.pad: invalid mode '%s'; expected %s",
@@ -1282,9 +1307,6 @@ function M.pad(t, pad_width, mode, value, reflect_type)
   if reflect_type == "odd" and mode ~= "reflect" and mode ~= "symmetric" then
     error("numlua.pad: reflect_type is only valid for reflect/symmetric", 2)
   end
-  local ndim = t:dim()
-  local dtype = t:dtype()
-  local pairs = pad_pair(pad_width, ndim)
 
   -- `value` is mode-specific, following NumPy's keyword names: the default
   -- fill for constant, end_values for linear_ramp, and stat_length for the
