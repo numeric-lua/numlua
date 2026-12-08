@@ -1330,7 +1330,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.broadcast_shapes(...)` | pure right-aligned shape arithmetic; returns a Lua table |
 | `numlua.tile(t, reps)` | repeat whole blocks (materialized); `reps` is a number or table |
 | `numlua.repeat_(t, repeats[, axis])` | repeat elements (materialized); `numlua["repeat"]` is the same function |
-| `numlua.flip(t, axis)` | reverse one axis or a table of axes (materialized) |
+| `numlua.flip(t[, axis])` | reverse one axis, a table of axes, or all axes when omitted (materialized) |
 | `numlua.fliplr(t)` | reverse axis 2; requires at least 2-D (materialized) |
 | `numlua.flipud(t)` | reverse axis 1; requires at least 1-D (materialized) |
 | `numlua.rot90(t[, k[, axes]])` | quarter-turn rotation; `k` is reduced modulo 4 and `axes` is a pair of 1-based axes (materialized; `k = 0` returns the input) |

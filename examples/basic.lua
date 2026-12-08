@@ -75,6 +75,9 @@ print("rollaxis shape: " ..
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())
+print("flip all:\n" .. numlua.flip(numlua.array({
+  { 1, 2 }, { 3, 4 },
+})):format())
 
 print("diag:\n" .. numlua.diag(numlua.array({ 1, 2, 3 })):format())
 print("tril:\n" .. numlua.tril(numlua.array({

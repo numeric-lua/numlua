@@ -5,11 +5,13 @@
 ### Added
 
 - Support multiple shifts/axes in `roll`.
+- Make `flip` reverse all axes when `axis` is omitted.
 
 ### Tests
 
-- 947 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
-  `test_roll_multi.lua` covers multi-axis rolling.
+- 952 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_roll_multi.lua` covers multi-axis rolling;
+  `test_flip_all.lua` covers whole-tensor flips.
 
 ## [0.29.0] — 2026-12-07
 

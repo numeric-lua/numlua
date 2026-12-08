@@ -503,8 +503,8 @@ contiguous layout. `transpose`, `swapaxes`, `moveaxis`, `atleast_*`,
 `put_along_axis`, `delete`, and `nanmedian`
 allocate independent storage (`rot90(t, 0)` returns the input); see
 [docs/api.md](docs/api.md#view-and-copy-boundaries) for the full boundary.
-`numlua.rot90` rotates in a 1-based axis plane (with `fliplr`/`flipud` as the
-axis-specific flips); `numlua.roll` accepts single or multiple shifts/axes and
+`numlua.flip` reverses all axes when `axis` is omitted; `numlua.rot90` rotates
+in a 1-based axis plane (with `fliplr`/`flipud` as the axis-specific flips); `numlua.roll` accepts single or multiple shifts/axes and
 `numlua.rollaxis` moves one axis to a 1-based destination and returns a view;
 `numlua.msort` is the first-axis sort alias.
 `numlua.diagonal` returns a writable view for non-empty
@@ -868,7 +868,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 947 tests.
+It currently contains 952 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

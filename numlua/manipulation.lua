@@ -807,7 +807,13 @@ end
 
 function M.flip(t, axis_value)
   tensor(t, "flip")
-  local axes = type(axis_value) == "table" and axis_value or { axis_value }
+  local axes
+  if axis_value == nil then
+    axes = {}
+    for index = 1, t:dim() do axes[index] = index end
+  else
+    axes = type(axis_value) == "table" and axis_value or { axis_value }
+  end
   local result = t
   for _, value in ipairs(axes) do
     result = result:flip(axis(value, t:dim(), "flip"))
