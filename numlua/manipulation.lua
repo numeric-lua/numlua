@@ -2107,8 +2107,41 @@ local function take_mode_indices(indices, size, mode, label, name)
   return torch.tensor(values, { dtype = "int64" })
 end
 
+local function take_index_input(value, name)
+  if value == nil then return nil end
+  if torch.is_tensor(value) then return value end
+  if type(value) == "number" then
+    if value % 1 ~= 0 then
+      error("numlua." .. name .. ": indices must be integers", 3)
+    end
+    return torch.tensor({ value }, { dtype = "int64" })
+  end
+  if type(value) ~= "table" then
+    error("numlua." .. name ..
+      " expects indices as a number, table, or integer tensor", 3)
+  end
+  local function check(entry)
+    if type(entry) == "boolean" then
+      error("numlua." .. name .. ": indices are not numeric", 3)
+    elseif type(entry) == "table" then
+      for index = 1, #entry do check(entry[index]) end
+    end
+  end
+  check(value)
+  local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+  if not ok then
+    error("numlua." .. name .. ": indices are not numeric", 3)
+  end
+  if converted:numel() > 0 and
+      not converted:eq(converted:round()):all():item() then
+    error("numlua." .. name .. ": indices must be integers", 3)
+  end
+  return converted:to("int64")
+end
+
 function M.take(t, indices, axis_value, mode)
   tensor(t, "take")
+  indices = take_index_input(indices, "take")
   check_take_indices(indices)
   mode = mode or "raise"
   if mode ~= "raise" and mode ~= "wrap" and mode ~= "clip" then

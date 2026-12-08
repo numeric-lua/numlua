@@ -652,6 +652,8 @@ print("take wrap: " .. table.concat(numlua.take(
   numlua.array({ 10, 20, 30 }),
   numlua.array({ 4, 5 }, { dtype = "int64" }), nil, "wrap"):totable(),
   ", "))
+print("take table: " .. table.concat(numlua.take(
+  numlua.array({ 10, 20, 30 }), { 1, 3 }):totable(), ", "))
 local written = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } })
 numlua.put_along_axis(written,
   numlua.array({ { 1 }, { 3 } }, { dtype = "int64" }),

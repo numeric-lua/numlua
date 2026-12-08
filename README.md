@@ -123,9 +123,9 @@ wrap `concatenate` with NumPy's rank promotion; `numlua.row_stack` aliases
 `vstack`, and `numlua.block` assembles nested rows of 2-D tiles. `numlua.append` flattens when no axis is given and always returns a
 new tensor.
 
-`numlua.take` uses the same 1-based indices and accepts scalar (0-D) or N-D
-integer index tensors. Negative indices count from the end, so `-1` selects the
-last element. A trailing `mode` of `"wrap"` or `"clip"` handles out-of-range
+`numlua.take` uses the same 1-based indices and accepts numbers, Lua tables,
+or scalar (0-D)/N-D integer index tensors. Negative indices count from the end,
+so `-1` selects the last element. A trailing `mode` of `"wrap"` or `"clip"` handles out-of-range
 indices like `np.take`; the default is `"raise"`. The index shape replaces the
 selected axis; a 0-D index removes it, matching `np.take`:
 
@@ -873,7 +873,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 972 tests.
+It currently contains 977 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

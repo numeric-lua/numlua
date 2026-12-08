@@ -204,6 +204,7 @@ local files = {
   "test_pad_mode_table.lua",
   "test_pad_callable.lua",
   "test_delete_mask.lua",
+  "test_take_table_indices.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

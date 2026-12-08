@@ -1347,7 +1347,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.unique(t[, options])` | sorted unique values, flat or along an axis, with optional index/inverse/counts |
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
-| `numlua.take(t, indices[, axis[, mode]])` | flatten when `axis` is omitted; negative indices count from the end; `mode` is `"raise"`/`"wrap"`/`"clip"` |
+| `numlua.take(t, indices[, axis[, mode]])` | `indices` may be a number/table/tensor; flatten when `axis` is omitted; `mode` is `"raise"`/`"wrap"`/`"clip"` |
 | `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; flattens when `axis` is omitted |
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment |
 | `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices or a boolean mask (new tensor) |
@@ -1425,8 +1425,9 @@ numlua.gradient(t, {0, 1, 3, 6}) -- coordinate spacing
 `broadcast_to` and `broadcast_arrays` follow NumPy's right-aligned rules,
 including 0-D inputs and zero-size axes: a size-1 axis broadcast against a
 zero-size axis produces a zero-size result, while mismatched non-1 axes raise
-`numlua.broadcast_arrays: incompatible shapes ...`. `take` requires an integer
-index tensor (`int64`, `int32`, `int16`, `int8`, or `uint8`). The index tensor
+`numlua.broadcast_arrays: incompatible shapes ...`. `take` accepts integer
+numbers, Lua tables, or integer index tensors (`int64`, `int32`, `int16`,
+`int8`, or `uint8`). The index tensor
 may have any rank, following NumPy's result-shape rule: the selected axis is
 replaced by the index shape, a 0-D index removes that axis (a scalar result
 when no axis is given), and an N-D index contributes all of its dimensions.

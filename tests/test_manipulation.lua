@@ -133,7 +133,7 @@ test("argsort and take use 1-based indices", function()
   local matrix = numlua.array({ { 3, 1 }, { 2, 4 } })
   local indices = numlua.argsort(matrix, 2)
   assert_tensor(indices, { { 2, 1 }, { 1, 2 } })
-  assert_error(function() numlua.take(t, { 1, 2 }) end, "indices must")
+  assert_tensor(numlua.take(t, { 1, 2 }), { 30, 10 })
 end)
 
 test("repeat with a table and no axis flattens", function()
