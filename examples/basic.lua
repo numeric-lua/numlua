@@ -656,6 +656,10 @@ print("take wrap: " .. table.concat(numlua.take(
   ", "))
 print("take table: " .. table.concat(numlua.take(
   numlua.array({ 10, 20, 30 }), { 1, 3 }):totable(), ", "))
+local xor_values, xor_indices = numlua.setxor1d(
+  numlua.array({ 1, 2 }), numlua.array({ 2, 3 }), false, true)
+print("setxor1d indices: " .. table.concat(xor_values:totable(), ", ") ..
+  " | " .. table.concat(xor_indices:totable(), ", "))
 local written = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } })
 numlua.put_along_axis(written,
   numlua.array({ { 1 }, { 3 } }, { dtype = "int64" }),

@@ -1540,8 +1540,9 @@ values in C order; `options.order = "F"` uses Fortran order, and
 `numlua.setdiff1d`, and `numlua.setxor1d` return sorted 1-D unique set results;
 `assume_unique = true` skips deduplication of the inputs.
 `return_indices = true` makes `intersect1d` return `values, left_indices,
-right_indices` and `setdiff1d` return `values, left_indices`, using 1-based
-source positions. `numlua.union1d` does not take those flags. `numlua.isin(element,
+right_indices`, `setdiff1d` return `values, left_indices`, and `setxor1d`
+return `values, indices`; indices are 1-based into the left input followed by
+the right input. `numlua.union1d` does not take those flags. `numlua.isin(element,
 test_elements[, invert])` returns a boolean mask with `element`'s shape;
 `numlua.in1d` is the flattened form.
 

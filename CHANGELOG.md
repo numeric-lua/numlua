@@ -12,10 +12,11 @@
 - Accept boolean masks in `delete`.
 - Accept Lua tables and scalar indices in `take`.
 - Accept array-like indices in `take_along_axis`/`put_along_axis`.
+- Add `return_indices` to `setxor1d`.
 
 ### Tests
 
-- 982 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 987 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -23,7 +24,8 @@
   `test_pad_callable.lua` covers callable padding;
   `test_delete_mask.lua` covers boolean deletion masks;
   `test_take_table_indices.lua` covers array-like take indices;
-  `test_along_axis_tables.lua` covers along-axis table indices.
+  `test_along_axis_tables.lua` covers along-axis table indices;
+  `test_setxor_indices.lua` covers setxor source indices.
 
 ## [0.29.0] — 2026-12-07
 

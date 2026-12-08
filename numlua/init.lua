@@ -4793,12 +4793,16 @@ function numlua.setdiff1d(left, right, assume_unique, return_indices)
   return values, torch.tensor(indices, { dtype = "int64" })
 end
 
-function numlua.setxor1d(left, right, assume_unique)
+function numlua.setxor1d(left, right, assume_unique, return_indices)
   if assume_unique ~= nil and type(assume_unique) ~= "boolean" then
     error("numlua.setxor1d: assume_unique must be a boolean or nil", 2)
   end
-  local a = set_sequence(left, "setxor1d")
-  local b = set_sequence(right, "setxor1d")
+  if return_indices ~= nil and type(return_indices) ~= "boolean" then
+    error("numlua.setxor1d: return_indices must be a boolean or nil", 2)
+  end
+  local raw_a = set_sequence(left, "setxor1d")
+  local raw_b = set_sequence(right, "setxor1d")
+  local a, b = raw_a, raw_b
   if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
   b = b:to(a:dtype())
   local a_values, b_values = a:totable(), b:totable()
@@ -4811,7 +4815,21 @@ function numlua.setxor1d(left, right, assume_unique)
     if not a_set[value] then result[#result + 1] = value end
   end
   local tensor = torch.tensor(result, { dtype = a:dtype() })
-  return assume_unique and tensor or numlua.unique(tensor)
+  local values = assume_unique and tensor or numlua.unique(tensor)
+  if not return_indices then return values end
+  local first = {}
+  local a_raw_values, b_raw_values = raw_a:totable(), raw_b:totable()
+  for index, value in ipairs(a_raw_values) do
+    if first[value] == nil then first[value] = index end
+  end
+  for index, value in ipairs(b_raw_values) do
+    if first[value] == nil then first[value] = #a_raw_values + index end
+  end
+  local indices = {}
+  for index, value in ipairs(values:totable()) do
+    indices[index] = first[value]
+  end
+  return values, torch.tensor(indices, { dtype = "int64" })
 end
 
 function numlua.isin(element, test_elements, invert)

@@ -254,7 +254,8 @@ axes, `numlua.broadcast` reports common-shape metadata plus an iterator, and
 `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
 `numlua.setxor1d` return sorted 1-D set results; the three binary helpers
 accept `assume_unique = true` to skip deduplication and `return_indices = true`
-for 1-based source positions;
+for 1-based source positions; `setxor1d` returns indices into the concatenated
+inputs;
 `numlua.isin` keeps the input shape and `numlua.in1d` returns a flat membership
 mask.
 
@@ -875,7 +876,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 982 tests.
+It currently contains 987 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -931,7 +932,8 @@ This is an MVP, not a complete NumPy replacement:
   modes; `extract` flattens both operands and
   permits a shorter condition prefix; `trim_zeros` is 1-D only;
 - set helpers return sorted 1-D unique results unless `assume_unique = true`;
-  `intersect1d`/`setdiff1d` can also return 1-based source indices; `isin`
+  `intersect1d`/`setdiff1d`/`setxor1d` can also return 1-based source indices;
+  `isin`
   preserves the input
   shape while `in1d` flattens; `fromstring` requires a non-empty text
   separator and does not implement binary parsing;
