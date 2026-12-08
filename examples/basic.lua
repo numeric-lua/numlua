@@ -389,6 +389,12 @@ print("pad reflect odd: " .. table.concat(numlua.pad(
 print("pad mode table:\n" .. numlua.pad(numlua.array({
   { 1, 2 }, { 3, 4 },
 }), 1, { "edge", "wrap" }):format())
+print("pad callable: " .. table.concat(numlua.pad(
+  numlua.array({ 1, 2, 3 }), 1, function(vector, before, after)
+    local output = {}
+    for _ = 1, before + vector:numel() + after do output[#output + 1] = 7 end
+    return output
+  end):totable(), ", "))
 print("Vandermonde:\n" .. numlua.vander(numlua.array({ 1, 2, 3 })):format())
 assert(numlua.identity(2):equal(numlua.eye(2)))
 print("eye rectangular:\n" .. numlua.eye(2, 3, { k = 1 }):format())

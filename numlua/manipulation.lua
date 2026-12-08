@@ -1265,6 +1265,60 @@ local PAD_MODES = {
   empty = true,
 }
 
+
+local function pad_callable(t, pairs, callback)
+  local result = t
+  local ndim = t:dim()
+  for dim = 1, ndim do
+    local before, after = pairs[dim][1], pairs[dim][2]
+    if before > 0 or after > 0 then
+      local size = result:size(dim)
+      local moved = M.moveaxis(result, dim, ndim)
+      local sizes = moved:sizes()
+      local count = 1
+      for index = 1, ndim - 1 do count = count * sizes[index] end
+      if count == 0 then
+        local shape = {}
+        for index = 1, ndim - 1 do shape[index] = sizes[index] end
+        shape[#shape + 1] = size + before + after
+        result = M.moveaxis(torch.empty(shape, { dtype = result:dtype() }),
+          ndim, dim)
+      else
+        local rows = moved:reshape(count, size)
+        local outputs = {}
+        for row = 1, count do
+          local value = callback(rows:select(1, row), before, after)
+          local tensor
+          if torch.is_tensor(value) then
+            tensor = value
+          elseif type(value) == "table" then
+            local ok, converted = pcall(torch.tensor, value,
+              { dtype = result:dtype() })
+            if not ok then
+              error("numlua.pad: callable mode returned non-numeric data", 2)
+            end
+            tensor = converted
+          else
+            error("numlua.pad: callable mode must return a tensor or table", 2)
+          end
+          tensor = tensor:reshape(-1):to(result:dtype())
+          if tensor:numel() ~= size + before + after then
+            error(string.format(
+              "numlua.pad: callable mode returned %d values, expected %d",
+              tensor:numel(), size + before + after), 2)
+          end
+          outputs[row] = tensor
+        end
+        local shape = {}
+        for index = 1, ndim - 1 do shape[index] = sizes[index] end
+        shape[#shape + 1] = size + before + after
+        result = M.moveaxis(torch.stack(outputs, 1):reshape(shape), ndim, dim)
+      end
+    end
+  end
+  return result
+end
+
 local PAD_MODE_LIST = "'constant', 'edge', 'empty', 'linear_ramp', " ..
   "'maximum', 'mean', 'median', 'minimum', 'reflect', 'symmetric', or 'wrap'"
 
@@ -1273,6 +1327,15 @@ function M.pad(t, pad_width, mode, value, reflect_type)
   local ndim = t:dim()
   local dtype = t:dtype()
   local pairs = pad_pair(pad_width, ndim)
+  if type(mode) == "function" then
+    if value ~= nil then
+      error("numlua.pad: callable mode does not accept a value", 2)
+    end
+    if reflect_type ~= nil then
+      error("numlua.pad: callable mode does not accept reflect_type", 2)
+    end
+    return pad_callable(t, pairs, mode)
+  end
   if type(mode) == "table" then
     if #mode ~= ndim then
       error("numlua.pad: mode table must have one entry per axis", 2)

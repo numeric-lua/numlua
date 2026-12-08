@@ -141,7 +141,7 @@ print(numlua.take(grid,
 Padding follows `np.pad` for constant, edge, empty, linear ramp, maximum,
 mean, median, minimum, reflect, symmetric, and periodic wrap modes; reflect and
 symmetric accept `reflect_type = "odd"`. `mode` may also be a table with one
-mode per axis. The optional fill
+mode per axis, or a Lua callable applied to each 1-D slice. The optional fill
 argument is mode-specific: `constant_values` for constant, `end_values` for
 linear ramp, and `stat_length` for the statistic modes. Each accepts a number,
 a before/after pair, or one entry per axis:
@@ -549,7 +549,8 @@ to a sorted bins tensor; NumPy's equivalent result is 0-based.
 `put` is the exception: it writes into its input tensor in place and returns
 it. `pad` supports `constant`, `edge`, `linear_ramp`, `maximum`, `mean`,
 `median`, `minimum`, `reflect`, `symmetric`, `wrap`, and `empty` modes; `mode`
-may instead be a per-axis table. Its fill value may be a number, a
+may instead be a per-axis table or a callable receiving `(vector, before,
+after)`. Its fill value may be a number, a
 `{before, after}` pair broadcast over every axis, or a table with one entry per
 axis (each a number or pair), matching NumPy's `constant_values`, `end_values`,
 and `stat_length` forms.
@@ -871,7 +872,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 962 tests.
+It currently contains 967 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
