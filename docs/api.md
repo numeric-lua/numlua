@@ -1348,8 +1348,8 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
 | `numlua.take(t, indices[, axis[, mode]])` | `indices` may be a number/table/tensor; flatten when `axis` is omitted; `mode` is `"raise"`/`"wrap"`/`"clip"` |
-| `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; flattens when `axis` is omitted |
-| `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment |
+| `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; indices may be a tensor/table; flattens when `axis` is omitted |
+| `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment; indices may be a tensor/table |
 | `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices or a boolean mask (new tensor) |
 | `numlua.insert(t, positions, values[, axis])` | insert at one or more 1-based positions |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
@@ -1563,9 +1563,10 @@ numlua.argwhere(a) -- {{1, 2}, {2, 1}, {2, 3}}
 ```
 
 `numlua.take_along_axis(t, indices[, axis])` is the per-slice companion to
-`take`, matching `np.take_along_axis`. `indices` must be an integer tensor with
-the same rank as `t` and the usual integer index dtypes (`int64`, `int32`,
-`int16`, `int8`, or `uint8`). `axis` selects the axis to index; when it is
+`take`, matching `np.take_along_axis`. `indices` may be an integer tensor or
+integer Lua table with the same rank as `t`; tensor indices use the usual
+integer dtypes (`int64`, `int32`, `int16`, `int8`, or `uint8`). `axis`
+selects the axis to index; when it is
 omitted or `nil`, both operands are flattened in C order and `indices` must be
 1-D. Non-axis dimensions may match or be 1 in either operand, following
 NumPy's broadcasting rule, and the length along `axis` comes from `indices`; it
@@ -1688,7 +1689,8 @@ scalar to the last-two-axis diagonal of an N-D tensor; `wrap = true` repeats
 the diagonal across tall matrices.
 
 `numlua.put_along_axis(t, indices, values, axis)` is the per-slice counterpart
-of `put`: `indices` and `t` must have the same rank, non-axis dimensions may
+of `put`: `indices` may be an integer tensor or table and must have the same
+rank as `t`, non-axis dimensions may
 match or be 1 in either operand, and the selected axis length comes from
 `indices`. Values may be scalar/one-element or match the indices/broadcast
 shape; they are cast to the input dtype. Negative indices count from the end,

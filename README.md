@@ -157,8 +157,9 @@ print(numlua.pad(numlua.array({ 1, 2, 3, 4, 5 }), { 2, 3 },
 -- tensor([5., 3., 1., 2., 3., 4., 5., 2., -1., -4.])
 ```
 
-Per-slice selection follows `np.take_along_axis`; combining it with `argsort`
-sorts along one axis without a separate sort function:
+Per-slice selection follows `np.take_along_axis`; index tensors or integer
+Lua tables are accepted. Combining it with `argsort` sorts along one axis
+without a separate sort function:
 
 ```lua
 local matrix = numlua.array({ { 10, 30, 20 }, { 60, 40, 50 } })
@@ -530,7 +531,8 @@ flat positions with cyclically repeated values, and `numlua.fill_diagonal`
 writes the last-two-axis diagonal of an N-D tensor, optionally wrapping tall
 matrices.
 `numlua.put_along_axis` writes per-slice values in place (broadcasting singleton
-input dimensions and scalar or matching values). `numlua.delete` removes
+input dimensions and scalar or matching values; indices may be a tensor or
+integer table). `numlua.delete` removes
 1-based or negative indices or a boolean mask, flattening when no axis is
 given.
 `numlua.diag_indices_from`, `numlua.tril_indices_from`, and
@@ -873,7 +875,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 977 tests.
+It currently contains 982 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -920,8 +922,9 @@ This is an MVP, not a complete NumPy replacement:
   along the first result axis, and `iqr` is `quantile(0.75) - quantile(0.25)`.
   `quantile`/`percentile`/`nanquantile`/`nanpercentile` support
   linear/lower/higher/midpoint/nearest interpolation;
-- `put_along_axis` broadcasts singleton non-axis input dimensions but requires
-  values to be scalar or match the indices/broadcast size; `delete` accepts
+- `put_along_axis` accepts index tensors/tables, broadcasts singleton non-axis
+  input dimensions, and requires values to be scalar or match the
+  indices/broadcast size; `delete` accepts
   integer indices/tables or boolean masks, not Python-style slice objects;
   `insert` supports one or more 1-based positions with scalar broadcast;
 - `choose` uses 0-based integer indices and accepts `raise`/`wrap`/`clip`

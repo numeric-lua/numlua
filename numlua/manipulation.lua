@@ -2270,6 +2270,7 @@ end
 
 function M.take_along_axis(t, indices, axis_value)
   tensor(t, "take_along_axis")
+  indices = take_index_input(indices, "take_along_axis")
   check_along_indices(indices)
   if axis_value == nil then
     -- NumPy flattens both operands when axis is None and requires a 1-D
@@ -2331,6 +2332,7 @@ end
 -- indices or be 1 (broadcast).
 function M.put_along_axis(t, indices, values, axis_value)
   tensor(t, "put_along_axis")
+  indices = take_index_input(indices, "put_along_axis")
   check_along_indices(indices, "put_along_axis")
   local ndim = t:dim()
   if indices:dim() ~= ndim then

@@ -614,6 +614,8 @@ print("copy/contiguous shapes: " .. table.concat(numlua.shape(contiguous), " x "
 local matrix = numlua.array({ { 10, 30, 20 }, { 60, 40, 50 } })
 local sorted = numlua.take_along_axis(matrix, numlua.argsort(matrix, 2), 2)
 print("argsort + take_along_axis:\n" .. sorted:format())
+print("take_along_axis table:\n" .. numlua.take_along_axis(
+  matrix, { { 2, 1 }, { 2, 1 } }, 2):format())
 assert(sorted:equal(numlua.array({ { 10, 20, 30 }, { 40, 50, 60 } })))
 
 print("sort values:\n" .. numlua.sort(matrix):format())
