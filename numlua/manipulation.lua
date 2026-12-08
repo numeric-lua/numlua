@@ -888,14 +888,39 @@ end
 
 function M.roll(t, shift, axis_value)
   tensor(t, "roll")
-  if type(shift) ~= "number" or shift % 1 ~= 0 then
-    error("numlua.roll: shift must be an integer", 2)
+  local shifts = type(shift) == "table" and shift or { shift }
+  if #shifts == 0 then
+    error("numlua.roll: shift must not be empty", 2)
+  end
+  for index = 1, #shifts do
+    local value = shifts[index]
+    if type(value) ~= "number" or value % 1 ~= 0 then
+      error("numlua.roll: shifts must be integers", 2)
+    end
   end
   if axis_value == nil then
+    if type(shift) == "table" then
+      local total = 0
+      for index = 1, #shifts do total = total + shifts[index] end
+      shifts = { total }
+    end
     local flat = t:reshape({ t:numel() })
-    return roll_axis(flat, shift, 1):reshape(t:sizes())
+    return roll_axis(flat, shifts[1], 1):reshape(t:sizes())
   end
-  return roll_axis(t, shift, axis(axis_value, t:dim(), "roll"))
+  local axes = type(axis_value) == "table" and axis_value or { axis_value }
+  if type(shift) ~= "table" and #axes > 1 then
+    shifts = {}
+    for index = 1, #axes do shifts[index] = shift end
+  end
+  if #axes ~= #shifts then
+    error("numlua.roll: shift and axis lengths differ", 2)
+  end
+  local result = t
+  for index = 1, #axes do
+    result = roll_axis(result, shifts[index],
+      axis(axes[index], t:dim(), "roll"))
+  end
+  return result
 end
 
 local function pad_entry(pair)

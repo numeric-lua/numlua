@@ -198,6 +198,7 @@ local files = {
   "test_take_mode.lua",
   "test_choose_mode.lua",
   "test_insert_multiple.lua",
+  "test_roll_multi.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Support multiple shifts/axes in `roll`.
+
+### Tests
+
+- 947 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_roll_multi.lua` covers multi-axis rolling.
+
 ## [0.29.0] — 2026-12-07
 
 ### Added
