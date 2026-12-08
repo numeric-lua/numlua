@@ -2139,6 +2139,19 @@ end
 
 local function delete_keep_positions(value, size, name)
   local raw = {}
+  if torch.is_tensor(value) and value:dtype() == "bool" then
+    raw = value:reshape(-1):totable()
+    if #raw ~= size then
+      error(string.format(
+        "numlua.%s: boolean mask has %d entries for size %d",
+        name, #raw, size), 2)
+    end
+    local keep = {}
+    for index = 1, size do
+      if not raw[index] then keep[#keep + 1] = index end
+    end
+    return torch.tensor(keep, { dtype = "int64" })
+  end
   if torch.is_tensor(value) then
     if not TAKE_INDEX_DTYPES[value:dtype()] then
       error("numlua." .. name .. ": indices must have an integer dtype", 2)
@@ -2151,6 +2164,22 @@ local function delete_keep_positions(value, size, name)
   else
     error("numlua." .. name .. " expects indices as a number, table, or " ..
       "integer tensor", 2)
+  end
+  local boolean = #raw > 0
+  for index = 1, #raw do
+    if type(raw[index]) ~= "boolean" then boolean = false break end
+  end
+  if boolean then
+    if #raw ~= size then
+      error(string.format(
+        "numlua.%s: boolean mask has %d entries for size %d",
+        name, #raw, size), 2)
+    end
+    local keep = {}
+    for index = 1, size do
+      if not raw[index] then keep[#keep + 1] = index end
+    end
+    return torch.tensor(keep, { dtype = "int64" })
   end
 
   local removed = {}

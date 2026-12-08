@@ -1350,7 +1350,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.take(t, indices[, axis[, mode]])` | flatten when `axis` is omitted; negative indices count from the end; `mode` is `"raise"`/`"wrap"`/`"clip"` |
 | `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; flattens when `axis` is omitted |
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment |
-| `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices (new tensor) |
+| `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices or a boolean mask (new tensor) |
 | `numlua.insert(t, positions, values[, axis])` | insert at one or more 1-based positions |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
 | `numlua.apply_along_axis(func, axis, t[, ...])` | call `func` on each 1-D slice along `axis` (materialized) |
@@ -1696,7 +1696,8 @@ the input is mutated, and `t` is returned.
 `numlua.delete(t, obj[, axis])` returns a new tensor with the selected indices
 removed. With no axis the input is flattened first; otherwise slices are
 removed along the 1-based axis. `obj` may be an integer, a table/tensor of
-integers, or negative indices; slice objects are not supported.
+integers, negative indices, or a boolean mask with one entry per axis position;
+slice objects are not supported.
 
 `numlua.insert(t, positions, values[, axis])` returns a new tensor with
 `values` inserted at one or more 1-based positions (`size + 1` appends;

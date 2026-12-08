@@ -531,7 +531,8 @@ writes the last-two-axis diagonal of an N-D tensor, optionally wrapping tall
 matrices.
 `numlua.put_along_axis` writes per-slice values in place (broadcasting singleton
 input dimensions and scalar or matching values). `numlua.delete` removes
-1-based or negative indices, flattening when no axis is given.
+1-based or negative indices or a boolean mask, flattening when no axis is
+given.
 `numlua.diag_indices_from`, `numlua.tril_indices_from`, and
 `numlua.triu_indices_from` derive 1-based coordinate vectors from an input
 shape; `numlua.mask_indices(n, mask_func[, k])` calls a mask callback on an
@@ -872,7 +873,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 967 tests.
+It currently contains 972 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -921,8 +922,8 @@ This is an MVP, not a complete NumPy replacement:
   linear/lower/higher/midpoint/nearest interpolation;
 - `put_along_axis` broadcasts singleton non-axis input dimensions but requires
   values to be scalar or match the indices/broadcast size; `delete` accepts
-  integer indices/tables, not Python-style slice objects; `insert` supports one
-  one or more 1-based positions with scalar broadcast;
+  integer indices/tables or boolean masks, not Python-style slice objects;
+  `insert` supports one or more 1-based positions with scalar broadcast;
 - `choose` uses 0-based integer indices and accepts `raise`/`wrap`/`clip`
   modes; `extract` flattens both operands and
   permits a shorter condition prefix; `trim_zeros` is 1-D only;

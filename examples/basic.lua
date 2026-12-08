@@ -660,6 +660,8 @@ print("put_along_axis:\n" .. written:format())
 print("delete: " .. table.concat(numlua.delete(
   numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } }), 2, 2):reshape(-1)
   :totable(), ", "))
+print("delete mask: " .. table.concat(numlua.delete(
+  numlua.array({ 1, 2, 3 }), { true, false, true }):totable(), ", "))
 print("insert: " .. table.concat(numlua.insert(
   numlua.array({ 1, 2, 3 }), 2, 9):totable(), ", "))
 print("insert multiple: " .. table.concat(numlua.insert(
