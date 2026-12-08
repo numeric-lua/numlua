@@ -1336,7 +1336,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.rot90(t[, k[, axes]])` | quarter-turn rotation; `k` is reduced modulo 4 and `axes` is a pair of 1-based axes (materialized; `k = 0` returns the input) |
 | `numlua.roll(t, shift[, axis])` | cyclic shift; shift/axis may be tables; flattens and sums shifts when `axis` is omitted |
 | `numlua.rollaxis(t, axis[, start])` | move one axis to a 1-based destination (view) |
-| `numlua.pad(t, pad_width[, mode[, value]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific (materialized) |
+| `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"` (materialized) |
 | `numlua.diff(t[, n[, axis[, prepend[, append]]]])` | default axis is the last; optional edge values |
 | `numlua.ediff1d(t[, to_end[, to_begin]])` | flatten, difference, and add optional edges |
 | `numlua.gradient(t[, spacing[, axis[, options]]])` | edge/central differences; `options.edge_order` is 1 or 2 |
@@ -1710,7 +1710,8 @@ must match the input rank and non-axis dimensions.
 pairs pads each axis separately. `"edge"` repeats the first and last values,
 `"empty"` leaves the padding uninitialized while copying the original center,
 `"reflect"` mirrors without repeating the edge, `"symmetric"` mirrors with the
-edge included, and `"wrap"` repeats each axis cyclically, accepting widths
+edge included, and `reflect_type = "odd"` reflects around the edge value
+(`2*edge - value`), and `"wrap"` repeats each axis cyclically, accepting widths
 larger than the axis. `"linear_ramp"` fills each side with a linear ramp from
 `value` to the adjacent edge value, excluding the edge itself, so it matches
 `np.pad(..., mode="linear_ramp")`. `"maximum"`, `"mean"`, `"median"`, and

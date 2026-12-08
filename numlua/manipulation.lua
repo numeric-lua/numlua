@@ -1268,12 +1268,19 @@ local PAD_MODES = {
 local PAD_MODE_LIST = "'constant', 'edge', 'empty', 'linear_ramp', " ..
   "'maximum', 'mean', 'median', 'minimum', 'reflect', 'symmetric', or 'wrap'"
 
-function M.pad(t, pad_width, mode, value)
+function M.pad(t, pad_width, mode, value, reflect_type)
   tensor(t, "pad")
   mode = mode or "constant"
   if not PAD_MODES[mode] then
     error(string.format("numlua.pad: invalid mode '%s'; expected %s",
       tostring(mode), PAD_MODE_LIST), 2)
+  end
+  reflect_type = reflect_type or "even"
+  if reflect_type ~= "even" and reflect_type ~= "odd" then
+    error("numlua.pad: reflect_type must be 'even' or 'odd'", 2)
+  end
+  if reflect_type == "odd" and mode ~= "reflect" and mode ~= "symmetric" then
+    error("numlua.pad: reflect_type is only valid for reflect/symmetric", 2)
   end
   local ndim = t:dim()
   local dtype = t:dtype()
@@ -1398,8 +1405,24 @@ function M.pad(t, pad_width, mode, value)
         end
         result = torch.cat(parts, dim)
       else
-        result = result:index_select(dim,
+        local padded = result:index_select(dim,
           pad_indices(result:size(dim), before, after, mode))
+        if reflect_type == "odd" then
+          local edge_before = result:narrow(dim, 1, 1)
+          local edge_after = result:narrow(dim, result:size(dim), 1)
+          if before > 0 then
+            local part = padded:narrow(dim, 1, before)
+            local doubled = edge_before:clone():mul(2):expand(part:sizes())
+            part:copy_(doubled:sub(part))
+          end
+          if after > 0 then
+            local part = padded:narrow(dim, padded:size(dim) - after + 1,
+              after)
+            local doubled = edge_after:clone():mul(2):expand(part:sizes())
+            part:copy_(doubled:sub(part))
+          end
+        end
+        result = padded
       end
     end
   end

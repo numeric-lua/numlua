@@ -139,7 +139,8 @@ print(numlua.take(grid,
 ```
 
 Padding follows `np.pad` for constant, edge, empty, linear ramp, maximum,
-mean, median, minimum, reflect, symmetric, and periodic wrap modes. The optional fill
+mean, median, minimum, reflect, symmetric, and periodic wrap modes; reflect and
+symmetric accept `reflect_type = "odd"`. The optional fill
 argument is mode-specific: `constant_values` for constant, `end_values` for
 linear ramp, and `stat_length` for the statistic modes. Each accepts a number,
 a before/after pair, or one entry per axis:
@@ -868,7 +869,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 952 tests.
+It currently contains 957 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

@@ -6,12 +6,14 @@
 
 - Support multiple shifts/axes in `roll`.
 - Make `flip` reverse all axes when `axis` is omitted.
+- Add `reflect_type = "odd"` to `pad`.
 
 ### Tests
 
-- 952 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 957 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
-  `test_flip_all.lua` covers whole-tensor flips.
+  `test_flip_all.lua` covers whole-tensor flips;
+  `test_pad_reflect_type.lua` covers odd reflection.
 
 ## [0.29.0] — 2026-12-07
 
