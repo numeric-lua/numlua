@@ -1364,7 +1364,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.diag_indices(n[, ndim[, opts]])` | diagonal coordinate vectors |
 | `numlua.tril_indices(n[, k[, m[, opts]]])` / `triu_indices` | triangular coordinate vectors |
 | `numlua.diag_indices_from(t)` / `tril_indices_from` / `triu_indices_from` | shape-derived coordinate vectors |
-| `numlua.ravel_multi_index(coords, dims[, order])` | 1-based coordinates to 1-based flat indices |
+| `numlua.ravel_multi_index(coords, dims[, order[, mode]])` | 1-based coordinates to 1-based flat indices; `mode` is `raise`/`wrap`/`clip` |
 | `numlua.unravel_index(indices, dims[, order])` | 1-based flat indices to coordinate tensors |
 
 `numlua.diff` prepend/append values may be numbers (filling one slice) or
@@ -1374,10 +1374,11 @@ tensors/tables with the input's rank and matching non-axis dimensions.
 `numlua.broadcast_shapes(...)` accepts shape tables (including `{}` for a 0-D
 shape) and returns the broadcast result table without allocating a tensor.
 
-`numlua.ravel_multi_index(coords, dims[, order])` and
+`numlua.ravel_multi_index(coords, dims[, order[, mode]])` and
 `numlua.unravel_index(indices, dims[, order])` convert between 1-based
 coordinate vectors and 1-based flat indices. `order` is `"C"` (default) or
-`"F"`; coordinate and result tensors use `int64`.
+`"F"`; `mode` is `"raise"` (default), `"wrap"`, or `"clip"` for
+out-of-range coordinates. Coordinate and result tensors use `int64`.
 
 `numlua.partition(t, kth[, axis])` and `numlua.argpartition(t, kth[, axis])`
 return fully sorted values/indices; this satisfies `np.partition`'s kth-position

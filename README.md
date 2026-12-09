@@ -878,7 +878,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1007 tests.
+It currently contains 1012 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -1061,8 +1061,9 @@ This is an MVP, not a complete NumPy replacement:
   shift counts;
   `fromiter` requires a dtype and stops early at `nil`; `mask_indices` requires
   an `n x n` mask callback;
-- `numlua.ravel_multi_index`/`numlua.unravel_index` use 1-based coordinates and flat indices,
-  support `"C"`/`"F"` order, and return `int64` tensors;
+- `numlua.ravel_multi_index`/`numlua.unravel_index` use 1-based coordinates
+  and flat indices, support `"C"`/`"F"` order, and return `int64` tensors;
+  `ravel_multi_index` accepts `raise`/`wrap`/`clip` modes;
 - elementwise ufuncs delegate dtype promotion to ATen, not NumPy's promotion
   rules or `numlua.promote_types`; integral input to transcendental functions
   becomes `float32`, and integer division becomes `float32`;

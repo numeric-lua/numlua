@@ -3086,13 +3086,18 @@ end
 
 -- ravel_multi_index converts 1-based coordinate vectors into 1-based flat
 -- indices using C (default) or Fortran stride order.
-function M.ravel_multi_index(coords, dims, order)
+function M.ravel_multi_index(coords, dims, order, mode)
   if type(coords) ~= "table" or #coords == 0 then
     error("numlua.ravel_multi_index expects a non-empty table of coordinate " ..
       "vectors", 2)
   end
   dims = index_dims(dims, "ravel_multi_index")
   order = index_order(order, "ravel_multi_index")
+  mode = mode or "raise"
+  if mode ~= "raise" and mode ~= "wrap" and mode ~= "clip" then
+    error("numlua.ravel_multi_index: mode must be 'raise', 'wrap', or 'clip'",
+      2)
+  end
   if #coords ~= #dims then
     error("numlua.ravel_multi_index: coordinate count does not match dims", 2)
   end
@@ -3126,7 +3131,11 @@ function M.ravel_multi_index(coords, dims, order)
   local flat = torch.zeros(count, { dtype = "int64" })
   for index = 1, #dims do
     local vector = vectors[index]
-    if vector:numel() > 0 then
+    if mode == "wrap" then
+      vector = vector:sub(1):remainder(dims[index]):add(1)
+    elseif mode == "clip" then
+      vector = vector:clamp(1, dims[index])
+    elseif vector:numel() > 0 then
       local lowest, highest = vector:min():item(), vector:max():item()
       if lowest < 1 or highest > dims[index] then
         error(string.format(

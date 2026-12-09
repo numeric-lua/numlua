@@ -377,6 +377,8 @@ print("random multivariate_hypergeometric:\n" ..
   numlua.random.multivariate_hypergeometric({ 5, 3, 2 }, 4, { 2 }):format())
 print("ravel: " .. table.concat(numlua.ravel_multi_index(
   { { 1, 2 }, { 2, 3 } }, { 2, 3 }):totable(), ", "))
+print("ravel wrap: " .. table.concat(numlua.ravel_multi_index(
+  { { 3, 4 }, { 2, 3 } }, { 2, 3 }, "C", "wrap"):totable(), ", "))
 local row, column = numlua.unravel_index(
   numlua.array({ 2, 6 }, { dtype = "int64" }), { 2, 3 })
 print("unravel: " .. table.concat(row:totable(), ", ") .. " / " ..

@@ -16,10 +16,11 @@
 - Add `numlua.slice` objects for `delete` and `insert`.
 - Include the append position in `insert` slices.
 - Accept negative destinations in `rollaxis`.
+- Add `wrap`/`clip` modes to `ravel_multi_index`.
 
 ### Tests
 
-- 1007 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1012 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -32,7 +33,8 @@
   `test_delete_slice.lua` covers slice deletion;
   `test_insert_slice.lua` covers slice insertion;
   `test_insert_slice_append.lua` covers append-bound slices;
-  `test_rollaxis_negative.lua` covers negative destinations.
+  `test_rollaxis_negative.lua` covers negative destinations;
+  `test_ravel_mode.lua` covers coordinate modes.
 
 ## [0.29.0] — 2026-12-07
 
