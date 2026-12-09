@@ -155,9 +155,11 @@ function numlua.frombuffer(data, dtype, count, offset)
     error("numlua.frombuffer expects a string buffer", 2)
   end
   dtype = dtype or "uint8"
-  if dtype ~= "uint8" and dtype ~= "int8" and dtype ~= "bool" then
-    error("numlua.frombuffer: supported dtypes are 'uint8', 'int8', and " ..
-      "'bool'", 2)
+  local widths = { uint8 = 1, int8 = 1, bool = 1, int16 = 2, int32 = 4 }
+  local width = widths[dtype]
+  if width == nil then
+    error("numlua.frombuffer: supported dtypes are 'uint8', 'int8', " ..
+      "'int16', 'int32', and 'bool'", 2)
   end
   offset = offset or 0
   if type(offset) ~= "number" or offset % 1 ~= 0 or offset < 0 then
@@ -167,22 +169,34 @@ function numlua.frombuffer(data, dtype, count, offset)
   if available < 0 then
     error("numlua.frombuffer: offset exceeds the buffer length", 2)
   end
-  count = count == nil and available or count
+  local elements = math.floor(available / width)
+  count = count == nil and elements or count
   if type(count) ~= "number" or count % 1 ~= 0 or count < 0 then
     error("numlua.frombuffer: count must be a non-negative integer or nil", 2)
   end
-  if count > available then
-    error("numlua.frombuffer: requested bytes exceed the buffer length", 2)
+  if count > elements then
+    error("numlua.frombuffer: requested elements exceed the buffer length", 2)
   end
   local values = {}
   for index = 1, count do
-    local byte = data:byte(offset + index)
-    if dtype == "uint8" then
-      values[index] = byte
-    elseif dtype == "int8" then
-      values[index] = byte >= 128 and byte - 256 or byte
+    local start = offset + (index - 1) * width
+    if width == 1 then
+      local byte = data:byte(start + 1)
+      if dtype == "uint8" then
+        values[index] = byte
+      elseif dtype == "int8" then
+        values[index] = byte >= 128 and byte - 256 or byte
+      else
+        values[index] = byte ~= 0
+      end
     else
-      values[index] = byte ~= 0
+      local value = 0
+      for byte_index = 1, width do
+        value = value + data:byte(start + byte_index) * 256 ^ (byte_index - 1)
+      end
+      local limit = 2 ^ (8 * width - 1)
+      if value >= limit then value = value - 2 ^ (8 * width) end
+      values[index] = value
     end
   end
   return torch.tensor(values, { dtype = dtype })
