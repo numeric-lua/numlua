@@ -679,6 +679,8 @@ print("insert multiple: " .. table.concat(numlua.insert(
 print("insert slice: " .. table.concat(numlua.insert(
   numlua.array({ 1, 2, 3 }), numlua.slice(1, 2), { 9, 8 }):totable(),
   ", "))
+print("insert append slice: " .. table.concat(numlua.insert(
+  numlua.array({ 1, 2 }), numlua.slice(3, 3), { 7 }):totable(), ", "))
 print("trim_zeros: " .. table.concat(numlua.trim_zeros(
   numlua.array({ 0, 1, 2, 0 })):totable(), ", "))
 

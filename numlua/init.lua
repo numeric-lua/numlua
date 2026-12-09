@@ -2512,16 +2512,17 @@ local function insert_positions(obj, size, name)
     local step = obj.step or 1
     local start = obj.start
     local stop = obj.stop
+    local limit = size + 1
     if step > 0 then
       start = start == nil and 1 or start
-      stop = stop == nil and size or stop
+      stop = stop == nil and limit or stop
     else
-      start = start == nil and size or start
+      start = start == nil and limit or start
       stop = stop == nil and 1 or stop
     end
     if start < 0 then start = size + start + 1 end
     if stop < 0 then stop = size + stop + 1 end
-    if start < 1 or start > size or stop < 1 or stop > size then
+    if start < 1 or start > limit or stop < 1 or stop > limit then
       error("numlua." .. name .. ": slice bounds are out of range", 2)
     end
     raw = {}

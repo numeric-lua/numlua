@@ -1712,7 +1712,8 @@ defaults to 1 and must be a non-zero integer; negative steps are supported.
 
 `numlua.insert(t, positions, values[, axis])` returns a new tensor with
 `values` inserted at one or more 1-based positions or a `numlua.slice`
-(`size + 1` appends; negative positions count from the end). A scalar payload broadcasts over
+(`size + 1` appends; negative positions count from the end). Insert slices may
+include `size + 1` and default to all positions through the append position. A scalar payload broadcasts over
 multiple positions; otherwise the payload length/axis must match the number of
 positions. With no axis both operands are flattened. With an axis, `values`
 must match the input rank and non-axis dimensions.
