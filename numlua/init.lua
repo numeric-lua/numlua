@@ -150,6 +150,110 @@ function numlua.asarray(value, opts)
   return apply_ndmin(result, ndmin)
 end
 
+local function tobuffer_u32(value)
+  local bytes = {}
+  for index = 1, 4 do
+    bytes[index] = value % 256
+    value = math.floor(value / 256)
+  end
+  return string.char(unpack(bytes))
+end
+
+local function tobuffer_float32(value)
+  local bits
+  if value ~= value then
+    bits = 2143289344
+  elseif value == math.huge then
+    bits = 2139095040
+  elseif value == -math.huge then
+    bits = 4286578688
+  elseif value == 0 then
+    bits = 0
+  else
+    local sign = value < 0 and 1 or 0
+    value = math.abs(value)
+    local mantissa, exponent = math.frexp(value)
+    local biased = exponent + 126
+    local fraction
+    if biased <= 0 then
+      fraction = math.floor(value / 2 ^ -149 + 0.5)
+      biased = 0
+    else
+      fraction = math.floor((mantissa * 2 - 1) * 2 ^ 23 + 0.5)
+      if fraction >= 2 ^ 23 then fraction, biased = 0, biased + 1 end
+      if biased >= 255 then fraction, biased = 0, 255 end
+    end
+    bits = sign * 2 ^ 31 + biased * 2 ^ 23 + fraction
+  end
+  return tobuffer_u32(bits)
+end
+
+local function tobuffer_float64(value)
+  local low, high
+  if value ~= value then
+    low, high = 0, 2146959360
+  elseif value == math.huge then
+    low, high = 0, 2146435072
+  elseif value == -math.huge then
+    low, high = 0, 4294967296 - 1048576
+  elseif value == 0 then
+    low, high = 0, 0
+  else
+    local sign = value < 0 and 1 or 0
+    value = math.abs(value)
+    local mantissa, exponent = math.frexp(value)
+    local biased = exponent + 1022
+    local fraction
+    if biased <= 0 then
+      fraction = math.floor(value / 2 ^ -1074 + 0.5)
+      biased = 0
+    else
+      fraction = math.floor((mantissa * 2 - 1) * 2 ^ 52 + 0.5)
+      if fraction >= 2 ^ 52 then fraction, biased = 0, biased + 1 end
+      if biased >= 2047 then fraction, biased = 0, 2047 end
+    end
+    low = fraction % 2 ^ 32
+    high = sign * 2 ^ 31 + biased * 2 ^ 20 + math.floor(fraction / 2 ^ 32)
+  end
+  return tobuffer_u32(low) .. tobuffer_u32(high)
+end
+
+function numlua.tobytes(t)
+  check_tensor(t, "tobytes")
+  local dtype = t:dtype()
+  local supported = {
+    uint8 = true, int8 = true, bool = true, int16 = true, int32 = true,
+    float32 = true, float64 = true,
+  }
+  if not supported[dtype] then
+    error("numlua.tobytes: unsupported dtype '" .. dtype .. "'", 2)
+  end
+  local values = t:reshape(-1):totable()
+  local parts = {}
+  for index = 1, #values do
+    local value = values[index]
+    if dtype == "uint8" then
+      parts[#parts + 1] = string.char(value % 256)
+    elseif dtype == "int8" then
+      parts[#parts + 1] = string.char(value % 256)
+    elseif dtype == "bool" then
+      parts[#parts + 1] = string.char(value and 1 or 0)
+    elseif dtype == "int16" then
+      local unsigned = value % 65536
+      parts[#parts + 1] = string.char(unsigned % 256,
+        math.floor(unsigned / 256) % 256)
+    elseif dtype == "int32" then
+      local unsigned = value % 2 ^ 32
+      parts[#parts + 1] = tobuffer_u32(unsigned)
+    elseif dtype == "float32" then
+      parts[#parts + 1] = tobuffer_float32(value)
+    else
+      parts[#parts + 1] = tobuffer_float64(value)
+    end
+  end
+  return table.concat(parts)
+end
+
 function numlua.frombuffer(data, dtype, count, offset)
   if type(data) ~= "string" then
     error("numlua.frombuffer expects a string buffer", 2)

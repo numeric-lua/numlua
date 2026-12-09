@@ -336,7 +336,7 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 
 | Group | Functions |
 | --- | --- |
-| Constructors | `array`, `asarray`, `zeros`, `ones`, `empty`, `full`, `eye`, `identity`, `tri`, `vander`, `arange`, `linspace`, `logspace`, `geomspace`, `fromiter`, `frombuffer`, `meshgrid`, `mgrid`, `ogrid`, `ndindex`, `ndenumerate`, `zeros_like`, `ones_like`, `empty_like`, `full_like` |
+| Constructors | `array`, `asarray`, `zeros`, `ones`, `empty`, `full`, `eye`, `identity`, `tri`, `vander`, `arange`, `linspace`, `logspace`, `geomspace`, `fromiter`, `frombuffer`, `tobytes`, `meshgrid`, `mgrid`, `ogrid`, `ndindex`, `ndenumerate`, `zeros_like`, `ones_like`, `empty_like`, `full_like` |
 | Shape | `shape`, `copy`, `ascontiguousarray`, `reshape`, `transpose`, `swapaxes`, `moveaxis`, `ravel`, `squeeze`, `unsqueeze`, `atleast_1d`, `atleast_2d`, `atleast_3d`, `resize`, `diag`, `diagflat`, `diagonal`, `trace`, `tril`, `triu` |
 | Combine | `concatenate`, `stack`, `vstack`, `hstack`, `dstack`, `column_stack`, `row_stack`, `block`, `append`, `split`, `array_split`, `hsplit`, `vsplit`, `dsplit` |
 | Layout | `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `tile`, `repeat_`, `flip`, `fliplr`, `flipud`, `rot90`, `roll`, `rollaxis`, `pad`, `diff`, `ediff1d`, `gradient`, `unwrap`, `cumsum`, `cumprod`, `argsort`, `sort`, `msort`, `unique`, `unique_values`, `unique_counts`, `unique_inverse`, `unique_all`, `concat`, `vecdot`, `unstack`, `sliding_window_view`, `broadcast`, `nditer`, `nonzero`, `argwhere`, `take`, `take_along_axis`, `put`, `put_along_axis`, `delete`, `insert`, `trim_zeros`, `partition`, `argpartition`, `indices`, `diag_indices`, `tril_indices`, `triu_indices`, `diag_indices_from`, `tril_indices_from`, `triu_indices_from`, `mask_indices`, `ravel_multi_index`, `unravel_index` |
@@ -587,7 +587,8 @@ directly through its tensor adapter. See `examples/plot.lua`.
 
 `numlua.frombuffer(data, dtype[, count[, offset]])` decodes little-endian
 `uint8`/`int8`/`int16`/`int32`/`float32`/`float64`/`bool` buffers into a 1-D
-tensor.
+tensor; `numlua.tobytes(t)` encodes those dtypes back to a C-order byte
+string.
 `numlua.fromstring(data, dtype, count, sep[, options])` parses already-loaded
 numeric text into a 1-D tensor. It requires a non-empty text separator (binary
 mode is not implemented), supports the same numeric/bool spellings as
@@ -882,7 +883,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1032 tests.
+It currently contains 1037 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

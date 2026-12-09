@@ -92,7 +92,7 @@ test("new public API and format support are documented", function()
       "numlua.insert", "numlua.choose", "numlua.extract",
       "numlua.trim_zeros", "numlua.nanmedian", "numlua.nanquantile",
       "numlua.nanpercentile", "numlua.histogram2d", "numlua.fromiter",
-      "numlua.frombuffer",
+      "numlua.frombuffer", "numlua.tobytes",
       "numlua.packbits", "numlua.unpackbits", "numlua.mask_indices",
       "numlua.mgrid", "numlua.ogrid", "numlua.ndindex",
       "numlua.tensordot", "numlua.einsum", "numlua.copy",
@@ -420,6 +420,7 @@ test("new public API and format support are documented", function()
     "README.md does not document histogram2d/packbits")
   assert_true(readme:find("numlua.fromiter", 1, true) ~= nil and
       readme:find("numlua.frombuffer", 1, true) ~= nil and
+      readme:find("numlua.tobytes", 1, true) ~= nil and
       readme:find("numlua.mask_indices", 1, true) ~= nil,
     "README.md does not document fromiter/mask_indices")
   assert_true(readme:find("numlua.polyadd", 1, true) ~= nil and

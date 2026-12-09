@@ -2238,6 +2238,12 @@ are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and `bool`. `offset
 defaults to 0; `count` is in elements and defaults to the remaining complete
 elements. Bounds and trailing partial elements are validated.
 
+### `numlua.tobytes(t)`
+
+Encodes a tensor in C order as a little-endian Lua byte string. Supported
+dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and
+`bool`; other dtypes raise an error.
+
 ### `numlua.fromstring(data, dtype, count, sep[, options])`
 
 Parses already-loaded numeric text into a 1-D tensor. A non-empty text
