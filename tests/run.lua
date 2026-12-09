@@ -210,6 +210,7 @@ local files = {
   "test_delete_slice.lua",
   "test_insert_slice.lua",
   "test_insert_slice_append.lua",
+  "test_rollaxis_negative.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

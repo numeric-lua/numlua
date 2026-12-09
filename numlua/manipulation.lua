@@ -196,8 +196,11 @@ function M.rollaxis(t, axis_value, start)
   local ndim = t:dim()
   local source = axis(axis_value, ndim, "rollaxis")
   start = start == nil and 1 or start
-  if type(start) ~= "number" or start % 1 ~= 0 or
-      start < 1 or start > ndim + 1 then
+  if type(start) ~= "number" or start % 1 ~= 0 then
+    error("numlua.rollaxis: start must be an integer in 1..ndim+1", 2)
+  end
+  if start < 0 then start = ndim + 1 + start end
+  if start < 1 or start > ndim + 1 then
     error("numlua.rollaxis: start must be an integer in 1..ndim+1", 2)
   end
   local order = {}

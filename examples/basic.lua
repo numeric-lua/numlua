@@ -72,6 +72,9 @@ print("append: " .. table.concat(numlua.append(numlua.array({ 1, 2 }),
 print("rollaxis shape: " ..
   table.concat(numlua.shape(numlua.rollaxis(
     numlua.arange(24):reshape(2, 3, 4), 2, 1)), " x "))
+print("rollaxis negative: " ..
+  table.concat(numlua.shape(numlua.rollaxis(
+    numlua.arange(24):reshape(2, 3, 4), 1, -1)), " x "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

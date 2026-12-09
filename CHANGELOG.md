@@ -15,10 +15,11 @@
 - Add `return_indices` to `setxor1d`.
 - Add `numlua.slice` objects for `delete` and `insert`.
 - Include the append position in `insert` slices.
+- Accept negative destinations in `rollaxis`.
 
 ### Tests
 
-- 1002 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1007 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -30,7 +31,8 @@
   `test_setxor_indices.lua` covers setxor source indices;
   `test_delete_slice.lua` covers slice deletion;
   `test_insert_slice.lua` covers slice insertion;
-  `test_insert_slice_append.lua` covers append-bound slices.
+  `test_insert_slice_append.lua` covers append-bound slices;
+  `test_rollaxis_negative.lua` covers negative destinations.
 
 ## [0.29.0] — 2026-12-07
 
