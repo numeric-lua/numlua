@@ -24,7 +24,7 @@ end)
 
 test("frombuffer validates inputs", function()
   assert_error(function() numlua.frombuffer(1) end, "string")
-  assert_error(function() numlua.frombuffer("\1", "float32") end, "dtype")
+  assert_error(function() numlua.frombuffer("\1", "complex64") end, "supported")
   assert_error(function() numlua.frombuffer("\1", "uint8", 2) end,
     "exceed")
   assert_error(function() numlua.frombuffer("\1", "uint8", nil, 2) end,

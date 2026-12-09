@@ -24,6 +24,6 @@ end)
 test("frombuffer validates multi-byte bounds", function()
   assert_error(function() numlua.frombuffer("\1\0\0", "int16", 2) end,
     "exceed")
-  assert_error(function() numlua.frombuffer("\1\0", "float32") end,
+  assert_error(function() numlua.frombuffer("\1\0", "int64") end,
     "supported")
 end)

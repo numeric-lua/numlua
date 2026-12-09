@@ -155,11 +155,14 @@ function numlua.frombuffer(data, dtype, count, offset)
     error("numlua.frombuffer expects a string buffer", 2)
   end
   dtype = dtype or "uint8"
-  local widths = { uint8 = 1, int8 = 1, bool = 1, int16 = 2, int32 = 4 }
+  local widths = {
+    uint8 = 1, int8 = 1, bool = 1, int16 = 2, int32 = 4,
+    float32 = 4, float64 = 8,
+  }
   local width = widths[dtype]
   if width == nil then
     error("numlua.frombuffer: supported dtypes are 'uint8', 'int8', " ..
-      "'int16', 'int32', and 'bool'", 2)
+      "'int16', 'int32', 'float32', 'float64', and 'bool'", 2)
   end
   offset = offset or 0
   if type(offset) ~= "number" or offset % 1 ~= 0 or offset < 0 then
@@ -189,6 +192,45 @@ function numlua.frombuffer(data, dtype, count, offset)
       else
         values[index] = byte ~= 0
       end
+    elseif dtype == "float32" then
+      local bits = 0
+      for byte_index = 1, 4 do
+        bits = bits + data:byte(start + byte_index) * 256 ^ (byte_index - 1)
+      end
+      local sign = bits >= 2 ^ 31 and -1 or 1
+      local exponent = math.floor(bits / 2 ^ 23) % 256
+      local fraction = bits % 2 ^ 23
+      local value
+      if exponent == 0 then
+        value = fraction * 2 ^ -149
+      elseif exponent == 255 then
+        value = fraction == 0 and math.huge or 0 / 0
+      else
+        value = (1 + fraction / 2 ^ 23) * 2 ^ (exponent - 127)
+      end
+      values[index] = sign * value
+    elseif dtype == "float64" then
+      local low, high = 0, 0
+      for byte_index = 1, 4 do
+        low = low + data:byte(start + byte_index) * 256 ^ (byte_index - 1)
+      end
+      for byte_index = 1, 4 do
+        high = high + data:byte(start + 4 + byte_index) *
+          256 ^ (byte_index - 1)
+      end
+      local sign = high >= 2 ^ 31 and -1 or 1
+      local exponent = math.floor(high / 2 ^ 20) % 2048
+      local fraction_high = high % 2 ^ 20
+      local value
+      if exponent == 0 then
+        value = (fraction_high * 2 ^ 32 + low) * 2 ^ -1074
+      elseif exponent == 2047 then
+        value = (fraction_high == 0 and low == 0) and math.huge or 0 / 0
+      else
+        value = (1 + fraction_high / 2 ^ 20 + low / 2 ^ 52) *
+          2 ^ (exponent - 1023)
+      end
+      values[index] = sign * value
     else
       local value = 0
       for byte_index = 1, width do

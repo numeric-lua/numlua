@@ -586,7 +586,8 @@ directly through its tensor adapter. See `examples/plot.lua`.
 ## Text parsing helpers
 
 `numlua.frombuffer(data, dtype[, count[, offset]])` decodes little-endian
-`uint8`/`int8`/`int16`/`int32`/`bool` buffers into a 1-D tensor.
+`uint8`/`int8`/`int16`/`int32`/`float32`/`float64`/`bool` buffers into a 1-D
+tensor.
 `numlua.fromstring(data, dtype, count, sep[, options])` parses already-loaded
 numeric text into a 1-D tensor. It requires a non-empty text separator (binary
 mode is not implemented), supports the same numeric/bool spellings as
@@ -881,7 +882,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1027 tests.
+It currently contains 1032 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
