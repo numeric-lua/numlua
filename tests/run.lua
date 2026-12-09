@@ -207,6 +207,7 @@ local files = {
   "test_take_table_indices.lua",
   "test_along_axis_tables.lua",
   "test_setxor_indices.lua",
+  "test_delete_slice.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

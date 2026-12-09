@@ -670,6 +670,8 @@ print("delete: " .. table.concat(numlua.delete(
   :totable(), ", "))
 print("delete mask: " .. table.concat(numlua.delete(
   numlua.array({ 1, 2, 3 }), { true, false, true }):totable(), ", "))
+print("delete slice: " .. table.concat(numlua.delete(
+  numlua.array({ 1, 2, 3, 4, 5 }), numlua.slice(2, 4)):totable(), ", "))
 print("insert: " .. table.concat(numlua.insert(
   numlua.array({ 1, 2, 3 }), 2, 9):totable(), ", "))
 print("insert multiple: " .. table.concat(numlua.insert(

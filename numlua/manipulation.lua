@@ -2170,8 +2170,51 @@ function M.take(t, indices, axis_value, mode)
   return selected:reshape(take_shape(t:sizes(), index_shape, normalized))
 end
 
+function M.slice(start, stop, step)
+  step = step == nil and 1 or step
+  if type(step) ~= "number" or step % 1 ~= 0 or step == 0 then
+    error("numlua.slice: step must be a non-zero integer", 2)
+  end
+  if start ~= nil and (type(start) ~= "number" or start % 1 ~= 0) then
+    error("numlua.slice: start must be an integer or nil", 2)
+  end
+  if stop ~= nil and (type(stop) ~= "number" or stop % 1 ~= 0) then
+    error("numlua.slice: stop must be an integer or nil", 2)
+  end
+  return { __numlua_slice = true, start = start, stop = stop, step = step }
+end
+
 local function delete_keep_positions(value, size, name)
   local raw = {}
+  if not torch.is_tensor(value) and type(value) == "table" and
+      value.__numlua_slice then
+    local step = value.step or 1
+    local start = value.start
+    local stop = value.stop
+    if step > 0 then
+      start = start == nil and 1 or start
+      stop = stop == nil and size or stop
+    else
+      start = start == nil and size or start
+      stop = stop == nil and 1 or stop
+    end
+    if start < 0 then start = size + start + 1 end
+    if stop < 0 then stop = size + stop + 1 end
+    if start < 1 or start > size or stop < 1 or stop > size then
+      error("numlua." .. name .. ": slice bounds are out of range", 2)
+    end
+    local removed = {}
+    if step > 0 then
+      for index = start, stop, step do removed[index] = true end
+    else
+      for index = start, stop, step do removed[index] = true end
+    end
+    local keep = {}
+    for index = 1, size do
+      if not removed[index] then keep[#keep + 1] = index end
+    end
+    return torch.tensor(keep, { dtype = "int64" })
+  end
   if torch.is_tensor(value) and value:dtype() == "bool" then
     raw = value:reshape(-1):totable()
     if #raw ~= size then

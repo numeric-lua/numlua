@@ -1350,7 +1350,8 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.take(t, indices[, axis[, mode]])` | `indices` may be a number/table/tensor; flatten when `axis` is omitted; `mode` is `"raise"`/`"wrap"`/`"clip"` |
 | `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; indices may be a tensor/table; flattens when `axis` is omitted |
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment; indices may be a tensor/table |
-| `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices or a boolean mask (new tensor) |
+| `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices, a boolean mask, or a `numlua.slice` (new tensor) |
+| `numlua.slice(start, stop[, step])` | 1-based inclusive slice object for `delete` |
 | `numlua.insert(t, positions, values[, axis])` | insert at one or more 1-based positions |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
 | `numlua.apply_along_axis(func, axis, t[, ...])` | call `func` on each 1-D slice along `axis` (materialized) |
@@ -1700,8 +1701,14 @@ the input is mutated, and `t` is returned.
 `numlua.delete(t, obj[, axis])` returns a new tensor with the selected indices
 removed. With no axis the input is flattened first; otherwise slices are
 removed along the 1-based axis. `obj` may be an integer, a table/tensor of
-integers, negative indices, or a boolean mask with one entry per axis position;
-slice objects are not supported.
+integers, negative indices, a boolean mask with one entry per axis position, or
+a `numlua.slice(start, stop[, step])` object. Slice bounds are 1-based and
+inclusive; negative bounds count from the end.
+
+### `numlua.slice(start, stop[, step])`
+
+Builds a 1-based inclusive slice object accepted by `numlua.delete`. `step`
+defaults to 1 and must be a non-zero integer; negative steps are supported.
 
 `numlua.insert(t, positions, values[, axis])` returns a new tensor with
 `values` inserted at one or more 1-based positions (`size + 1` appends;
