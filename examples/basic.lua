@@ -589,6 +589,9 @@ print("all above -3 = " .. tostring(numlua.all(values:gt(-3)):item()))
 print("isnan mask:\n" .. numlua.isnan(values):format())
 print("isclose against itself: " ..
   tostring(numlua.allclose(values, values)))
+print("isclose table tolerances:\n" .. numlua.isclose(
+  numlua.array({ 1.0, 2.0 }), numlua.array({ 1.1, 2.1 }),
+  { 0.2, 0.01 }, 0):format())
 print("array_equiv scalar: " .. tostring(numlua.array_equiv(1, numlua.ones(3))))
 assert(numlua.array_equal(numlua.array({ 1, 2 }), numlua.array({ 1, 2 })))
 

@@ -5760,19 +5760,43 @@ local function closeness_operand(value, name, argument)
     name, argument, type(value)), 3)
 end
 
+local function closeness_tolerance(value, default, label, name)
+  if value == nil then return default end
+  if type(value) == "number" then
+    if value ~= value or value < 0 or value == math.huge then
+      error("numlua." .. name .. ": " .. label ..
+        " must be a finite non-negative number", 3)
+    end
+    return value
+  end
+  local tensor
+  if torch.is_tensor(value) then
+    tensor = value
+  elseif type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then
+      error("numlua." .. name .. ": " .. label .. " is not numeric", 3)
+    end
+    tensor = converted
+  else
+    error("numlua." .. name .. ": " .. label ..
+      " must be a finite non-negative number", 3)
+  end
+  if tensor:numel() > 0 then
+    if not tensor:is_floating_point() then tensor = tensor:to("float64") end
+    local minimum, maximum = tensor:min():item(), tensor:max():item()
+    if minimum ~= minimum or minimum < 0 or maximum ~= maximum or
+        maximum == math.huge then
+      error("numlua." .. name .. ": " .. label ..
+        " must be finite and non-negative", 3)
+    end
+  end
+  return tensor
+end
+
 local function closeness_options(rtol, atol, equal_nan, name)
-  if rtol == nil then rtol = DEFAULT_RTOL end
-  if atol == nil then atol = DEFAULT_ATOL end
-  if type(rtol) ~= "number" or rtol ~= rtol or rtol < 0 or
-      rtol == math.huge then
-    error("numlua." .. name .. ": rtol must be a finite non-negative " ..
-      "number", 3)
-  end
-  if type(atol) ~= "number" or atol ~= atol or atol < 0 or
-      atol == math.huge then
-    error("numlua." .. name .. ": atol must be a finite non-negative " ..
-      "number", 3)
-  end
+  rtol = closeness_tolerance(rtol, DEFAULT_RTOL, "rtol", name)
+  atol = closeness_tolerance(atol, DEFAULT_ATOL, "atol", name)
   if equal_nan ~= nil and type(equal_nan) ~= "boolean" then
     error("numlua." .. name .. ": equal_nan must be a boolean or nil", 3)
   end

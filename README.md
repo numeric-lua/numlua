@@ -87,7 +87,8 @@ funclist entry supplies the default, and extra arguments are forwarded to every
 callback.
 
 Closeness predicates follow NumPy's defaults and semantics for infinities and
-NaN; `array_equal` requires matching shapes while `array_equiv` broadcasts:
+NaN; `rtol`/`atol` may be numbers, tables, or tensors and broadcast with the
+operands; `array_equal` requires matching shapes while `array_equiv` broadcasts:
 
 ```lua
 print(numlua.isclose(values, values + 1e-7):all():item())  -- true
@@ -878,7 +879,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1012 tests.
+It currently contains 1017 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

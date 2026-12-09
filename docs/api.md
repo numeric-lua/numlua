@@ -972,8 +972,8 @@ default. Operands may be tensors or Lua numbers and broadcast through ATen.
 Equal infinities are close, opposite or finite/infinite pairs are not, and a
 NaN is close only when `equal_nan = true`. Mixed or integral dtypes are
 compared through `float64`; equal floating dtypes keep their precision.
-`rtol` and `atol` must be finite and non-negative. The result shape follows
-ATen broadcasting.
+`rtol`/`atol` may be finite non-negative numbers, tables, or tensors and
+broadcast with the operands. The result shape follows ATen broadcasting.
 
 ```lua
 numlua.isclose(numlua.array({ 1, 2, math.huge }),
