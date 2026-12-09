@@ -1352,7 +1352,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment; indices may be a tensor/table |
 | `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices, a boolean mask, or a `numlua.slice` (new tensor) |
 | `numlua.slice(start, stop[, step])` | 1-based inclusive slice object for `delete` |
-| `numlua.insert(t, positions, values[, axis])` | insert at one or more 1-based positions |
+| `numlua.insert(t, positions, values[, axis])` | insert at one or more 1-based positions or a `numlua.slice` |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
 | `numlua.apply_along_axis(func, axis, t[, ...])` | call `func` on each 1-D slice along `axis` (materialized) |
 | `numlua.apply_over_axes(func, t, axes[, ...])` | apply `func` over axes, restoring each reduced axis |
@@ -1711,8 +1711,8 @@ Builds a 1-based inclusive slice object accepted by `numlua.delete`. `step`
 defaults to 1 and must be a non-zero integer; negative steps are supported.
 
 `numlua.insert(t, positions, values[, axis])` returns a new tensor with
-`values` inserted at one or more 1-based positions (`size + 1` appends;
-negative positions count from the end). A scalar payload broadcasts over
+`values` inserted at one or more 1-based positions or a `numlua.slice`
+(`size + 1` appends; negative positions count from the end). A scalar payload broadcasts over
 multiple positions; otherwise the payload length/axis must match the number of
 positions. With no axis both operands are flattened. With an axis, `values`
 must match the input rank and non-axis dimensions.

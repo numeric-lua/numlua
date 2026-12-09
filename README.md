@@ -571,8 +571,8 @@ input.
 
 `numlua.choose(indices, choices[, mode])` selects from a non-empty choices list
 using a 0-based integer index tensor; `mode` may be `"raise"` (default),
-`"wrap"`, or `"clip"`. `numlua.insert(t, positions, values[, axis])` inserts at
-one or more 1-based positions (negative positions count from the end); multiple
+`"wrap"`, or `"clip"`. `numlua.insert(t, positions, values[, axis])` inserts at one or more 1-based
+positions or a `numlua.slice` (negative positions count from the end); multiple
 positions require a matching payload or a scalar broadcast. `insert` flattens
 when no axis is given; with an axis, values must be a scalar or match the input
 rank and non-axis dimensions.
@@ -876,7 +876,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 992 tests.
+It currently contains 997 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -928,7 +928,8 @@ This is an MVP, not a complete NumPy replacement:
   indices/broadcast size; `delete` accepts
   integer indices/tables, boolean masks, or `numlua.slice` objects, not Python
   slice syntax;
-  `insert` supports one or more 1-based positions with scalar broadcast;
+  `insert` supports one or more 1-based positions or slices with scalar
+  broadcast;
 - `choose` uses 0-based integer indices and accepts `raise`/`wrap`/`clip`
   modes; `extract` flattens both operands and
   permits a shorter condition prefix; `trim_zeros` is 1-D only;

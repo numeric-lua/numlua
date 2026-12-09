@@ -2508,6 +2508,24 @@ local function insert_positions(obj, size, name)
   local raw
   if torch.is_tensor(obj) then
     raw = obj:reshape(-1):totable()
+  elseif type(obj) == "table" and obj.__numlua_slice then
+    local step = obj.step or 1
+    local start = obj.start
+    local stop = obj.stop
+    if step > 0 then
+      start = start == nil and 1 or start
+      stop = stop == nil and size or stop
+    else
+      start = start == nil and size or start
+      stop = stop == nil and 1 or stop
+    end
+    if start < 0 then start = size + start + 1 end
+    if stop < 0 then stop = size + stop + 1 end
+    if start < 1 or start > size or stop < 1 or stop > size then
+      error("numlua." .. name .. ": slice bounds are out of range", 2)
+    end
+    raw = {}
+    for index = start, stop, step do raw[#raw + 1] = index end
   elseif type(obj) == "table" then
     raw = obj
   else
