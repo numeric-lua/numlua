@@ -213,6 +213,7 @@ local files = {
   "test_rollaxis_negative.lua",
   "test_ravel_mode.lua",
   "test_isclose_tolerances.lua",
+  "test_frombuffer.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

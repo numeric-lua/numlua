@@ -2231,6 +2231,12 @@ the real size mismatch instead.
 
 ## Text and CSV I/O
 
+### `numlua.frombuffer(data, dtype[, count[, offset]])`
+
+Decodes a Lua byte string into a 1-D tensor. Supported dtypes are `uint8`,
+`int8`, and `bool`. `offset` defaults to 0 and `count` defaults to the remaining
+bytes; bounds are validated.
+
 ### `numlua.fromstring(data, dtype, count, sep[, options])`
 
 Parses already-loaded numeric text into a 1-D tensor. A non-empty text

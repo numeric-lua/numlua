@@ -150,6 +150,44 @@ function numlua.asarray(value, opts)
   return apply_ndmin(result, ndmin)
 end
 
+function numlua.frombuffer(data, dtype, count, offset)
+  if type(data) ~= "string" then
+    error("numlua.frombuffer expects a string buffer", 2)
+  end
+  dtype = dtype or "uint8"
+  if dtype ~= "uint8" and dtype ~= "int8" and dtype ~= "bool" then
+    error("numlua.frombuffer: supported dtypes are 'uint8', 'int8', and " ..
+      "'bool'", 2)
+  end
+  offset = offset or 0
+  if type(offset) ~= "number" or offset % 1 ~= 0 or offset < 0 then
+    error("numlua.frombuffer: offset must be a non-negative integer or nil", 2)
+  end
+  local available = #data - offset
+  if available < 0 then
+    error("numlua.frombuffer: offset exceeds the buffer length", 2)
+  end
+  count = count == nil and available or count
+  if type(count) ~= "number" or count % 1 ~= 0 or count < 0 then
+    error("numlua.frombuffer: count must be a non-negative integer or nil", 2)
+  end
+  if count > available then
+    error("numlua.frombuffer: requested bytes exceed the buffer length", 2)
+  end
+  local values = {}
+  for index = 1, count do
+    local byte = data:byte(offset + index)
+    if dtype == "uint8" then
+      values[index] = byte
+    elseif dtype == "int8" then
+      values[index] = byte >= 128 and byte - 256 or byte
+    else
+      values[index] = byte ~= 0
+    end
+  end
+  return torch.tensor(values, { dtype = dtype })
+end
+
 function numlua.fromiter(iterator, dtype, count)
   if type(iterator) ~= "function" then
     error("numlua.fromiter expects an iterator function", 2)

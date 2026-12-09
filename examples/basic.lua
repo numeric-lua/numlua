@@ -942,6 +942,8 @@ print("fromregex multi: " .. table.concat(numlua.fromregex(
 os.remove(regex_path)
 print("fromstring: " .. table.concat(numlua.fromstring(
   "1 2 3", "int64", nil, " "):totable(), ", "))
+print("frombuffer: " .. table.concat(numlua.frombuffer(
+  "\1\2\255", "uint8"):totable(), ", "))
 local genfromtxt_path = root .. "/examples/.basic-demo-missing.csv"
 local missing_handle = assert(io.open(genfromtxt_path, "w"))
 assert(missing_handle:write("1,NA\n2,3\n"))

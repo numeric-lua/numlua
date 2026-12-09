@@ -18,10 +18,11 @@
 - Accept negative destinations in `rollaxis`.
 - Add `wrap`/`clip` modes to `ravel_multi_index`.
 - Accept array-like `rtol`/`atol` in `isclose`/`allclose`.
+- Add `frombuffer` for byte-sized dtypes.
 
 ### Tests
 
-- 1017 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1022 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -36,7 +37,8 @@
   `test_insert_slice_append.lua` covers append-bound slices;
   `test_rollaxis_negative.lua` covers negative destinations;
   `test_ravel_mode.lua` covers coordinate modes;
-  `test_isclose_tolerances.lua` covers array-like tolerances.
+  `test_isclose_tolerances.lua` covers array-like tolerances;
+  `test_frombuffer.lua` covers byte buffer decoding.
 
 ## [0.29.0] — 2026-12-07
 
