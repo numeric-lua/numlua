@@ -34,7 +34,7 @@ test("rollaxis validates axes and start", function()
   assert_error(function() numlua.rollaxis(cube, 4) end, "out of range")
   assert_error(function() numlua.rollaxis(cube, 1, 0) end, "start")
   assert_error(function() numlua.rollaxis(cube, 1, 5) end, "start")
-  assert_error(function() numlua.rollaxis({ 1, 2 }, 1) end, "expects a tensor")
+  assert_error(function() numlua.rollaxis("x", 1) end, "expects a tensor")
   assert_error(function() numlua.rollaxis(numlua.array(1), 1) end,
     "out of range")
 end)

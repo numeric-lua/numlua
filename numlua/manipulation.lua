@@ -139,6 +139,21 @@ local function broadcast_input(value, index)
     " must be a tensor, table, or number", 3)
 end
 
+local function array_input(value, name)
+  if torch.is_tensor(value) then return value end
+  if type(value) == "number" or type(value) == "boolean" then
+    return torch.tensor(value)
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua." .. name .. ": input is not numeric", 2)
+    end
+    return converted
+  end
+  error("numlua." .. name .. " expects a tensor, table, or number", 2)
+end
+
 function M.broadcast_arrays(...)
   local inputs = { ... }
   if #inputs == 0 then
@@ -245,7 +260,7 @@ end
 -- rollaxis moves one axis to `start` (1..ndim+1), matching np.rollaxis with
 -- 1-based positions.  The result is a view.
 function M.rollaxis(t, axis_value, start)
-  tensor(t, "rollaxis")
+  t = array_input(t, "rollaxis")
   local ndim = t:dim()
   local source = axis(axis_value, ndim, "rollaxis")
   start = start == nil and 1 or start
@@ -875,7 +890,7 @@ M["repeat"] = function(t, repeats, axis_value)
 end
 
 function M.flip(t, axis_value)
-  tensor(t, "flip")
+  t = array_input(t, "flip")
   local axes
   if axis_value == nil then
     axes = {}
@@ -894,7 +909,7 @@ end
 -- stacks of vectors.  They use flip(), which materializes an independent
 -- result in luatorch/ATen.
 function M.fliplr(t)
-  tensor(t, "fliplr")
+  t = array_input(t, "fliplr")
   if t:dim() < 2 then
     error("numlua.fliplr expects at least a 2-D tensor", 2)
   end
@@ -902,7 +917,7 @@ function M.fliplr(t)
 end
 
 function M.flipud(t)
-  tensor(t, "flipud")
+  t = array_input(t, "flipud")
   if t:dim() < 1 then
     error("numlua.flipud expects at least a 1-D tensor", 2)
   end
@@ -915,7 +930,7 @@ end
 -- a flip; luatorch materializes flip, so k = 1, 2, 3 allocate independent
 -- storage.  k = 0 returns the input unchanged.
 function M.rot90(t, k, axes_value)
-  tensor(t, "rot90")
+  t = array_input(t, "rot90")
   local ndim = t:dim()
   if ndim < 2 then
     error("numlua.rot90 expects at least a 2-D tensor", 2)
@@ -962,7 +977,7 @@ local function roll_axis(t, shift, dim)
 end
 
 function M.roll(t, shift, axis_value)
-  tensor(t, "roll")
+  t = array_input(t, "roll")
   local shifts = type(shift) == "table" and shift or { shift }
   if #shifts == 0 then
     error("numlua.roll: shift must not be empty", 2)

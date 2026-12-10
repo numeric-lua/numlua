@@ -1332,12 +1332,12 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.broadcast_shapes(...)` | pure right-aligned shape arithmetic; returns a Lua table |
 | `numlua.tile(t, reps)` | repeat whole blocks (materialized); `reps` is a number or table |
 | `numlua.repeat_(t, repeats[, axis])` | repeat elements (materialized); `numlua["repeat"]` is the same function |
-| `numlua.flip(t[, axis])` | reverse one axis, a table of axes, or all axes when omitted (materialized) |
-| `numlua.fliplr(t)` | reverse axis 2; requires at least 2-D (materialized) |
-| `numlua.flipud(t)` | reverse axis 1; requires at least 1-D (materialized) |
-| `numlua.rot90(t[, k[, axes]])` | quarter-turn rotation; `k` is reduced modulo 4 and `axes` is a pair of 1-based axes (materialized; `k = 0` returns the input) |
-| `numlua.roll(t, shift[, axis])` | cyclic shift; shift/axis may be tables; flattens and sums shifts when `axis` is omitted |
-| `numlua.rollaxis(t, axis[, start])` | move one axis to a 1-based/negative destination (view) |
+| `numlua.flip(t[, axis])` | tensor/table/number; reverse one axis, a table of axes, or all axes when omitted (materialized) |
+| `numlua.fliplr(t)` | tensor/table/number; reverse axis 2; requires at least 2-D (materialized) |
+| `numlua.flipud(t)` | tensor/table/number; reverse axis 1; requires at least 1-D (materialized) |
+| `numlua.rot90(t[, k[, axes]])` | tensor/table/number; quarter-turn rotation (materialized; `k = 0` returns the input) |
+| `numlua.roll(t, shift[, axis])` | tensor/table/number; cyclic shift; shift/axis may be tables |
+| `numlua.rollaxis(t, axis[, start])` | tensor/table/number; move one axis (view) |
 | `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"`; `mode` may be a per-axis table or a callable `(vector, before, after)` (materialized) |
 | `numlua.diff(t[, n[, axis[, prepend[, append]]]])` | default axis is the last; optional edge values |
 | `numlua.ediff1d(t[, to_end[, to_begin]])` | flatten, difference, and add optional edges |
@@ -1467,9 +1467,11 @@ numlua.sort(a)          -- {{1, 2, 3}, {4, 5, 6}}
 numlua.sort(a, 2, true) -- {{3, 2, 1}, {6, 5, 4}}
 ```
 
-`numlua.roll(t, shift[, axis])` shifts cyclically; a table of shifts may be
+`numlua.roll(t, shift[, axis])` accepts a tensor, table, or number and shifts
+cyclically; a table of shifts may be
 paired with a table of axes, and a scalar shift broadcasts over an axis table.
-`numlua.rollaxis(t, axis[, start])` moves one axis to a 1-based destination
+`numlua.rollaxis(t, axis[, start])` accepts a tensor, table, or number and
+moves one axis to a 1-based destination
 position and returns a view; negative destinations count from `ndim + 1`. `numlua.msort(t)` sorts along the first axis.
 
 `numlua.unique(t[, options])` flattens the input in C order and returns the
