@@ -5457,7 +5457,24 @@ function numlua.broadcast(...)
   if #arrays == 0 then
     error("numlua.broadcast expects at least one tensor", 2)
   end
-  for index = 1, #arrays do check_tensor(arrays[index], "broadcast") end
+  for index = 1, #arrays do
+    local value = arrays[index]
+    if not torch.is_tensor(value) then
+      if type(value) == "number" or type(value) == "boolean" then
+        arrays[index] = torch.tensor(value)
+      elseif type(value) == "table" then
+        local ok, converted = pcall(torch.tensor, value)
+        if not ok then
+          error("numlua.broadcast: argument " .. index ..
+            " is not numeric", 2)
+        end
+        arrays[index] = converted
+      else
+        error("numlua.broadcast: argument " .. index ..
+          " must be a tensor, table, or number", 2)
+      end
+    end
+  end
   local sizes = {}
   for index = 1, #arrays do sizes[index] = arrays[index]:sizes() end
   local shape = numlua.broadcast_shapes(unpack(sizes, 1, #sizes))

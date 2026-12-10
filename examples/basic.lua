@@ -733,6 +733,8 @@ print("sliding_window_view 2-D shape: " ..
   table.concat(numlua.shape(windows), " x "))
 local info = numlua.broadcast(numlua.zeros(2, 1), numlua.zeros(3))
 print("broadcast shape: " .. table.concat(info.shape, " x "))
+print("broadcast table shape: " .. table.concat(
+  numlua.broadcast({ 1, 2 }, { { 3 }, { 4 } }).shape, " x "))
 print("broadcast iter: " .. table.concat(info.iter(), ", "))
 local iterator, reset = numlua.nditer(numlua.array({ 7, 8 }))
 print("nditer: " .. tostring(iterator()) .. ", " .. tostring(iterator()))

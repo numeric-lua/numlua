@@ -1425,7 +1425,8 @@ numlua.gradient(t, {0, 1, 3, 6}) -- coordinate spacing
 ```
 
 `broadcast_to` and `broadcast_arrays` follow NumPy's right-aligned rules,
-including 0-D inputs and zero-size axes: a size-1 axis broadcast against a
+including 0-D inputs and zero-size axes; `broadcast_arrays`/`broadcast` also
+accept numbers and numeric tables. A size-1 axis broadcast against a
 zero-size axis produces a zero-size result, while mismatched non-1 axes raise
 `numlua.broadcast_arrays: incompatible shapes ...`. `take` accepts integer
 numbers, Lua tables, or integer index tensors (`int64`, `int32`, `int16`,
@@ -1530,7 +1531,7 @@ window/axis lengths are rejected.
 ### `numlua.broadcast(...)`
 
 Returns broadcast metadata `{ shape, ndim, numiter, iter, reset }` for the
-supplied tensors. `iter` yields one table of broadcast values per position.
+supplied tensors, tables, or numbers. `iter` yields one table of broadcast values per position.
 
 ### `numlua.nditer(t[, options])`
 

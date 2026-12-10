@@ -110,6 +110,23 @@ function M.broadcast_to(t, shape)
   return t:expand(shape)
 end
 
+local function broadcast_input(value, index)
+  if torch.is_tensor(value) then return value end
+  if type(value) == "number" or type(value) == "boolean" then
+    return torch.tensor(value)
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua.broadcast_arrays: argument " .. index ..
+        " is not numeric", 3)
+    end
+    return converted
+  end
+  error("numlua.broadcast_arrays: argument " .. index ..
+    " must be a tensor, table, or number", 3)
+end
+
 function M.broadcast_arrays(...)
   local inputs = { ... }
   if #inputs == 0 then
@@ -117,7 +134,7 @@ function M.broadcast_arrays(...)
   end
   local shapes = {}
   for index = 1, #inputs do
-    tensor(inputs[index], "broadcast_arrays")
+    inputs[index] = broadcast_input(inputs[index], index)
     shapes[index] = inputs[index]:sizes()
   end
   local target = broadcast_shape(shapes, "broadcast_arrays")
