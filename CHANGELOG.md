@@ -20,10 +20,11 @@
 - Accept array-like `rtol`/`atol` in `isclose`/`allclose`.
 - Add `frombuffer` for byte-sized, 16/32-bit integer, and floating dtypes.
 - Add `tobytes` for the same dtypes.
+- Add C/F order selection to `tobytes`.
 
 ### Tests
 
-- 1037 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1042 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -42,7 +43,8 @@
   `test_frombuffer.lua` covers byte buffer decoding;
   `test_frombuffer_int.lua` covers 16/32-bit buffer decoding;
   `test_frombuffer_float.lua` covers floating-point decoding;
-  `test_tobytes.lua` covers byte encoding.
+  `test_tobytes.lua` covers byte encoding;
+  `test_tobytes_order.lua` covers C/F encoding.
 
 ## [0.29.0] — 2026-12-07
 

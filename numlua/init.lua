@@ -218,8 +218,12 @@ local function tobuffer_float64(value)
   return tobuffer_u32(low) .. tobuffer_u32(high)
 end
 
-function numlua.tobytes(t)
+function numlua.tobytes(t, order)
   check_tensor(t, "tobytes")
+  order = order or "C"
+  if order ~= "C" and order ~= "F" then
+    error("numlua.tobytes: order must be 'C' or 'F'", 2)
+  end
   local dtype = t:dtype()
   local supported = {
     uint8 = true, int8 = true, bool = true, int16 = true, int32 = true,
@@ -228,7 +232,13 @@ function numlua.tobytes(t)
   if not supported[dtype] then
     error("numlua.tobytes: unsupported dtype '" .. dtype .. "'", 2)
   end
-  local values = t:reshape(-1):totable()
+  local source = t
+  if order == "F" and t:dim() > 1 then
+    local axes = {}
+    for index = t:dim(), 1, -1 do axes[#axes + 1] = index end
+    source = t:permute(axes)
+  end
+  local values = source:reshape(-1):totable()
   local parts = {}
   for index = 1, #values do
     local value = values[index]

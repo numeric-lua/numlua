@@ -2238,9 +2238,10 @@ are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and `bool`. `offset
 defaults to 0; `count` is in elements and defaults to the remaining complete
 elements. Bounds and trailing partial elements are validated.
 
-### `numlua.tobytes(t)`
+### `numlua.tobytes(t[, order])`
 
-Encodes a tensor in C order as a little-endian Lua byte string. Supported
+Encodes a tensor in C (default) or Fortran (`order = "F"`) order as a
+little-endian Lua byte string. Supported
 dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and
 `bool`; other dtypes raise an error.
 
