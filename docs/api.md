@@ -225,7 +225,8 @@ Returns a plain Lua array of dimensions: `{2, 3}`.
 
 ### `numlua.reshape(t, ...)`
 
-Accepts variadic dimensions or a shape table. `-1` infers one dimension.
+Accepts a tensor, table, or number plus variadic dimensions or a shape table.
+`-1` infers one dimension.
 For a contiguous input this returns a view; a non-contiguous reshape may
 materialize a copy, following luatorch/ATen.
 
@@ -237,8 +238,8 @@ numlua.reshape(t, 2, -1)
 
 ### `numlua.transpose(t[, axes])`
 
-With no `axes`, reverses all dimensions (NumPy's default). With `axes`, applies
-a 1-based permutation. This is a view: the result shares storage with the input.
+Accepts a tensor, table, or number. With no `axes`, reverses all dimensions
+(NumPy's default). With `axes`, applies a 1-based permutation. This is a view: the result shares storage with the input.
 
 ```lua
 numlua.transpose(t)              -- reverse axes
@@ -250,7 +251,8 @@ Zero- and one-dimensional inputs are returned unchanged when `axes` is omitted.
 
 ### `numlua.ravel(t)`
 
-Returns a C-order contiguous 1-D result with `numel(t)` elements. It is a view
+Accepts a tensor, table, or number and returns a C-order contiguous 1-D result
+with `numel(t)` elements. It is a view
 when the input is already C-contiguous and a materialized copy otherwise.
 
 ### `numlua.copy(t)`
@@ -264,8 +266,8 @@ materializing a contiguous copy otherwise.
 
 ### `numlua.squeeze(t[, axis])`
 
-With no `axis`, removes all size-1 dimensions. With `axis`, delegates one
-dimension to luatorch; an axis whose size is not 1 is left unchanged.
+Accepts a tensor, table, or number. With no `axis`, removes all size-1
+dimensions. With `axis`, delegates one dimension to luatorch; an axis whose size is not 1 is left unchanged.
 
 ### `numlua.unsqueeze(t, axis)`
 
@@ -273,8 +275,8 @@ Inserts a size-1 dimension at the 1-based `axis`. Negative axes are accepted.
 
 ### `numlua.swapaxes(t, axis1, axis2)`
 
-Interchanges two axes. Axes are 1-based and negative axes count from the end.
-This is a view; the result shares storage with the input.
+Accepts a tensor, table, or number and interchanges two axes. Axes are 1-based
+and negative axes count from the end. This is a view; the result shares storage with the input.
 
 ```lua
 numlua.swapaxes(t, 1, 3)   -- first and last axes

@@ -496,10 +496,10 @@ and `numlua.linalg.vector_norm` flattens selected axes. `numlua.linalg.norm`
 with a two-axis table applies matrix orders.
 
 `numlua.copy` clones a tensor and `numlua.ascontiguousarray` returns a
-contiguous layout. `atleast_*` accept tensors, tables, or numbers.
-`transpose`, `swapaxes`, `moveaxis`, `atleast_*`,
-`broadcast_*`, `squeeze`,
-`unsqueeze`, and contiguous `reshape`/`ravel` are views. `resize`, `diag`,
+contiguous layout. `transpose`, `swapaxes`, `moveaxis`, `atleast_*`,
+`broadcast_*`, `squeeze`, `unsqueeze`, and contiguous `reshape`/`ravel` are
+views. `reshape`/`ravel`/`squeeze`/`transpose`/`swapaxes` also accept numeric
+tables or numbers. `resize`, `diag`,
 `diagflat`, `tril`, `triu`, `tri`, `vander`, `compress`, `pad`, `tile`,
 `repeat_`, `flip`, `fliplr`,
 `flipud`, `rot90`, `roll`, `diff`, `ediff1d`, `gradient`, `unwrap`,
@@ -887,7 +887,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1067 tests.
+It currently contains 1072 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

@@ -223,6 +223,7 @@ local files = {
   "test_broadcast_arraylike.lua",
   "test_broadcast_to_arraylike.lua",
   "test_atleast_arraylike.lua",
+  "test_shape_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

@@ -25,10 +25,11 @@
 - Default `frombuffer` to `float64` and accept dtype spellings.
 - Decode big-endian integer/float dtype spellings.
 - Accept array-like inputs in `atleast_*`.
+- Accept array-like inputs in reshape/ravel/squeeze/transpose/swapaxes.
 
 ### Tests
 
-- 1067 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1072 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -53,7 +54,8 @@
   `test_tobytes_order.lua` covers C/F encoding;
   `test_broadcast_arraylike.lua` covers array-like broadcast inputs;
   `test_broadcast_to_arraylike.lua` covers array-like broadcast_to inputs;
-  `test_atleast_arraylike.lua` covers array-like atleast inputs.
+  `test_atleast_arraylike.lua` covers array-like atleast inputs;
+  `test_shape_arraylike.lua` covers array-like shape inputs.
 
 ## [0.29.0] — 2026-12-07
 

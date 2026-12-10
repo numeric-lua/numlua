@@ -2449,8 +2449,23 @@ function numlua.shape(t)
   return t:sizes()
 end
 
+local function shape_array_like(t, name)
+  if torch.is_tensor(t) then return t end
+  if type(t) == "number" or type(t) == "boolean" then
+    return torch.tensor(t)
+  end
+  if type(t) == "table" then
+    local ok, converted = pcall(torch.tensor, t)
+    if not ok then
+      error("numlua." .. name .. ": input is not numeric", 2)
+    end
+    return converted
+  end
+  error("numlua." .. name .. " expects a tensor, table, or number", 2)
+end
+
 function numlua.reshape(t, ...)
-  check_tensor(t, "reshape")
+  t = shape_array_like(t, "reshape")
   if select("#", ...) == 0 or (...) == nil then
     error("numlua.reshape expects a shape (table or variadic dimensions)", 2)
   end
@@ -2460,7 +2475,7 @@ end
 -- transpose(t[, axes]) reverses all axes by default, like NumPy.  axes is an
 -- optional table of 1-based dimensions.
 function numlua.transpose(t, axes)
-  check_tensor(t, "transpose")
+  t = shape_array_like(t, "transpose")
   local ndim = t:dim()
   if axes == nil then
     if ndim <= 1 then
@@ -2521,12 +2536,12 @@ end
 
 -- ravel returns a C-order (contiguous) 1-D view/copy.
 function numlua.ravel(t)
-  check_tensor(t, "ravel")
+  t = shape_array_like(t, "ravel")
   return t:reshape({ t:numel() })
 end
 
 function numlua.squeeze(t, axis)
-  check_tensor(t, "squeeze")
+  t = shape_array_like(t, "squeeze")
   if axis == nil then
     return t:squeeze()
   end
