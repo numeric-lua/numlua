@@ -2237,7 +2237,8 @@ the real size mismatch instead.
 Decodes a little-endian Lua byte string into a 1-D tensor. The default dtype
 is `float64`. Supported dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`,
 `float64`, and `bool`, including NumPy spellings such as `|u1`, `<i2`, `<f4`,
-and `<f8`. `offset` is in bytes and
+and `<f8`. Big-endian `>i2`, `>i4`, `>f4`, and `>f8` spellings are decoded by
+byte reversal. `offset` is in bytes and
 defaults to 0; `count` is in elements and defaults to the remaining complete
 elements. Bounds and trailing partial elements are validated.
 

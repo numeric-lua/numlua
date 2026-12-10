@@ -270,13 +270,17 @@ function numlua.frombuffer(data, dtype, count, offset)
   end
   dtype = dtype or "float64"
   local aliases = {
-    ["|u1"] = "uint8", ["<u1"] = "uint8",
-    ["|i1"] = "int8", ["<i1"] = "int8",
-    ["<i2"] = "int16", ["<i4"] = "int32",
-    ["<f4"] = "float32", ["<f8"] = "float64",
-    ["|b1"] = "bool", ["?"] = "bool",
+    ["|u1"] = { "uint8" }, ["<u1"] = { "uint8" }, [">u1"] = { "uint8" },
+    ["|i1"] = { "int8" }, ["<i1"] = { "int8" }, [">i1"] = { "int8" },
+    ["<i2"] = { "int16", false }, [">i2"] = { "int16", true },
+    ["<i4"] = { "int32", false }, [">i4"] = { "int32", true },
+    ["<f4"] = { "float32", false }, [">f4"] = { "float32", true },
+    ["<f8"] = { "float64", false }, [">f8"] = { "float64", true },
+    ["|b1"] = { "bool" }, ["?"] = { "bool" },
   }
-  dtype = aliases[dtype] or dtype
+  local alias = aliases[dtype]
+  local big_endian = false
+  if alias ~= nil then dtype, big_endian = alias[1], alias[2] == true end
   local widths = {
     uint8 = 1, int8 = 1, bool = 1, int16 = 2, int32 = 4,
     float32 = 4, float64 = 8,
@@ -317,7 +321,8 @@ function numlua.frombuffer(data, dtype, count, offset)
     elseif dtype == "float32" then
       local bits = 0
       for byte_index = 1, 4 do
-        bits = bits + data:byte(start + byte_index) * 256 ^ (byte_index - 1)
+        local position = big_endian and (5 - byte_index) or byte_index
+        bits = bits + data:byte(start + position) * 256 ^ (byte_index - 1)
       end
       local sign = bits >= 2 ^ 31 and -1 or 1
       local exponent = math.floor(bits / 2 ^ 23) % 256
@@ -334,10 +339,12 @@ function numlua.frombuffer(data, dtype, count, offset)
     elseif dtype == "float64" then
       local low, high = 0, 0
       for byte_index = 1, 4 do
-        low = low + data:byte(start + byte_index) * 256 ^ (byte_index - 1)
+        local position = big_endian and (9 - byte_index) or byte_index
+        low = low + data:byte(start + position) * 256 ^ (byte_index - 1)
       end
       for byte_index = 1, 4 do
-        high = high + data:byte(start + 4 + byte_index) *
+        local position = big_endian and (5 - byte_index) or (4 + byte_index)
+        high = high + data:byte(start + position) *
           256 ^ (byte_index - 1)
       end
       local sign = high >= 2 ^ 31 and -1 or 1
@@ -356,7 +363,8 @@ function numlua.frombuffer(data, dtype, count, offset)
     else
       local value = 0
       for byte_index = 1, width do
-        value = value + data:byte(start + byte_index) * 256 ^ (byte_index - 1)
+        local position = big_endian and (width - byte_index + 1) or byte_index
+        value = value + data:byte(start + position) * 256 ^ (byte_index - 1)
       end
       local limit = 2 ^ (8 * width - 1)
       if value >= limit then value = value - 2 ^ (8 * width) end

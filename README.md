@@ -588,7 +588,8 @@ directly through its tensor adapter. See `examples/plot.lua`.
 
 `numlua.frombuffer(data, dtype[, count[, offset]])` decodes little-endian
 `uint8`/`int8`/`int16`/`int32`/`float32`/`float64`/`bool` buffers into a 1-D
-tensor (default `float64`; accepts `|u1`, `<i2`, `<f4`, `<f8`, etc.).
+tensor (default `float64`; accepts `|u1`, `<i2`/`>i2`, `<f4`/`>f4`, `<f8`/
+`>f8`, etc.).
 `numlua.tobytes(t[, order])` encodes those dtypes back to a byte string in C
 (default) or Fortran order.
 `numlua.fromstring(data, dtype, count, sep[, options])` parses already-loaded
@@ -885,7 +886,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1057 tests.
+It currently contains 1062 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

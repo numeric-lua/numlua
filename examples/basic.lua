@@ -954,6 +954,8 @@ print("frombuffer float32: " .. tostring(numlua.frombuffer(
   "\0\0\128\63", "float32"):item()))
 print("frombuffer <f4: " .. tostring(numlua.frombuffer(
   "\0\0\128\63", "<f4"):item()))
+print("frombuffer >i2: " .. tostring(numlua.frombuffer(
+  "\0\1", ">i2"):item()))
 print("tobytes float32 length: " .. #numlua.tobytes(numlua.array(
   { 1.0, 2.0 }, { dtype = "float32" })))
 print("tobytes F: " .. string.byte(
