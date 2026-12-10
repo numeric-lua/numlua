@@ -215,6 +215,7 @@ local files = {
   "test_isclose_tolerances.lua",
   "test_frombuffer.lua",
   "test_frombuffer_int.lua",
+  "test_frombuffer_dtype_aliases.lua",
   "test_frombuffer_float.lua",
   "test_tobytes.lua",
   "test_tobytes_order.lua",

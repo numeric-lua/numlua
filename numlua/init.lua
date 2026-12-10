@@ -268,7 +268,15 @@ function numlua.frombuffer(data, dtype, count, offset)
   if type(data) ~= "string" then
     error("numlua.frombuffer expects a string buffer", 2)
   end
-  dtype = dtype or "uint8"
+  dtype = dtype or "float64"
+  local aliases = {
+    ["|u1"] = "uint8", ["<u1"] = "uint8",
+    ["|i1"] = "int8", ["<i1"] = "int8",
+    ["<i2"] = "int16", ["<i4"] = "int32",
+    ["<f4"] = "float32", ["<f8"] = "float64",
+    ["|b1"] = "bool", ["?"] = "bool",
+  }
+  dtype = aliases[dtype] or dtype
   local widths = {
     uint8 = 1, int8 = 1, bool = 1, int16 = 2, int32 = 4,
     float32 = 4, float64 = 8,

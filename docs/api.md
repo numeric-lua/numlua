@@ -2234,8 +2234,10 @@ the real size mismatch instead.
 
 ### `numlua.frombuffer(data, dtype[, count[, offset]])`
 
-Decodes a little-endian Lua byte string into a 1-D tensor. Supported dtypes
-are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and `bool`. `offset` is in bytes and
+Decodes a little-endian Lua byte string into a 1-D tensor. The default dtype
+is `float64`. Supported dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`,
+`float64`, and `bool`, including NumPy spellings such as `|u1`, `<i2`, `<f4`,
+and `<f8`. `offset` is in bytes and
 defaults to 0; `count` is in elements and defaults to the remaining complete
 elements. Bounds and trailing partial elements are validated.
 
