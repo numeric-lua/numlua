@@ -198,7 +198,19 @@ function M.swapaxes(t, axis1, axis2)
 end
 
 function M.moveaxis(t, source, destination)
-  tensor(t, "moveaxis")
+  if not torch.is_tensor(t) then
+    if type(t) == "number" or type(t) == "boolean" then
+      t = torch.tensor(t)
+    elseif type(t) == "table" then
+      local ok, converted = pcall(torch.tensor, t)
+      if not ok then
+        error("numlua.moveaxis: input is not numeric", 2)
+      end
+      t = converted
+    else
+      error("numlua.moveaxis expects a tensor, table, or number", 2)
+    end
+  end
   local ndim = t:dim()
   local sources = axis_list(source, ndim, "moveaxis")
   local destinations = axis_list(destination, ndim, "moveaxis")

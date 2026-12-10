@@ -285,8 +285,8 @@ numlua.swapaxes(t, -1, -3) -- the same interchange
 
 ### `numlua.moveaxis(t, source, destination)`
 
-Moves one or more axes to new positions, leaving the order of all other axes
-unchanged. `source` and `destination` may each be an axis or a table of axes.
+Accepts a tensor, table, or number and moves one or more axes to new
+positions, leaving the order of all other axes unchanged. `source` and `destination` may each be an axis or a table of axes.
 Negative axes and negative destination positions count from the end. This is a
 view: the result shares storage with the input.
 
