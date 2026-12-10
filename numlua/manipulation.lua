@@ -242,7 +242,20 @@ function M.rollaxis(t, axis_value, start)
 end
 
 local function atleast_one(t, rank, name)
-  tensor(t, name)
+  if not torch.is_tensor(t) then
+    if type(t) == "number" or type(t) == "boolean" then
+      t = torch.tensor(t)
+    elseif type(t) == "table" then
+      local ok, converted = pcall(torch.tensor, t)
+      if not ok then
+        error("numlua." .. name .. ": input is not numeric", 2)
+      end
+      t = converted
+    else
+      error("numlua." .. name ..
+        " expects tensors, tables, or numbers", 2)
+    end
+  end
   local ndim = t:dim()
   if ndim >= rank then return t end
   if rank == 1 then return t:unsqueeze(1) end

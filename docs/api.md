@@ -296,8 +296,8 @@ numlua.moveaxis(t, { 1, 2 }, { 3, 1 })
 
 ### `numlua.atleast_1d(...)`, `atleast_2d`, `atleast_3d`
 
-Accept one or more tensors and return one result per input. These helpers only
-add size-1 dimensions, so they are views:
+Accept one or more tensors, tables, or numbers and return one result per input.
+These helpers only add size-1 dimensions, so they are views:
 
 | Input rank | `atleast_1d` | `atleast_2d` | `atleast_3d` |
 | --- | --- | --- | --- |

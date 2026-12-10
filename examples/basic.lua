@@ -737,6 +737,7 @@ print("broadcast table shape: " .. table.concat(
   numlua.broadcast({ 1, 2 }, { { 3 }, { 4 } }).shape, " x "))
 print("broadcast_to table:\n" .. numlua.broadcast_to(
   { 1, 2 }, { 2, 2 }):format())
+print("atleast_2d table:\n" .. numlua.atleast_2d({ 1, 2 }):format())
 print("broadcast iter: " .. table.concat(info.iter(), ", "))
 local iterator, reset = numlua.nditer(numlua.array({ 7, 8 }))
 print("nditer: " .. tostring(iterator()) .. ", " .. tostring(iterator()))
