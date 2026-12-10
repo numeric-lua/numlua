@@ -250,9 +250,9 @@ flat form. `equal_nan = true` collapses NaNs (flat) or NaN-containing rows
 `equal_nan` flag; `numlua.concat` aliases `concatenate`.
 `numlua.vecdot` reduces vector products, `numlua.unstack` returns axis slices,
 `numlua.sliding_window_view` builds N-D windows over trailing or explicit
-axes, `numlua.broadcast` reports common-shape metadata plus an iterator and
-accepts array-like inputs, and `numlua.nditer` iterates in C/F order with
-optional multi-index and reset.
+axes, `numlua.broadcast` reports common-shape metadata plus an iterator;
+`broadcast_to`/`broadcast_arrays`/`broadcast` accept array-like inputs.
+`numlua.nditer` iterates in C/F order with optional multi-index and reset.
 `numlua.intersect1d`, `numlua.union1d`, `numlua.setdiff1d`, and
 `numlua.setxor1d` return sorted 1-D set results; the three binary helpers
 accept `assume_unique = true` to skip deduplication and `return_indices = true`
@@ -884,7 +884,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1047 tests.
+It currently contains 1052 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

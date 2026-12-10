@@ -1325,7 +1325,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.vstack` / `hstack` / `dstack` / `column_stack` / `row_stack` | NumPy stacking wrappers over `concatenate` |
 | `numlua.append(t, values[, axis])` | flattened or axis concatenation (new tensor) |
 | `numlua.hsplit` / `vsplit` / `dsplit` | NumPy column/row/depth splitters (views) |
-| `numlua.broadcast_to(t, shape)` | broadcast view; NumPy-compatible right alignment |
+| `numlua.broadcast_to(t, shape)` | broadcast view of a tensor/table/number; NumPy-compatible right alignment |
 | `numlua.broadcast_arrays(...)` | returns multiple broadcast views |
 | `numlua.broadcast_shapes(...)` | pure right-aligned shape arithmetic; returns a Lua table |
 | `numlua.tile(t, reps)` | repeat whole blocks (materialized); `reps` is a number or table |
@@ -1425,9 +1425,9 @@ numlua.gradient(t, {0, 1, 3, 6}) -- coordinate spacing
 ```
 
 `broadcast_to` and `broadcast_arrays` follow NumPy's right-aligned rules,
-including 0-D inputs and zero-size axes; `broadcast_arrays`/`broadcast` also
-accept numbers and numeric tables. A size-1 axis broadcast against a
-zero-size axis produces a zero-size result, while mismatched non-1 axes raise
+including 0-D inputs and zero-size axes. `broadcast_to`, `broadcast_arrays`,
+and `broadcast` also accept numbers and numeric tables. A size-1 axis
+broadcast against a zero-size axis produces a zero-size result, while mismatched non-1 axes raise
 `numlua.broadcast_arrays: incompatible shapes ...`. `take` accepts integer
 numbers, Lua tables, or integer index tensors (`int64`, `int32`, `int16`,
 `int8`, or `uint8`). The index tensor

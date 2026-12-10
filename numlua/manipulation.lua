@@ -105,7 +105,19 @@ function M.broadcast_shapes(...)
 end
 
 function M.broadcast_to(t, shape)
-  tensor(t, "broadcast_to")
+  if not torch.is_tensor(t) then
+    if type(t) == "number" or type(t) == "boolean" then
+      t = torch.tensor(t)
+    elseif type(t) == "table" then
+      local ok, converted = pcall(torch.tensor, t)
+      if not ok then
+        error("numlua.broadcast_to: input is not numeric", 2)
+      end
+      t = converted
+    else
+      error("numlua.broadcast_to expects a tensor, table, or number", 2)
+    end
+  end
   shape = shape_list(shape, "broadcast_to", true)
   return t:expand(shape)
 end

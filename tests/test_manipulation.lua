@@ -52,8 +52,7 @@ test("broadcast rejects incompatible and malformed shapes", function()
   local zeros, threes = numlua.broadcast_arrays(numlua.zeros(2), 3)
   assert_tensor(zeros, { 0, 0 })
   assert_tensor(threes, { 3, 3 })
-  assert_error(function() numlua.broadcast_to(3, { 2 }) end,
-    "expects a tensor")
+  assert_tensor(numlua.broadcast_to(3, { 2 }), { 3, 3 })
   assert_error(function() numlua.broadcast_to(numlua.zeros(2), {}) end,
     "non-empty shape")
   assert_error(function() numlua.broadcast_to(numlua.zeros(2), { -1 }) end,

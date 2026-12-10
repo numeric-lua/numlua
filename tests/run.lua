@@ -219,6 +219,7 @@ local files = {
   "test_tobytes.lua",
   "test_tobytes_order.lua",
   "test_broadcast_arraylike.lua",
+  "test_broadcast_to_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

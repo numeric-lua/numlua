@@ -21,11 +21,11 @@
 - Add `frombuffer` for byte-sized, 16/32-bit integer, and floating dtypes.
 - Add `tobytes` for the same dtypes.
 - Add C/F order selection to `tobytes`.
-- Accept array-like inputs in `broadcast`/`broadcast_arrays`.
+- Accept array-like inputs in `broadcast_to`/`broadcast`/`broadcast_arrays`.
 
 ### Tests
 
-- 1047 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1052 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -46,7 +46,8 @@
   `test_frombuffer_float.lua` covers floating-point decoding;
   `test_tobytes.lua` covers byte encoding;
   `test_tobytes_order.lua` covers C/F encoding;
-  `test_broadcast_arraylike.lua` covers array-like broadcast inputs.
+  `test_broadcast_arraylike.lua` covers array-like broadcast inputs;
+  `test_broadcast_to_arraylike.lua` covers array-like broadcast_to inputs.
 
 ## [0.29.0] — 2026-12-07
 
