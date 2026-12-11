@@ -1342,13 +1342,13 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.roll(t, shift[, axis])` | tensor/table/number; cyclic shift; shift/axis may be tables |
 | `numlua.rollaxis(t, axis[, start])` | tensor/table/number; move one axis (view) |
 | `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"`; `mode` may be a per-axis table or a callable `(vector, before, after)` (materialized) |
-| `numlua.diff(t[, n[, axis[, prepend[, append]]]])` | default axis is the last; optional edge values |
+| `numlua.diff(t[, n[, axis[, prepend[, append]]]])` | tensor/table/number; default axis is the last; optional edge values |
 | `numlua.ediff1d(t[, to_end[, to_begin]])` | flatten, difference, and add optional edges |
 | `numlua.gradient(t[, spacing[, axis[, options]]])` | edge/central differences; `options.edge_order` is 1 or 2 |
-| `numlua.cumsum(t[, axis])` / `numlua.cumprod` | flatten when `axis` is omitted |
-| `numlua.argsort(t[, axis[, descending[, stable]]])` | 1-based indices; at least 1-D input |
+| `numlua.cumsum(t[, axis])` / `numlua.cumprod` | tensor/table/number; flatten when `axis` is omitted |
+| `numlua.argsort(t[, axis[, descending[, stable]]])` | tensor/table/number; 1-based indices; at least 1-D input |
 | `numlua.msort(t)` | sort along the first axis |
-| `numlua.sort(t[, axis[, descending[, stable]]])` | sorted values; last axis by default; at least 1-D input |
+| `numlua.sort(t[, axis[, descending[, stable]]])` | tensor/table/number; sorted values; last axis by default |
 | `numlua.unique(t[, options])` | sorted unique values, flat or along an axis, with optional index/inverse/counts |
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
@@ -1449,13 +1449,15 @@ input, and its size. Selecting with non-empty indices from an empty tensor or em
 also raises. 0-D and non-contiguous inputs are flattened in C order before
 selection. All selections are 1-based.
 
-`numlua.argsort(t[, axis[, descending[, stable]]])` returns 1-based indices
+`numlua.argsort(t[, axis[, descending[, stable]]])` accepts a tensor, table, or
+number and returns 1-based indices
 along `axis`
 (the last axis by default). `descending` is a numlua extension; when provided it
 must be a boolean or `nil`, so a typo such as `1` or `"true"` raises an error
 instead of silently sorting ascending.
 
-`numlua.sort(t[, axis[, descending[, stable]]])` returns the sorted values,
+`numlua.sort(t[, axis[, descending[, stable]]])` accepts a tensor, table, or
+number and returns the sorted values,
 using the last axis by default like `np.sort`. `axis` may be negative. Passing
 `descending = true` is a numlua extension that matches
 `numlua.argsort(t, axis, true)`, and the result owns independent storage.

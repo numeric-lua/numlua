@@ -71,7 +71,7 @@ test("sort validates rank, axes, and the descending flag", function()
   assert_error(function()
     numlua.sort(numlua.array({ 1, 2 }), 1, 1)
   end, "descending must be a boolean")
-  assert_error(function() numlua.sort({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.sort("x") end, "expects a tensor")
 end)
 
 test("sort returns independent storage", function()

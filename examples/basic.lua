@@ -81,6 +81,8 @@ print("flip table:\n" .. numlua.flip({ { 1, 2 }, { 3, 4 } }):format())
 print("tile table: " .. table.concat(numlua.tile({ 1, 2 }, 2):totable(),
   ", "))
 print("tril table:\n" .. numlua.tril({ { 1, 2 }, { 3, 4 } }):format())
+print("sort table: " .. table.concat(numlua.sort({ 3, 1, 2 }):totable(),
+  ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

@@ -1651,7 +1651,7 @@ local function diff_edge(value, t, dim, name, label)
 end
 
 function M.diff(t, n, axis_value, prepend, append)
-  tensor(t, "diff")
+  t = array_input(t, "diff")
   if t:dim() == 0 then
     error("numlua.diff expects at least a 1-D tensor", 2)
   end
@@ -1967,13 +1967,13 @@ function M.gradient(t, spacing, axis_value, options)
 end
 
 function M.cumsum(t, axis_value)
-  tensor(t, "cumsum")
+  t = array_input(t, "cumsum")
   if axis_value == nil then return t:reshape({ t:numel() }):cumsum(1) end
   return t:cumsum(axis(axis_value, t:dim(), "cumsum"))
 end
 
 function M.cumprod(t, axis_value)
-  tensor(t, "cumprod")
+  t = array_input(t, "cumprod")
   if axis_value == nil then return t:reshape({ t:numel() }):cumprod(1) end
   return t:cumprod(axis(axis_value, t:dim(), "cumprod"))
 end
@@ -2013,7 +2013,7 @@ local function stable_indices(t, dim, descending)
 end
 
 function M.argsort(t, axis_value, descending, stable)
-  tensor(t, "argsort")
+  t = array_input(t, "argsort")
   if t:dim() == 0 then
     error("numlua.argsort expects at least a 1-D tensor", 2)
   end
@@ -2033,7 +2033,7 @@ end
 -- matching np.sort.  The optional descending flag is the same numlua
 -- extension as argsort.  The result owns independent storage.
 function M.sort(t, axis_value, descending, stable)
-  tensor(t, "sort")
+  t = array_input(t, "sort")
   if t:dim() == 0 then
     error("numlua.sort expects at least a 1-D tensor", 2)
   end
