@@ -75,5 +75,5 @@ test("nan helpers validate their arguments", function()
     "1-based")
   assert_error(function() numlua.nancumprod(numlua.zeros(2), 2) end,
     "out of range")
-  assert_error(function() numlua.nancumsum({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.nancumsum("x") end, "expects a tensor")
 end)

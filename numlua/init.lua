@@ -3365,14 +3365,14 @@ local function nan_variance(t, axis, keepdims, ddof, name)
 end
 
 function numlua.nanvar(t, axis, keepdims, ddof)
-  check_tensor(t, "nanvar")
+  t = shape_array_like(t, "nanvar")
   check_axis(axis, "nanvar")
   check_keepdims(keepdims, "nanvar")
   return nan_variance(t, axis, keepdims, ddof, "nanvar")
 end
 
 function numlua.nanstd(t, axis, keepdims, ddof)
-  check_tensor(t, "nanstd")
+  t = shape_array_like(t, "nanstd")
   check_axis(axis, "nanstd")
   check_keepdims(keepdims, "nanstd")
   return nan_variance(t, axis, keepdims, ddof, "nanstd"):sqrt()
@@ -3398,7 +3398,7 @@ end
 -- NaN-aware cumulative reductions treat NaN as the sum/product identity and
 -- otherwise delegate the cumulative kernel to ATen.
 function numlua.nancumsum(t, axis)
-  check_tensor(t, "nancumsum")
+  t = shape_array_like(t, "nancumsum")
   check_axis(axis, "nancumsum")
   if not t:is_floating_point() then
     return numlua.cumsum(t, axis)
@@ -3407,7 +3407,7 @@ function numlua.nancumsum(t, axis)
 end
 
 function numlua.nancumprod(t, axis)
-  check_tensor(t, "nancumprod")
+  t = shape_array_like(t, "nancumprod")
   check_axis(axis, "nancumprod")
   if not t:is_floating_point() then
     return numlua.cumprod(t, axis)
@@ -3437,7 +3437,7 @@ end
 -- the reduced dimension may contain a different number of valid values per
 -- slice, so this path materializes and sorts each slice.
 function numlua.nanmedian(t, axis, keepdims)
-  check_tensor(t, "nanmedian")
+  t = shape_array_like(t, "nanmedian")
   check_axis(axis, "nanmedian")
   check_keepdims(keepdims, "nanmedian")
   local function delegated()

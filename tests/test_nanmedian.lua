@@ -42,7 +42,7 @@ end)
 
 test("nanmedian validates axes and empty reductions", function()
   local matrix = numlua.array({ { 1, 2 }, { 3, 4 } })
-  assert_error(function() numlua.nanmedian({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.nanmedian("x") end, "expects a tensor")
   assert_error(function() numlua.nanmedian(matrix, 0) end, "1-based")
   assert_error(function() numlua.nanmedian(matrix, 3) end, "out of range")
   assert_error(function() numlua.nanmedian(matrix, 1, 1) end, "keepdims")
