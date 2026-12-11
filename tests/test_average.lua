@@ -42,7 +42,7 @@ test("average preserves ATen promotion and validates weights", function()
   assert_dtype(numlua.average(ints, 1), "float64")
   assert_dtype(numlua.average(ints, 1, { 1, 1 }), "float32")
 
-  assert_error(function() numlua.average({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.average("x") end, "expects a tensor")
   assert_error(function() numlua.average(numlua.zeros(2), 0) end, "1-based")
   assert_error(function() numlua.average(numlua.zeros(2), 2) end,
     "out of range")

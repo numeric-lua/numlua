@@ -63,7 +63,7 @@ end)
 test("trapezoid validates axes, spacing, and coordinates", function()
   assert_error(function() numlua.trapezoid(numlua.array(1)) end,
     "at least a 1-D")
-  assert_error(function() numlua.trapezoid({ 1, 2, 3 }) end,
+  assert_error(function() numlua.trapezoid("x") end,
     "expects a tensor")
   assert_error(function() numlua.trapezoid(numlua.zeros(2), nil, 1, 0) end,
     "1-based")

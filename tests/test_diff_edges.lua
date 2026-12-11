@@ -58,7 +58,7 @@ test("ediff1d flattens and adds begin/end values", function()
 end)
 
 test("ediff1d validates its edges", function()
-  assert_error(function() numlua.ediff1d({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.ediff1d("x") end, "expects a tensor")
   assert_error(function() numlua.ediff1d(numlua.array({ 1, 2 }), true) end,
     "to_end must be")
   assert_error(function() numlua.ediff1d(numlua.array({ 1, 2 }),

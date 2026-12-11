@@ -52,7 +52,7 @@ test("unwrap returns independent storage and validates arguments", function()
 
   assert_error(function() numlua.unwrap(numlua.array(1)) end,
     "at least a 1-D")
-  assert_error(function() numlua.unwrap({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.unwrap("x") end, "expects a tensor")
   assert_error(function() numlua.unwrap(numlua.zeros(2), nil, 0) end,
     "1-based")
   assert_error(function() numlua.unwrap(numlua.zeros(2), nil, 2) end,

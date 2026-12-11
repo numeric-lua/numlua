@@ -106,7 +106,7 @@ test("gradient promotes integer input to float64", function()
 end)
 
 test("gradient validates inputs, axes, and spacing", function()
-  assert_error(function() numlua.gradient(1) end, "expects a tensor")
+  assert_error(function() numlua.gradient("x") end, "expects a tensor")
   assert_error(function()
     numlua.gradient(numlua.array(1))
   end, "at least a 1-D tensor")

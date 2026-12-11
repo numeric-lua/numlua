@@ -484,7 +484,8 @@ non-floating input to `float64` first.
 
 ### `numlua.average(t[, axis[, weights[, returned]]])`
 
-Weighted mean along a 1-based axis, following `np.average`. Without weights it
+Accepts a tensor, table, or number. Weighted mean along a 1-based axis,
+following `np.average`. Without weights it
 matches `mean`. Weights may be 1-D and match the selected axis, or have the
 input's full shape; when `axis` is omitted, weights must match the full input
 shape. A zero sum of weights raises a `numlua.average:` error. With
@@ -580,7 +581,8 @@ NaN values propagate through the extrema.
 
 ### `numlua.trapezoid(t[, x[, dx[, axis]]])`, `numlua.trapz`
 
-Integrates `t` along `axis` with the trapezoidal rule, following
+Accepts a tensor, table, or number. Integrates `t` along `axis` with the
+trapezoidal rule, following
 `np.trapezoid` (and its historical `np.trapz` spelling). The axis defaults to
 the last one and is 1-based. With `x` omitted, `dx` is the uniform spacing
 (default `1`). With `x`, the coordinate array may be 1-D and match the selected
@@ -626,7 +628,8 @@ numlua.interp(2, numlua.array({ 1, 3, 5 }), numlua.array({ 10, 30, 50 }))
 
 ### `numlua.unwrap(t[, discont[, axis[, period]]])`
 
-Removes phase jumps larger than `discont` along a 1-based axis by adding
+Accepts a tensor, table, or number. Removes phase jumps larger than `discont`
+along a 1-based axis by adding
 multiples of `period`, following `np.unwrap`. `axis` defaults to the last
 dimension, `period` defaults to `2*pi`, and `discont` defaults to
 `period/2`. Integer input is promoted to `float64`; the result owns independent
@@ -1343,8 +1346,8 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.rollaxis(t, axis[, start])` | tensor/table/number; move one axis (view) |
 | `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"`; `mode` may be a per-axis table or a callable `(vector, before, after)` (materialized) |
 | `numlua.diff(t[, n[, axis[, prepend[, append]]]])` | tensor/table/number; default axis is the last; optional edge values |
-| `numlua.ediff1d(t[, to_end[, to_begin]])` | flatten, difference, and add optional edges |
-| `numlua.gradient(t[, spacing[, axis[, options]]])` | edge/central differences; `options.edge_order` is 1 or 2 |
+| `numlua.ediff1d(t[, to_end[, to_begin]])` | tensor/table/number; flatten, difference, and add optional edges |
+| `numlua.gradient(t[, spacing[, axis[, options]]])` | tensor/table/number; edge/central differences; `options.edge_order` is 1 or 2 |
 | `numlua.cumsum(t[, axis])` / `numlua.cumprod` | tensor/table/number; flatten when `axis` is omitted |
 | `numlua.argsort(t[, axis[, descending[, stable]]])` | tensor/table/number; 1-based indices; at least 1-D input |
 | `numlua.msort(t)` | sort along the first axis |

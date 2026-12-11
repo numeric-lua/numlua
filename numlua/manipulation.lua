@@ -1684,7 +1684,7 @@ end
 -- ediff1d flattens its input in C order, differences it, and optionally
 -- prepends/appends extra values, matching np.ediff1d.
 function M.ediff1d(ary, to_end, to_begin)
-  tensor(ary, "ediff1d")
+  ary = array_input(ary, "ediff1d")
   local flat = ary:reshape(-1)
   local result
   if flat:size(1) <= 1 then
@@ -1906,7 +1906,7 @@ end
 -- axis defaults to every axis in order; a numeric axis returns one tensor,
 -- while a table of axes returns a table in the requested order.
 function M.gradient(t, spacing, axis_value, options)
-  tensor(t, "gradient")
+  t = array_input(t, "gradient")
   local edge_order = 1
   if options ~= nil then
     if type(options) ~= "table" then

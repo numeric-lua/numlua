@@ -2980,7 +2980,7 @@ end
 -- the axis or the input's full shape), and a `returned` flag that also gives
 -- the sum of weights.  The arithmetic delegates to ATen.
 function numlua.average(t, axis, weights, returned)
-  check_tensor(t, "average")
+  t = shape_array_like(t, "average")
   axis = check_axis(axis, "average")
   if returned ~= nil and type(returned) ~= "boolean" then
     error("numlua.average: returned must be a boolean or nil", 2)
@@ -4432,7 +4432,7 @@ end
 -- the selected axis or an array with the input's shape; when it is omitted,
 -- `dx` supplies the uniform spacing.  The default axis is the last one.
 local function trapezoid_impl(t, x, dx, axis_value, name)
-  check_tensor(t, name)
+  t = shape_array_like(t, name)
   check_axis(axis_value, name)
   local ndim = t:dim()
   if ndim == 0 then
@@ -4513,7 +4513,7 @@ end
 -- multiple of `period`, following np.unwrap.  Integer input is promoted to
 -- float64; the default period is 2*pi and the default discont is period/2.
 function numlua.unwrap(t, discont, axis_value, period)
-  check_tensor(t, "unwrap")
+  t = shape_array_like(t, "unwrap")
   check_axis(axis_value, "unwrap")
   period = period == nil and (2 * math.pi) or period
   if type(period) ~= "number" or period ~= period or
