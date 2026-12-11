@@ -455,7 +455,7 @@ function M.meshgrid(...)
 end
 
 function M.tile(t, reps)
-  tensor(t, "tile")
+  t = array_input(t, "tile")
   if type(reps) == "number" then reps = { reps } end
   if type(reps) ~= "table" or #reps == 0 then
     error("numlua.tile expects a repetition table or number", 2)
@@ -630,7 +630,7 @@ end
 -- from a 2-D tensor.  The vector path uses scatter so the work stays in ATen;
 -- bool has a small Lua fallback because scatter does not support it.
 function M.diag(t, k)
-  tensor(t, "diag")
+  t = array_input(t, "diag")
   local offset = diagonal_offset(k, "diag")
   local ndim = t:dim()
   if ndim == 1 then
@@ -676,7 +676,7 @@ end
 -- diagflat flattens any-rank input in C order before constructing the matrix,
 -- following np.diagflat.
 function M.diagflat(t, k)
-  tensor(t, "diagflat")
+  t = array_input(t, "diagflat")
   return M.diag(t:reshape({ t:numel() }), k)
 end
 
@@ -816,7 +816,7 @@ end
 -- new space, and drop surplus elements.  Unlike np.resize, it never tiles the
 -- input, and unlike ndarray.resize, it does not mutate the input.
 function M.resize(t, ...)
-  tensor(t, "resize")
+  t = array_input(t, "resize")
   local shape
   if select("#", ...) == 1 and type((...)) == "table" then
     shape = shape_list((...), "resize", true)
@@ -847,7 +847,7 @@ function M.resize(t, ...)
 end
 
 M["repeat"] = function(t, repeats, axis_value)
-  tensor(t, "repeat")
+  t = array_input(t, "repeat")
   if type(repeats) == "number" then
     if repeats % 1 ~= 0 or repeats < 1 then
       error("numlua.repeat: repeats must be a positive integer", 2)

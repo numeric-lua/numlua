@@ -210,7 +210,7 @@ test("diag helpers validate rank and offsets", function()
     "offset must be a finite integer")
   assert_error(function() numlua.diag(numlua.zeros(2), math.huge) end,
     "offset must be a finite integer")
-  assert_error(function() numlua.diagflat({ 1, 2 }) end,
+  assert_error(function() numlua.diagflat("x") end,
     "expects a tensor")
   assert_error(function() numlua.tril(numlua.zeros(3)) end,
     "at least a 2-D tensor")

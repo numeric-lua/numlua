@@ -28,10 +28,11 @@
 - Accept array-like inputs in reshape/ravel/squeeze/transpose/swapaxes.
 - Accept array-like inputs in moveaxis.
 - Accept array-like inputs in flip/fliplr/flipud/roll/rot90/rollaxis.
+- Accept array-like inputs in tile/repeat/resize/diag/diagflat.
 
 ### Tests
 
-- 1082 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1087 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -59,7 +60,8 @@
   `test_atleast_arraylike.lua` covers array-like atleast inputs;
   `test_shape_arraylike.lua` covers array-like shape inputs;
   `test_moveaxis_arraylike.lua` covers array-like moveaxis inputs;
-  `test_flip_roll_arraylike.lua` covers array-like flip/roll inputs.
+  `test_flip_roll_arraylike.lua` covers array-like flip/roll inputs;
+  `test_tile_repeat_arraylike.lua` covers array-like tile/repeat inputs.
 
 ## [0.29.0] — 2026-12-07
 

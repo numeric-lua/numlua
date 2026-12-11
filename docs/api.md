@@ -314,8 +314,8 @@ local a, b = numlua.atleast_2d(scalar, vector)
 
 ### `numlua.resize(t, shape)`
 
-Accepts a shape table or variadic dimensions and returns a new tensor with that
-shape. Existing elements are kept in C order, any new space is zero-filled, and
+Accepts a tensor, table, or number plus a shape table or variadic dimensions,
+and returns a new tensor with that shape. Existing elements are kept in C order, any new space is zero-filled, and
 surplus elements are dropped. This follows `ndarray.resize`'s zero-fill and
 truncation rule; unlike `np.resize`, data is not tiled. The result has
 independent storage and the input is not modified. Zero-size dimensions are
@@ -329,7 +329,8 @@ numlua.resize(t, 4) -- a 1-D result with four elements
 
 ### `numlua.diag(v[, k])`
 
-With a 1-D input, constructs a square matrix with `v` on the `k`-th diagonal
+Accepts a tensor, table, or number. With a 1-D input, constructs a square
+matrix with `v` on the `k`-th diagonal
 and zeros elsewhere. `k = 0` is the main diagonal, positive values are above
 it, and negative values are below it. The result keeps the input dtype and has
 shape `{ n + abs(k), n + abs(k) }`.
@@ -347,8 +348,8 @@ numlua.diag(numlua.array({ { 1, 2 }, { 3, 4 } }), -1)
 
 ### `numlua.diagflat(t[, k])`
 
-Flattens any-rank input in C order and then constructs the diagonal matrix,
-matching `np.diagflat`. A scalar produces a `1 x 1` matrix.
+Accepts a tensor, table, or number, flattens any-rank input in C order, and
+constructs the diagonal matrix, matching `np.diagflat`. A scalar produces a `1 x 1` matrix.
 
 ```lua
 numlua.diagflat(numlua.array({ { 1, 2 }, { 3, 4 } }))
@@ -1316,9 +1317,9 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.swapaxes(t, axis1, axis2)` | interchange two axes (view); negative axes accepted |
 | `numlua.moveaxis(t, source, destination)` | move one or more axes (view); accepts axis tables |
 | `numlua.atleast_1d(...)` / `atleast_2d` / `atleast_3d` | add size-1 dimensions (view); one result per input |
-| `numlua.resize(t, shape)` | zero-fill/truncate to a new shape (materialized) |
-| `numlua.diag(v[, k])` | construct from a vector or extract a diagonal (materialized) |
-| `numlua.diagflat(t[, k])` | flatten and construct a diagonal matrix (materialized) |
+| `numlua.resize(t, shape)` | tensor/table/number; zero-fill/truncate to a new shape (materialized) |
+| `numlua.diag(v[, k])` | tensor/table/number; construct from a vector or extract a diagonal (materialized) |
+| `numlua.diagflat(t[, k])` | tensor/table/number; flatten and construct a diagonal matrix (materialized) |
 | `numlua.diagonal(t[, offset[, axis1[, axis2]]])` | extract a diagonal over two axes (view for non-empty numeric input; bool is materialized) |
 | `numlua.trace(t[, offset[, axis1[, axis2]]])` | sum the selected diagonal, keeping batch axes |
 | `numlua.tril(t[, k])` / `numlua.triu(t[, k])` | zero one triangle of the last two axes (materialized) |
@@ -1330,8 +1331,8 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.broadcast_to(t, shape)` | broadcast view of a tensor/table/number; NumPy-compatible right alignment |
 | `numlua.broadcast_arrays(...)` | returns multiple broadcast views |
 | `numlua.broadcast_shapes(...)` | pure right-aligned shape arithmetic; returns a Lua table |
-| `numlua.tile(t, reps)` | repeat whole blocks (materialized); `reps` is a number or table |
-| `numlua.repeat_(t, repeats[, axis])` | repeat elements (materialized); `numlua["repeat"]` is the same function |
+| `numlua.tile(t, reps)` | tensor/table/number; repeat whole blocks (materialized); `reps` is a number or table |
+| `numlua.repeat_(t, repeats[, axis])` | tensor/table/number; repeat elements (materialized); `numlua["repeat"]` is the same function |
 | `numlua.flip(t[, axis])` | tensor/table/number; reverse one axis, a table of axes, or all axes when omitted (materialized) |
 | `numlua.fliplr(t)` | tensor/table/number; reverse axis 2; requires at least 2-D (materialized) |
 | `numlua.flipud(t)` | tensor/table/number; reverse axis 1; requires at least 1-D (materialized) |
