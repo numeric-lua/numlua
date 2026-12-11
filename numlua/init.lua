@@ -3419,7 +3419,7 @@ end
 -- argmax and argmin return 1-based flat indices when axis is nil, matching
 -- luatorch.  Both delegate the reduction kernel to luatorch.
 function numlua.median(t, axis, keepdims)
-  check_tensor(t, "median")
+  t = shape_array_like(t, "median")
   check_axis(axis, "median")
   check_keepdims(keepdims, "median")
   local value = t:median(axis, keepdims)
@@ -3683,7 +3683,7 @@ local function quantile_scalar(sorted, q, axis, keepdims, method)
 end
 
 function numlua.quantile(t, q, axis, keepdims, method)
-  check_tensor(t, "quantile")
+  t = shape_array_like(t, "quantile")
   check_axis(axis, "quantile")
   check_keepdims(keepdims, "quantile")
   method = method or "linear"
@@ -6160,7 +6160,7 @@ function numlua.array_equiv(a, b)
 end
 
 local function logical_reduction(t, axis, keepdims, name)
-  check_tensor(t, name)
+  t = shape_array_like(t, name)
   check_axis(axis, name)
   check_keepdims(keepdims, name)
   local result = t[name](t, axis, keepdims)

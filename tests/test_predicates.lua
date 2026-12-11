@@ -152,9 +152,9 @@ test("predicate and selection helpers validate their arguments", function()
 
   assert_error(function() numlua.isnan(1) end,
     "numlua.isnan expects a tensor")
-  assert_error(function() numlua.any(1) end,
+  assert_error(function() numlua.any("x") end,
     "numlua.any expects a tensor")
-  assert_error(function() numlua.all(1) end,
+  assert_error(function() numlua.all("x") end,
     "numlua.all expects a tensor")
   assert_error(function() numlua.count_nonzero(1) end,
     "numlua.count_nonzero expects a tensor")

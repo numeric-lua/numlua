@@ -90,6 +90,7 @@ print("var table: " .. tostring(numlua.var({ 1, 2, 3 }):item()))
 print("nansum table: " .. tostring(numlua.nansum({ 1, 0 / 0, 3 }):item()))
 print("nanvar table: " .. tostring(numlua.nanvar({ 1, 0 / 0, 3 }):item()))
 print("nanmedian table: " .. tostring(numlua.nanmedian({ 1, 0 / 0, 3 }):item()))
+print("median table: " .. tostring(numlua.median({ 1, 3, 2 })))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())
