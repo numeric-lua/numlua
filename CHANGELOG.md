@@ -33,10 +33,11 @@
 - Accept array-like inputs in diff/cumsum/cumprod/sort/argsort.
 - Accept array-like inputs in ediff1d/gradient/average/trapz/unwrap.
 - Accept array-like inputs in sum/mean/prod/max/min.
+- Accept array-like inputs in var/std/ptp/argmax/argmin.
 
 ### Tests
 
-- 1107 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1112 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -69,7 +70,8 @@
   `test_diag_tri_arraylike.lua` covers array-like diagonal inputs;
   `test_sort_diff_arraylike.lua` covers array-like sorting/diff inputs;
   `test_stats_arraylike.lua` covers array-like stats inputs;
-  `test_reductions_arraylike.lua` covers array-like reduction inputs.
+  `test_reductions_arraylike.lua` covers array-like reduction inputs;
+  `test_reductions_more_arraylike.lua` covers var/std/ptp/arg inputs.
 
 ## [0.29.0] — 2026-12-07
 

@@ -3208,7 +3208,7 @@ end
 -- cast to int64 first because ATen (like NumPy's subtraction ufunc) does not
 -- define bool subtraction; the result is an int64 tensor.
 function numlua.ptp(t, axis, keepdims)
-  check_tensor(t, "ptp")
+  t = shape_array_like(t, "ptp")
   check_axis(axis, "ptp")
   check_keepdims(keepdims, "ptp")
   if t:dtype() == "bool" then
@@ -3265,14 +3265,14 @@ local function variance(t, axis, keepdims, ddof, name)
 end
 
 function numlua.var(t, axis, keepdims, ddof)
-  check_tensor(t, "var")
+  t = shape_array_like(t, "var")
   check_axis(axis, "var")
   check_keepdims(keepdims, "var")
   return variance(t, axis, keepdims, ddof, "var")
 end
 
 function numlua.std(t, axis, keepdims, ddof)
-  check_tensor(t, "std")
+  t = shape_array_like(t, "std")
   check_axis(axis, "std")
   check_keepdims(keepdims, "std")
   return variance(t, axis, keepdims, ddof, "std"):sqrt()
@@ -5728,14 +5728,14 @@ function numlua.trim_zeros(filt, trim)
 end
 
 function numlua.argmax(t, axis, keepdims)
-  check_tensor(t, "argmax")
+  t = shape_array_like(t, "argmax")
   check_axis(axis, "argmax")
   check_keepdims(keepdims, "argmax")
   return t:argmax(axis, keepdims)
 end
 
 function numlua.argmin(t, axis, keepdims)
-  check_tensor(t, "argmin")
+  t = shape_array_like(t, "argmin")
   check_axis(axis, "argmin")
   check_keepdims(keepdims, "argmin")
   return t:argmin(axis, keepdims)

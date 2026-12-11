@@ -68,7 +68,7 @@ test("var and std support arbitrary finite ddof values", function()
 end)
 
 test("var and std validate arguments", function()
-  assert_error(function() numlua.var(1) end, "expects a tensor")
+  assert_error(function() numlua.var("x") end, "expects a tensor")
   assert_error(function() numlua.std(nil) end, "expects a tensor")
   assert_error(function() numlua.var(numlua.array({ 1, 2 }), 0) end,
     "axis 0 is invalid")

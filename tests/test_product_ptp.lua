@@ -73,7 +73,7 @@ test("product and ptp validate their arguments", function()
   assert_error(function() numlua.nanprod({ 1, 2 }) end, "expects a tensor")
   assert_error(function() numlua.nanprod(numlua.zeros(2), 0) end,
     "1-based")
-  assert_error(function() numlua.ptp({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.ptp("x") end, "expects a tensor")
   assert_error(function() numlua.ptp(numlua.zeros(2), -3) end,
     "out of range")
   assert_error(function() numlua.ptp(numlua.zeros(2), 1, "yes") end,

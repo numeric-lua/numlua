@@ -86,6 +86,7 @@ print("sort table: " .. table.concat(numlua.sort({ 3, 1, 2 }):totable(),
 print("ediff1d table: " .. table.concat(numlua.ediff1d({ 1, 4, 9 }):totable(),
   ", "))
 print("sum table: " .. tostring(numlua.sum({ 1, 2, 3 }):item()))
+print("var table: " .. tostring(numlua.var({ 1, 2, 3 }):item()))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())
