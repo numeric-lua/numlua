@@ -39,7 +39,7 @@ end)
 
 test("nanquantile validates inputs", function()
   local values = numlua.array({ 1, 2, 3 })
-  assert_error(function() numlua.nanquantile({ 1, 2 }, 0.5) end,
+  assert_error(function() numlua.nanquantile("x", 0.5) end,
     "expects a tensor")
   assert_error(function() numlua.nanquantile(values, -0.1) end, "q")
   assert_error(function() numlua.nanquantile(values, { 0.5, 2 }) end, "q")

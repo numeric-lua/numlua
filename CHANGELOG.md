@@ -36,10 +36,11 @@
 - Accept array-like inputs in var/std/ptp/argmax/argmin.
 - Accept array-like inputs in nan reductions.
 - Accept array-like inputs in nanvar/nanstd/nancumsum/nancumprod/nanmedian.
+- Accept array-like inputs in nanquantile/nanpercentile/iqr/cov/corrcoef.
 
 ### Tests
 
-- 1122 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1127 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -75,7 +76,8 @@
   `test_reductions_arraylike.lua` covers array-like reduction inputs;
   `test_reductions_more_arraylike.lua` covers var/std/ptp/arg inputs;
   `test_nan_reductions_arraylike.lua` covers array-like NaN reductions;
-  `test_nan_more_arraylike.lua` covers array-like NaN variance/cum/median.
+  `test_nan_more_arraylike.lua` covers array-like NaN variance/cum/median;
+  `test_quantile_cov_arraylike.lua` covers array-like quantile/cov inputs.
 
 ## [0.29.0] — 2026-12-07
 

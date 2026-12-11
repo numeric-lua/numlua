@@ -24,7 +24,7 @@ test("iqr returns the interquartile range", function()
 end)
 
 test("iqr validates input, axis, and keepdims", function()
-  assert_error(function() numlua.iqr({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.iqr("x") end, "expects a tensor")
   assert_error(function() numlua.iqr(numlua.zeros(2, 2), 0) end, "1-based")
   assert_error(function() numlua.iqr(numlua.zeros(2, 2), 1, 1) end,
     "keepdims")

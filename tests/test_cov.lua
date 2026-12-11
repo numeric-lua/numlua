@@ -39,7 +39,7 @@ test("cov promotes integer input and validates shapes", function()
   assert_dtype(numlua.cov(ints), "float64")
   assert_near(numlua.cov(ints):totable(), { { 1, 2 }, { 2, 4 } }, 1e-8)
 
-  assert_error(function() numlua.cov({ 1, 2, 3 }) end, "expects a tensor")
+  assert_error(function() numlua.cov("x") end, "expects a tensor")
   assert_error(function() numlua.cov(numlua.zeros(2, 2, 2)) end, "1-D or 2-D")
   assert_error(function() numlua.cov(numlua.zeros(2), nil, "yes") end,
     "rowvar")

@@ -234,6 +234,7 @@ local files = {
   "test_reductions_more_arraylike.lua",
   "test_nan_reductions_arraylike.lua",
   "test_nan_more_arraylike.lua",
+  "test_quantile_cov_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

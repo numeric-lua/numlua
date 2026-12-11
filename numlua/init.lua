@@ -3089,7 +3089,8 @@ end
 -- cov follows np.cov's rowvar/default ddof behavior (sample covariance with
 -- ddof = 1).  Optional y observations are stacked as additional variables.
 function numlua.cov(m, y, rowvar, ddof, fweights, aweights)
-  check_tensor(m, "cov")
+  m = shape_array_like(m, "cov")
+  if y ~= nil then y = shape_array_like(y, "cov") end
   if rowvar == nil then rowvar = true end
   if type(rowvar) ~= "boolean" then
     error("numlua.cov: rowvar must be a boolean or nil", 2)
@@ -3609,7 +3610,7 @@ local function nanquantile_scalar(t, q, axis, keepdims, method)
 end
 
 function numlua.nanquantile(t, q, axis, keepdims, method)
-  check_tensor(t, "nanquantile")
+  t = shape_array_like(t, "nanquantile")
   check_axis(axis, "nanquantile")
   check_keepdims(keepdims, "nanquantile")
   check_nanquantile_q(q, "nanquantile")
@@ -3629,7 +3630,7 @@ function numlua.nanquantile(t, q, axis, keepdims, method)
 end
 
 function numlua.nanpercentile(t, q, axis, keepdims, method)
-  check_tensor(t, "nanpercentile")
+  t = shape_array_like(t, "nanpercentile")
   if type(q) == "table" then
     local scaled = {}
     for index = 1, #q do
@@ -4415,7 +4416,7 @@ function numlua.heaviside(x1, x2)
 end
 
 function numlua.iqr(t, axis, keepdims)
-  check_tensor(t, "iqr")
+  t = shape_array_like(t, "iqr")
   check_axis(axis, "iqr")
   check_keepdims(keepdims, "iqr")
   local upper = numlua.quantile(t, 0.75, axis, keepdims)
