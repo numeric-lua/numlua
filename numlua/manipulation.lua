@@ -700,6 +700,7 @@ end
 -- routed through uint8 because ATen's diagonal does not accept bool, so bool
 -- diagonals are materialized.
 function M.diagonal(t, offset, axis1, axis2)
+  t = array_input(t, "diagonal")
   local first, second = diagonal_axes(t, axis1, axis2, "diagonal")
   local k = diagonal_offset(offset, "diagonal")
   if t:dtype() == "bool" then
@@ -719,7 +720,7 @@ function M.trace(t, offset, axis1, axis2)
 end
 
 local function triangular(t, k, upper, name)
-  tensor(t, name)
+  t = array_input(t, name)
   if t:dim() < 2 then
     error(string.format("numlua.%s expects at least a 2-D tensor", name), 2)
   end

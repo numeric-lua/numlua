@@ -500,8 +500,8 @@ contiguous layout. `transpose`, `swapaxes`, `moveaxis`, `atleast_*`,
 `broadcast_*`, `squeeze`, `unsqueeze`, and contiguous `reshape`/`ravel` are
 views. `reshape`/`ravel`/`squeeze`/`transpose`/`swapaxes`/`moveaxis`/`rollaxis`/
 `flip`/`fliplr`/`flipud`/`roll`/`rot90` also accept numeric tables or
-numbers. `tile`/`repeat_`/`resize`/`diag`/`diagflat` accept array-like inputs
-as well. `resize`, `diag`,
+numbers. `tile`/`repeat_`/`resize`/`diag`/`diagflat`/`tril`/`triu`/`diagonal`/`trace`/
+`compress` accept array-like inputs as well. `resize`, `diag`,
 `diagflat`, `tril`, `triu`, `tri`, `vander`, `compress`, `pad`, `tile`,
 `repeat_`, `flip`, `fliplr`,
 `flipud`, `rot90`, `roll`, `diff`, `ediff1d`, `gradient`, `unwrap`,
@@ -889,7 +889,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1087 tests.
+It currently contains 1092 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

@@ -56,7 +56,8 @@ test("compress validates its operands", function()
   local t = numlua.array({ { 1, 2 }, { 3, 4 } })
   assert_error(function() numlua.compress("mask", t) end,
     "boolean tensor or table")
-  assert_error(function() numlua.compress({ true }, { 1, 2 }) end,
+  assert_tensor(numlua.compress({ true }, { 1, 2 }), { 1 })
+  assert_error(function() numlua.compress({ true }, "x") end,
     "expects a tensor")
   assert_error(function() numlua.compress(
     { true, false, true, false, true }, t) end,

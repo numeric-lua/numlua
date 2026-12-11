@@ -827,6 +827,8 @@ be a table of percentages.
 
 ### `numlua.compress(condition, t[, axis])`
 
+`t` may be a tensor, table, or number.
+
 Selects elements where `condition` is true, following `np.compress`.
 `condition` may be a boolean tensor/table or a numeric tensor/table, in which
 case nonzero values are true. With no `axis`, the input is flattened in C order
@@ -1320,9 +1322,9 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.resize(t, shape)` | tensor/table/number; zero-fill/truncate to a new shape (materialized) |
 | `numlua.diag(v[, k])` | tensor/table/number; construct from a vector or extract a diagonal (materialized) |
 | `numlua.diagflat(t[, k])` | tensor/table/number; flatten and construct a diagonal matrix (materialized) |
-| `numlua.diagonal(t[, offset[, axis1[, axis2]]])` | extract a diagonal over two axes (view for non-empty numeric input; bool is materialized) |
-| `numlua.trace(t[, offset[, axis1[, axis2]]])` | sum the selected diagonal, keeping batch axes |
-| `numlua.tril(t[, k])` / `numlua.triu(t[, k])` | zero one triangle of the last two axes (materialized) |
+| `numlua.diagonal(t[, offset[, axis1[, axis2]]])` | tensor/table/number; extract a diagonal (view for numeric input) |
+| `numlua.trace(t[, offset[, axis1[, axis2]]])` | tensor/table/number; sum the selected diagonal, keeping batch axes |
+| `numlua.tril(t[, k])` / `numlua.triu(t[, k])` | tensor/table/number; zero one triangle of the last two axes (materialized) |
 | `numlua.split(t, sections[, axis])` | split along an axis; 1-based boundary tables (views) |
 | `numlua.array_split(t, sections[, axis])` | split into unequal sections (views) |
 | `numlua.vstack` / `hstack` / `dstack` / `column_stack` / `row_stack` | NumPy stacking wrappers over `concatenate` |

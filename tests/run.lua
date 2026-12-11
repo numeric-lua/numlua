@@ -227,6 +227,7 @@ local files = {
   "test_moveaxis_arraylike.lua",
   "test_flip_roll_arraylike.lua",
   "test_tile_repeat_arraylike.lua",
+  "test_diag_tri_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

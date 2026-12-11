@@ -5646,7 +5646,19 @@ end
 -- independent storage.
 function numlua.compress(condition, t, axis)
   condition = compress_condition(condition)
-  check_tensor(t, "compress")
+  if not torch.is_tensor(t) then
+    if type(t) == "number" or type(t) == "boolean" then
+      t = torch.tensor(t)
+    elseif type(t) == "table" then
+      local ok, converted = pcall(torch.tensor, t)
+      if not ok then
+        error("numlua.compress: input is not numeric", 2)
+      end
+      t = converted
+    else
+      error("numlua.compress expects a tensor, table, or number", 2)
+    end
+  end
   if axis == nil then
     local flat_condition = condition:reshape(-1)
     local flat_input = t:reshape(-1)
