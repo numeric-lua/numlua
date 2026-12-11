@@ -90,7 +90,7 @@ test("reductions reject invalid axes and keepdims", function()
   assert_error(function() numlua.sum(t, 0) end, "axis 0 is invalid")
   assert_error(function() numlua.mean(t, 1.5) end, "axis must be an integer")
   assert_error(function() numlua.max(t, 1, 1) end, "keepdims")
-  assert_error(function() numlua.min(1) end, "numlua.min expects a tensor")
+  assert_error(function() numlua.min("x") end, "numlua.min expects a tensor")
   assert_error(function() numlua.argmax(nil) end,
     "numlua.argmax expects a tensor")
 end)

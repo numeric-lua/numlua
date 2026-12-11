@@ -2712,7 +2712,7 @@ end
 -- ---------------------------------------------------------------------------
 
 function numlua.sum(t, axis, keepdims)
-  check_tensor(t, "sum")
+  t = shape_array_like(t, "sum")
   check_axis(axis, "sum")
   check_keepdims(keepdims, "sum")
   return t:sum(axis, keepdims)
@@ -2967,7 +2967,7 @@ end
 -- Follow NumPy's convention there: promote non-floating input to float64,
 -- then reduce.  Floating inputs keep their dtype.
 function numlua.mean(t, axis, keepdims)
-  check_tensor(t, "mean")
+  t = shape_array_like(t, "mean")
   check_axis(axis, "mean")
   check_keepdims(keepdims, "mean")
   if not t:is_floating_point() then
@@ -3182,14 +3182,14 @@ end
 -- prod follows the same axis/keepdims rules as sum.  luatorch/ATen performs
 -- the reduction, including the empty-reduction identity of 1.
 function numlua.prod(t, axis, keepdims)
-  check_tensor(t, "prod")
+  t = shape_array_like(t, "prod")
   check_axis(axis, "prod")
   check_keepdims(keepdims, "prod")
   return t:prod(axis, keepdims)
 end
 
 function numlua.max(t, axis, keepdims)
-  check_tensor(t, "max")
+  t = shape_array_like(t, "max")
   check_axis(axis, "max")
   check_keepdims(keepdims, "max")
   -- luatorch returns (values, indices) for a dimensional max; numlua's max
@@ -3198,7 +3198,7 @@ function numlua.max(t, axis, keepdims)
 end
 
 function numlua.min(t, axis, keepdims)
-  check_tensor(t, "min")
+  t = shape_array_like(t, "min")
   check_axis(axis, "min")
   check_keepdims(keepdims, "min")
   return (t:min(axis, keepdims))

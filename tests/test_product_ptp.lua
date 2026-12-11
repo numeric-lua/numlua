@@ -64,7 +64,7 @@ test("ptp preserves dtypes, promotes bool, and propagates NaN", function()
 end)
 
 test("product and ptp validate their arguments", function()
-  assert_error(function() numlua.prod({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.prod("x") end, "expects a tensor")
   assert_error(function() numlua.prod(numlua.zeros(2), 0) end,
     "1-based")
   assert_error(function() numlua.prod(numlua.zeros(2), 3) end, "out of range")

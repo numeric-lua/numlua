@@ -473,6 +473,9 @@ rule for an integer section count and its boundary-table rule otherwise.
 
 ### `numlua.sum(t[, axis[, keepdims]])`
 
+`sum`, `mean`, `prod`, `max`, and `min` accept a tensor, table, or number.
+All-axis reductions return a 0-D tensor.
+
 ### `numlua.mean(t[, axis[, keepdims]])`
 
 All-axis reductions return a 0-D tensor. With `axis`, the reduced axis is
