@@ -37,7 +37,7 @@ test("nanargmin and nanargmax reject all-NaN slices and bad arguments", function
   assert_error(function()
     numlua.nanargmax(numlua.array({ { 0 / 0, 0 / 0 }, { 1, 2 } }), 2)
   end, "all-NaN slice")
-  assert_error(function() numlua.nanargmin({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.nanargmin("x") end, "expects a tensor")
   assert_error(function() numlua.nanargmin(numlua.zeros(2), 0) end,
     "1-based")
   assert_error(function() numlua.nanargmax(numlua.zeros(2), 2) end,

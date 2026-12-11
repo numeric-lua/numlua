@@ -3291,7 +3291,7 @@ local function valid_nan_count(t, axis, keepdims)
 end
 
 function numlua.nansum(t, axis, keepdims)
-  check_tensor(t, "nansum")
+  t = shape_array_like(t, "nansum")
   check_axis(axis, "nansum")
   check_keepdims(keepdims, "nansum")
   if not t:is_floating_point() then
@@ -3303,7 +3303,7 @@ end
 -- nanprod treats every NaN as the multiplicative identity, so all-NaN slices
 -- produce 1, matching NumPy.  Non-floating input has no NaNs and uses prod.
 function numlua.nanprod(t, axis, keepdims)
-  check_tensor(t, "nanprod")
+  t = shape_array_like(t, "nanprod")
   check_axis(axis, "nanprod")
   check_keepdims(keepdims, "nanprod")
   if not t:is_floating_point() then
@@ -3313,7 +3313,7 @@ function numlua.nanprod(t, axis, keepdims)
 end
 
 function numlua.nanmean(t, axis, keepdims)
-  check_tensor(t, "nanmean")
+  t = shape_array_like(t, "nanmean")
   check_axis(axis, "nanmean")
   check_keepdims(keepdims, "nanmean")
   if not t:is_floating_point() then
@@ -3325,7 +3325,7 @@ function numlua.nanmean(t, axis, keepdims)
 end
 
 local function nan_extremum(t, axis, keepdims, minimum, name)
-  check_tensor(t, name)
+  t = shape_array_like(t, name)
   check_axis(axis, name)
   check_keepdims(keepdims, name)
   if not t:is_floating_point() then
@@ -5745,7 +5745,7 @@ end
 -- NumPy.  Filling with the opposite infinity turns the reduction into the
 -- ordinary ATen argmin/argmax after the valid-value check.
 local function nan_arg_extremum(t, axis, keepdims, minimum, name)
-  check_tensor(t, name)
+  t = shape_array_like(t, name)
   check_axis(axis, name)
   check_keepdims(keepdims, name)
   if not t:is_floating_point() then

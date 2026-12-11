@@ -103,7 +103,7 @@ end)
 test("NaN reductions validate arguments", function()
   for _, name in ipairs({ "nansum", "nanmean", "nanmin", "nanmax",
       "nanvar", "nanstd" }) do
-    assert_error(function() numlua[name](1) end, "expects a tensor")
+    assert_error(function() numlua[name]("x") end, "expects a tensor")
   end
   assert_error(function() numlua.nansum(numlua.array({ 1 }), 0) end,
     "axis 0 is invalid")
