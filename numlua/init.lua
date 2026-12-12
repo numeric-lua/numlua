@@ -5222,7 +5222,7 @@ end
 -- mapping, and counts in NumPy's order.  luatorch supplies the sort/unique
 -- kernel; numlua only derives return_index from the inverse mapping.
 function numlua.unique(t, options)
-  check_tensor(t, "unique")
+  t = shape_array_like(t, "unique")
   if options ~= nil and type(options) ~= "table" then
     error("numlua.unique: options must be a table or nil", 2)
   end
@@ -5329,12 +5329,12 @@ function numlua.unique(t, options)
 end
 
 function numlua.unique_values(t, axis, equal_nan)
-  check_tensor(t, "unique_values")
+  t = shape_array_like(t, "unique_values")
   return numlua.unique(t, { axis = axis, equal_nan = equal_nan })
 end
 
 function numlua.unique_counts(t, axis, equal_nan)
-  check_tensor(t, "unique_counts")
+  t = shape_array_like(t, "unique_counts")
   local values, counts = numlua.unique(t, {
     axis = axis, equal_nan = equal_nan, return_counts = true,
   })
@@ -5342,7 +5342,7 @@ function numlua.unique_counts(t, axis, equal_nan)
 end
 
 function numlua.unique_inverse(t, axis, equal_nan)
-  check_tensor(t, "unique_inverse")
+  t = shape_array_like(t, "unique_inverse")
   local values, inverse = numlua.unique(t, {
     axis = axis, equal_nan = equal_nan, return_inverse = true,
   })
@@ -5350,7 +5350,7 @@ function numlua.unique_inverse(t, axis, equal_nan)
 end
 
 function numlua.unique_all(t, axis, equal_nan)
-  check_tensor(t, "unique_all")
+  t = shape_array_like(t, "unique_all")
   return numlua.unique(t, {
     axis = axis, equal_nan = equal_nan, return_index = true,
     return_inverse = true, return_counts = true,

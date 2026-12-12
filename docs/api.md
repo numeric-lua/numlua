@@ -479,7 +479,8 @@ and their `nan*` counterparts (including `nanvar`/`nanstd`/`nancumsum`/
 `corrcoef` plus `median`/`quantile`/`percentile`/`any`/`all` accept a tensor,
 table, or number. `nonzero`/`argwhere`/`flatnonzero`/`count_nonzero` and
 `searchsorted`, `bincount`, `histogram`, `histogram2d`, `partition`, and
-`argpartition` accept tables as input. All-axis reductions return a 0-D tensor.
+`argpartition` accept tables as input. `unique` and its `unique_*` variants
+also accept tables. All-axis reductions return a 0-D tensor.
 
 ### `numlua.mean(t[, axis[, keepdims]])`
 

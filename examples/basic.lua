@@ -95,6 +95,8 @@ print("nonzero table: " .. table.concat(
   numlua.flatnonzero({ 0, 3, 0 }):totable(), ", "))
 local counts = numlua.histogram({ 1, 2, 3 }, { bins = 2 })
 print("histogram table counts: " .. table.concat(counts:totable(), ", "))
+print("unique table: " .. table.concat(
+  numlua.unique({ 3, 1, 3 }):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

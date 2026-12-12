@@ -162,7 +162,7 @@ end)
 
 test("unique validates options and the input", function()
   local t = numlua.array({ 1, 1, 2 })
-  assert_error(function() numlua.unique({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.unique("x") end, "expects a tensor")
   assert_error(function() numlua.unique(t, 1) end,
     "options must be a table")
   assert_error(function()
