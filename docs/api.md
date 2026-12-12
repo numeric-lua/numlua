@@ -477,7 +477,8 @@ rule for an integer section count and its boundary-table rule otherwise.
 and their `nan*` counterparts (including `nanvar`/`nanstd`/`nancumsum`/
 `nancumprod`/`nanmedian`/`nanquantile`/`nanpercentile`) plus `iqr`/`cov`/
 `corrcoef` plus `median`/`quantile`/`percentile`/`any`/`all` accept a tensor,
-table, or number. All-axis reductions return a 0-D tensor.
+table, or number. `nonzero`/`argwhere`/`flatnonzero`/`count_nonzero` and
+`searchsorted` accept tables as input. All-axis reductions return a 0-D tensor.
 
 ### `numlua.mean(t[, axis[, keepdims]])`
 

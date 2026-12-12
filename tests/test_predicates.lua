@@ -156,7 +156,7 @@ test("predicate and selection helpers validate their arguments", function()
     "numlua.any expects a tensor")
   assert_error(function() numlua.all("x") end,
     "numlua.all expects a tensor")
-  assert_error(function() numlua.count_nonzero(1) end,
+  assert_error(function() numlua.count_nonzero("x") end,
     "numlua.count_nonzero expects a tensor")
 
   local t = numlua.array({ { 0, 1 }, { 2, 3 } })

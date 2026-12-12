@@ -38,10 +38,11 @@
 - Accept array-like inputs in nanvar/nanstd/nancumsum/nancumprod/nanmedian.
 - Accept array-like inputs in nanquantile/nanpercentile/iqr/cov/corrcoef.
 - Accept array-like inputs in median/quantile/percentile/any/all.
+- Accept array-like/table inputs in nonzero/search helpers.
 
 ### Tests
 
-- 1132 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1137 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -79,7 +80,8 @@
   `test_nan_reductions_arraylike.lua` covers array-like NaN reductions;
   `test_nan_more_arraylike.lua` covers array-like NaN variance/cum/median;
   `test_quantile_cov_arraylike.lua` covers array-like quantile/cov inputs;
-  `test_median_logical_arraylike.lua` covers array-like median/logical inputs.
+  `test_median_logical_arraylike.lua` covers array-like median/logical inputs;
+  `test_search_nonzero_arraylike.lua` covers array-like search inputs.
 
 ## [0.29.0] — 2026-12-07
 

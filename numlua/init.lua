@@ -3739,7 +3739,7 @@ local SEARCH_INDEX_DTYPES = {
 }
 
 function numlua.searchsorted(sorted, values, side, sorter)
-  check_tensor(sorted, "searchsorted")
+  sorted = shape_array_like(sorted, "searchsorted")
   if sorted:dim() ~= 1 then
     error("numlua.searchsorted expects a 1-D sorted tensor", 2)
   end
@@ -5112,7 +5112,7 @@ function numlua.in1d(element, test_elements, invert)
 end
 
 function numlua.flatnonzero(t)
-  check_tensor(t, "flatnonzero")
+  t = shape_array_like(t, "flatnonzero")
   local coords = t:reshape(-1):nonzero()
   if coords:numel() == 0 then return coords:reshape(-1) end
   return coords:narrow(2, 1, 1):squeeze(2)
@@ -5579,7 +5579,7 @@ end
 -- a 1-D empty tensor for an empty selection, so normalize that to NumPy's
 -- (0, ndim) coordinate shape before splitting or returning it.
 local function nonzero_coordinates(t, name)
-  check_tensor(t, name)
+  t = shape_array_like(t, name)
   if t:dim() == 0 then
     error(string.format(
       "numlua.%s expects at least a 1-D tensor (use numlua.flatnonzero " ..
@@ -5596,6 +5596,7 @@ end
 -- tuple of index arrays.  The variable number of results follows the input
 -- rank; assign one variable per axis or collect the results with a helper.
 function numlua.nonzero(t)
+  t = shape_array_like(t, "nonzero")
   local coords = nonzero_coordinates(t, "nonzero")
   local result = {}
   for dim = 1, t:dim() do
@@ -6187,7 +6188,7 @@ end
 -- A boolean nonzero mask summed along the axis is an int64 count; ATen's bool
 -- sum reduction supplies the count kernel.
 function numlua.count_nonzero(t, axis, keepdims)
-  check_tensor(t, "count_nonzero")
+  t = shape_array_like(t, "count_nonzero")
   check_axis(axis, "count_nonzero")
   check_keepdims(keepdims, "count_nonzero")
   return t:ne(0):sum(axis, keepdims)

@@ -255,6 +255,6 @@ test("nonzero and argwhere reject 0-D and non-tensor inputs", function()
     "at least a 1-D tensor")
   assert_error(function() numlua.argwhere(numlua.array(3)) end,
     "at least a 1-D tensor")
-  assert_error(function() numlua.nonzero({ 1, 2 }) end, "expects a tensor")
+  assert_error(function() numlua.nonzero("x") end, "expects a tensor")
   assert_error(function() numlua.argwhere(nil) end, "expects a tensor")
 end)
