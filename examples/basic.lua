@@ -93,6 +93,8 @@ print("nanmedian table: " .. tostring(numlua.nanmedian({ 1, 0 / 0, 3 }):item()))
 print("median table: " .. tostring(numlua.median({ 1, 3, 2 })))
 print("nonzero table: " .. table.concat(
   numlua.flatnonzero({ 0, 3, 0 }):totable(), ", "))
+local counts = numlua.histogram({ 1, 2, 3 }, { bins = 2 })
+print("histogram table counts: " .. table.concat(counts:totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

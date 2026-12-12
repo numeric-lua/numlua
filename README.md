@@ -315,8 +315,9 @@ luajit examples/basic.lua
   corresponding `nan*` reductions (including `nanvar`/`nanstd`/`nancumsum`/
   `nancumprod`/`nanmedian`/`nanquantile`/`nanpercentile`) and `iqr`/`cov`/
   `corrcoef`/`median`/`quantile`/`percentile`/`any`/`all` accept numeric tables
-  or numbers as input. `nonzero`/`argwhere`/`flatnonzero`/`count_nonzero` and
-  `searchsorted` also accept tables.
+  or numbers as input. `nonzero`/`argwhere`/`flatnonzero`/`count_nonzero`,
+  `searchsorted`, `bincount`, `histogram`, `histogram2d`, `partition`, and
+  `argpartition` also accept tables.
 - **`max`/`min` return values only.** Luatorch's dimensional `max` also returns
   indices; `numlua` discards them. Use `numlua.argmax`/`numlua.argmin` for
   indices.
@@ -897,7 +898,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1137 tests.
+It currently contains 1142 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

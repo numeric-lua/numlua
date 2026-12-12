@@ -2085,7 +2085,7 @@ end
 -- and smaller/larger values are on the correct sides) even though the
 -- unspecified order of the other elements differs.
 function M.partition(t, kth, axis_value)
-  tensor(t, "partition")
+  t = array_input(t, "partition")
   if t:dim() == 0 then
     error("numlua.partition expects at least a 1-D tensor", 2)
   end
@@ -2096,7 +2096,7 @@ function M.partition(t, kth, axis_value)
 end
 
 function M.argpartition(t, kth, axis_value)
-  tensor(t, "argpartition")
+  t = array_input(t, "argpartition")
   if t:dim() == 0 then
     error("numlua.argpartition expects at least a 1-D tensor", 2)
   end

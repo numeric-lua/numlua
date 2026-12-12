@@ -237,6 +237,7 @@ local files = {
   "test_quantile_cov_arraylike.lua",
   "test_median_logical_arraylike.lua",
   "test_search_nonzero_arraylike.lua",
+  "test_hist_partition_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

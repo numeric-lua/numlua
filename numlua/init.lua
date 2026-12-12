@@ -3824,7 +3824,7 @@ function numlua.digitize(x, bins, right)
 end
 
 function numlua.bincount(input, weights, minlength)
-  check_tensor(input, "bincount")
+  input = shape_array_like(input, "bincount")
   return torch.bincount(input, weights, minlength)
 end
 
@@ -3979,7 +3979,7 @@ end
 -- `range` are accepted as options; counts use bincount, and density divides by
 -- the total weight and bin widths.
 function numlua.histogram(t, options)
-  check_tensor(t, "histogram")
+  t = shape_array_like(t, "histogram")
   options = histogram_options(options, "histogram",
     { bins = true, range = true, weights = true, density = true })
   if options.density ~= nil and type(options.density) ~= "boolean" then
@@ -4074,8 +4074,8 @@ end
 -- histogram2d follows np.histogram2d for 1-D x/y samples.  `bins` may be one
 -- integer for both axes, {nx, ny}, a shared edge tensor, or {xedges, yedges}.
 function numlua.histogram2d(x, y, options)
-  check_tensor(x, "histogram2d")
-  check_tensor(y, "histogram2d")
+  x = shape_array_like(x, "histogram2d")
+  y = shape_array_like(y, "histogram2d")
   if x:dim() ~= 1 or y:dim() ~= 1 then
     error("numlua.histogram2d expects 1-D x and y samples", 2)
   end
