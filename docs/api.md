@@ -985,7 +985,8 @@ The implementation uses the IEEE rule that NaN is not equal to itself
 
 Returns a `bool` tensor using NumPy's closeness rule
 `|a - b| <= atol + rtol * |b|`, with `rtol = 1e-5` and `atol = 1e-8` by
-default. Operands may be tensors or Lua numbers and broadcast through ATen.
+default. Operands may be tensors, numeric tables, or Lua numbers and broadcast
+through ATen.
 Equal infinities are close, opposite or finite/infinite pairs are not, and a
 NaN is close only when `equal_nan = true`. Mixed or integral dtypes are
 compared through `float64`; equal floating dtypes keep their precision.

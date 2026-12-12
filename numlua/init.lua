@@ -5092,7 +5092,7 @@ function numlua.setxor1d(left, right, assume_unique, return_indices)
 end
 
 function numlua.isin(element, test_elements, invert)
-  check_tensor(element, "isin")
+  element = shape_array_like(element, "isin")
   if invert ~= nil and type(invert) ~= "boolean" then
     error("numlua.isin: invert must be a boolean or nil", 2)
   end
@@ -6025,6 +6025,13 @@ local function closeness_operand(value, name, argument)
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)
   end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error(string.format("numlua.%s: %s is not numeric", name, argument), 3)
+    end
+    return converted
+  end
   error(string.format(
     "numlua.%s expects tensors or numbers for %s, got %s",
     name, argument, type(value)), 3)
@@ -6117,6 +6124,13 @@ local function equality_operand(value, name, argument)
   if torch.is_tensor(value) then return value end
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error(string.format("numlua.%s: %s is not numeric", name, argument), 3)
+    end
+    return converted
   end
   error(string.format(
     "numlua.%s expects tensors or numbers for %s, got %s",

@@ -43,10 +43,11 @@
 - Accept array-like/table inputs in unique helpers.
 - Accept numeric tables in unary ufuncs.
 - Accept numeric tables in binary ufuncs.
+- Accept numeric tables in comparison helpers.
 
 ### Tests
 
-- 1157 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1162 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -89,7 +90,8 @@
   `test_hist_partition_arraylike.lua` covers array-like histogram inputs;
   `test_unique_arraylike.lua` covers array-like unique inputs;
   `test_unary_arraylike.lua` covers array-like unary ufunc inputs;
-  `test_binary_arraylike.lua` covers array-like binary ufunc inputs.
+  `test_binary_arraylike.lua` covers array-like binary ufunc inputs;
+  `test_comparison_arraylike.lua` covers array-like comparison inputs.
 
 ## [0.29.0] — 2026-12-07
 

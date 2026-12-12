@@ -25,7 +25,7 @@ test("in1d flattens and accepts tables", function()
 end)
 
 test("isin validates inputs", function()
-  assert_error(function() numlua.isin({ 1, 2 }, { 1 }) end,
+  assert_error(function() numlua.isin("x", { 1 }) end,
     "expects a tensor")
   assert_error(function() numlua.isin(numlua.array({ 1 }), { 1 }, 1)
     end, "invert")

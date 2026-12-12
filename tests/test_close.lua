@@ -141,12 +141,12 @@ test("closeness helpers validate options and operands", function()
     "equal_nan must be a boolean or nil")
   assert_error(function() numlua.allclose(a, b, "1") end,
     "rtol must be a finite non-negative number")
-  assert_error(function() numlua.isclose(a, {}) end,
+  assert_error(function() numlua.isclose(a, "x") end,
     "expects tensors or numbers")
-  assert_error(function() numlua.array_equal(a, {}) end,
+  assert_error(function() numlua.array_equal(a, "x") end,
     "expects tensors or numbers")
   assert_error(function() numlua.array_equal(a, b, 1) end,
     "equal_nan must be a boolean or nil")
-  assert_error(function() numlua.array_equiv({}, b) end,
+  assert_error(function() numlua.array_equiv("x", b) end,
     "expects tensors or numbers")
 end)
