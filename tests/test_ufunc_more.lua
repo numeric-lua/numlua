@@ -42,7 +42,7 @@ end)
 
 test("new math ufuncs validate operands", function()
   assert_error(function() numlua.isposinf("x") end, "expects a tensor or number")
-  assert_error(function() numlua.isneginf({ 1 }) end, "expects a tensor or number")
+  assert_error(function() numlua.isneginf("x") end, "expects a tensor or number")
   assert_error(function() numlua.hypot("x", 1) end, "hypot")
   assert_error(function() numlua.hypot(1, "x") end, "hypot")
   assert_error(function() numlua.remainder("x", 1) end, "remainder")

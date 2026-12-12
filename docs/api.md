@@ -1149,7 +1149,8 @@ conventions:
   floating result, so division by zero yields `inf`/`nan` rather than an error;
 - both-scalar calls produce a 0-D `float32` tensor, following `numlua.array`.
 
-Unary operations split into four groups:
+Unary operations accept a tensor, numeric table, or number, and split into four
+groups:
 
 - `negative`, `abs`, and `square` preserve an integral input dtype. ATen does
   not implement `abs` or negation for `bool` tensors; those calls error;

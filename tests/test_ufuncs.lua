@@ -187,11 +187,11 @@ test("ufuncs reject invalid operands and incompatible shapes", function()
 
   local unary_cases = {
     function() numlua.negative(nil) end,
-    function() numlua.abs({}) end,
+    function() numlua.abs("x") end,
     function() numlua.sqrt("4") end,
     function() numlua.exp(true) end,
     function() numlua.log(nil) end,
-    function() numlua.sin({}) end,
+    function() numlua.sin("x") end,
     function() numlua.cos("0") end,
     function() numlua.tanh(false) end,
     function() numlua.square(nil) end,

@@ -71,7 +71,7 @@ end)
 
 test("new ufuncs validate their operands", function()
   assert_error(function() numlua.isinf("x") end, "expects a tensor or number")
-  assert_error(function() numlua.floor({ 1 }) end, "expects a tensor or number")
+  assert_error(function() numlua.floor("x") end, "expects a tensor or number")
   assert_error(function() numlua.logical_and("x", true) end,
     "logical_and")
   assert_error(function() numlua.logical_or(true, "x") end,

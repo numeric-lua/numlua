@@ -117,8 +117,16 @@ local function unary(value, name)
     local tensor = torch.tensor(value)
     return tensor[method](tensor)
   end
+  if type(value) == "table" then
+    local ok, tensor = pcall(torch.tensor, value)
+    if not ok then
+      error(string.format("numlua.%s: input is not numeric", name), 3)
+    end
+    return tensor[method](tensor)
+  end
   error(string.format(
-    "numlua.%s expects a tensor or number, got %s", name, type(value)), 3)
+    "numlua.%s expects a tensor or number (or numeric table), got %s", name,
+    type(value)), 3)
 end
 
 for name in pairs(BINARY_METHODS) do
