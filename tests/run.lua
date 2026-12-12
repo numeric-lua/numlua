@@ -240,6 +240,7 @@ local files = {
   "test_hist_partition_arraylike.lua",
   "test_unique_arraylike.lua",
   "test_unary_arraylike.lua",
+  "test_binary_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

@@ -171,14 +171,14 @@ test("ufuncs reject invalid operands and incompatible shapes", function()
   local t = numlua.array({ 1, 2, 3 })
   local cases = {
     function() numlua.add(nil, t) end,
-    function() numlua.add({}, t) end,
+    function() numlua.add("x", t) end,
     function() numlua.add(t, "2") end,
     function() numlua.add(t, true) end,
     function() numlua.subtract(t, nil) end,
-    function() numlua.multiply(t, {}) end,
+    function() numlua.multiply(t, "x") end,
     function() numlua.divide(t, false) end,
     function() numlua.power(t, "2") end,
-    function() numlua.maximum(t, {}) end,
+    function() numlua.maximum(t, "x") end,
     function() numlua.minimum(t, nil) end,
   }
   for _, fn in ipairs(cases) do

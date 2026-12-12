@@ -1053,8 +1053,9 @@ numlua.count_nonzero(t, 2):totable()  -- {1, 2}
 
 All elementwise functions return a luatorch tensor and leave their inputs
 unchanged. They delegate the arithmetic to luatorch/ATen; there is no separate
-kernel or broadcast layer in numlua. Operands may be tensors or Lua numbers, and
-tensor operands broadcast using ATen's normal right-aligned rules. Passing two
+kernel or broadcast layer in numlua. Operands may be tensors, numeric Lua
+tables, or numbers, and operands broadcast using ATen's normal right-aligned
+rules. Passing two
 numbers produces a 0-D tensor.
 
 | Function | Notes |

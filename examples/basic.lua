@@ -99,6 +99,8 @@ print("unique table: " .. table.concat(
   numlua.unique({ 3, 1, 3 }):totable(), ", "))
 print("sqrt table: " .. table.concat(numlua.sqrt({ 1, 4, 9 }):totable(),
   ", "))
+print("add table: " .. table.concat(numlua.add({ 1, 2 }, { 3, 4 }):totable(),
+  ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

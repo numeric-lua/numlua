@@ -13,9 +13,17 @@ local function check_operand(value, name, side)
   if torch.is_tensor(value) or type(value) == "number" then
     return value
   end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error(string.format("numlua.%s: %s operand is not numeric", name,
+        side), 3)
+    end
+    return converted
+  end
   error(string.format(
-    "numlua.%s expects a tensor or number for the %s operand, got %s",
-    name, side, type(value)), 3)
+    "numlua.%s expects a tensor or number for the %s operand, got %s " ..
+    "(or a numeric table)", name, side, type(value)), 3)
 end
 
 -- A Lua scalar has no dtype.  Match luatorch's scalar-path behavior when it is
@@ -52,8 +60,8 @@ local BINARY_METHODS = {
 }
 
 local function binary(left, right, name)
-  check_operand(left, name, "left")
-  check_operand(right, name, "right")
+  left = check_operand(left, name, "left")
+  right = check_operand(right, name, "right")
   local method = BINARY_METHODS[name]
 
   if torch.is_tensor(left) then
