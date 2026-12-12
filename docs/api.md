@@ -897,7 +897,8 @@ tensors/tables. `isfortran` accepts a tensor and always returns false.
 ### `numlua.where(condition, x, y)`
 
 Selects elements from `x` where `condition` is true and from `y` elsewhere.
-`condition`, `x`, and `y` may be tensors or Lua scalars (`number`/`boolean`);
+`condition`, `x`, and `y` may be tensors, numeric tables, or Lua scalars
+(`number`/`boolean`);
 scalar operands become 0-D luatorch tensors, so ATen performs all broadcasting
 between the three operands. A non-boolean `condition` tensor or number is
 truth-tested as `condition ~= 0`. The result is a luatorch tensor.
@@ -1126,7 +1127,7 @@ numlua.sinc(numlua.array({ 0, 1 }))      -- {1, 0}
 Lua booleans are not accepted as scalar operands by the arithmetic and
 transcendental ufuncs; pass a `bool` tensor if you need boolean tensor
 arithmetic. The logical ufuncs are the exception: they accept booleans,
-numbers, and tensors and return `bool` tensors. Non-numeric/non-tensor operands
+numbers, tensors, and numeric tables and return `bool` tensors. Non-numeric/non-tensor operands
 raise a `numlua.<function>:` error. Incompatible broadcast shapes and unsupported
 dtype combinations are reported by luatorch/ATen and forwarded as-is.
 

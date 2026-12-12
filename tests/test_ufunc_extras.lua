@@ -76,6 +76,6 @@ test("new ufuncs validate their operands", function()
     "logical_and")
   assert_error(function() numlua.logical_or(true, "x") end,
     "logical_or")
-  assert_error(function() numlua.logical_not({}) end,
+  assert_error(function() numlua.logical_not("x") end,
     "logical_not")
 end)

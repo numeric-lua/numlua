@@ -163,6 +163,14 @@ local function logical_operand(value, name, side)
   if type(value) == "boolean" then
     return torch.tensor(value)
   end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error(string.format("numlua.%s: %s operand is not numeric", name,
+        side), 3)
+    end
+    return converted:ne(0)
+  end
   error(string.format(
     "numlua.%s expects a tensor, number, or boolean for the %s operand, " ..
     "got %s", name, side, type(value)), 3)

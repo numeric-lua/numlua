@@ -136,9 +136,9 @@ end)
 test("predicate and selection helpers validate their arguments", function()
   assert_error(function() numlua.where(nil, 1, 2) end,
     "numlua.where expects a tensor")
-  assert_error(function() numlua.where(true, {}, 2) end,
+  assert_error(function() numlua.where(true, "x", 2) end,
     "numlua.where expects a tensor")
-  assert_error(function() numlua.where(true, 1, {}) end,
+  assert_error(function() numlua.where(true, 1, "x") end,
     "numlua.where expects a tensor")
 
   assert_error(function() numlua.clip(1, 0, 1) end,

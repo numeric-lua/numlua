@@ -5792,6 +5792,13 @@ local function as_condition(value)
   if type(value) == "boolean" then
     return torch.tensor(value)
   end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua.where: condition is not numeric", 3)
+    end
+    return converted:ne(0)
+  end
   error(string.format(
     "numlua.where expects a tensor condition, number, or boolean, got %s",
     type(value)), 3)
@@ -5803,6 +5810,13 @@ local function as_where_operand(value, name)
   end
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error(string.format("numlua.where: %s is not numeric", name), 3)
+    end
+    return converted
   end
   error(string.format(
     "numlua.where expects a tensor or number for %s, got %s",
