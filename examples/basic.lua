@@ -104,6 +104,8 @@ print("add table: " .. table.concat(numlua.add({ 1, 2 }, { 3, 4 }):totable(),
 print("allclose tables: " .. tostring(numlua.allclose({ 1, 2 }, { 1, 2 })))
 print("where tables: " .. table.concat(
   numlua.where({ 1, 0 }, { 10, 20 }, { 30, 40 }):totable(), ", "))
+print("clip table: " .. table.concat(
+  numlua.clip({ -1, 0, 2 }, 0, 1):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

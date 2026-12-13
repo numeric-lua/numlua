@@ -557,7 +557,8 @@ usual `keepdims` rules. A q table stacks results along the first result axis.
 
 ### `numlua.nan_to_num(t[, nan[, posinf[, neginf]]])`
 
-Replaces NaN and infinities with finite values. With no replacement arguments,
+Accepts a tensor, table, or number and replaces NaN and infinities with finite
+values. With no replacement arguments,
 ATen uses the dtype's maximum finite value for positive and negative infinity
 and `0` for NaN. Replacement values must be numbers or nil; integer and bool
 input is returned unchanged.
@@ -917,8 +918,8 @@ branches keep luatorch/ATen's dtype promotion.
 NumPy's `np.select`: `condlist` and `choicelist` are non-empty Lua tables of the
 same length. Each condition follows `where`'s truth testing (a `bool` tensor is
 used directly, a numeric tensor or number is tested as `~= 0`, and a boolean
-scalar is accepted), while each choice may be a tensor or a Lua
-`number`/`boolean`. Conditions are tested in order, the first true condition
+scalar is accepted), while each choice may be a tensor, numeric table, or Lua
+`number`/`boolean`. `default` may also be a tensor, numeric table, or scalar. Conditions are tested in order, the first true condition
 wins, and elements where every condition is false take `default`, which
 defaults to `0`. All operands broadcast through ATen; tensor choices keep their
 own dtype under ATen's promotion, while scalar choices and a scalar default are
@@ -963,7 +964,8 @@ numlua.piecewise(x, { x:lt(0), x:gt(0) },
 
 ### `numlua.clip(t, minimum, maximum)`
 
-Clamps every element of `t` to the inclusive `[minimum, maximum]` range.
+Accepts `t` as a tensor, table, or number and clamps every element to the
+inclusive `[minimum, maximum]` range.
 Bounds are normally numbers, but tensor bounds are also accepted and broadcast
 by ATen's elementwise `maximum`/`minimum`; scalar bounds use luatorch's clamp
 kernel. The result is a luatorch tensor. NaN input values are preserved, and if

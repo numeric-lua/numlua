@@ -243,6 +243,7 @@ local files = {
   "test_binary_arraylike.lua",
   "test_comparison_arraylike.lua",
   "test_logical_arraylike.lua",
+  "test_clip_select_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

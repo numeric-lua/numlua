@@ -3382,7 +3382,7 @@ end
 -- nan_to_num replaces NaN and infinities with finite values.  luatorch/ATen
 -- supplies NumPy's dtype maxima when no replacement is given.
 function numlua.nan_to_num(t, nan, posinf, neginf)
-  check_tensor(t, "nan_to_num")
+  t = shape_array_like(t, "nan_to_num")
   for _, entry in ipairs({
     { nan, "nan" }, { posinf, "posinf" }, { neginf, "neginf" },
   }) do
@@ -5834,7 +5834,7 @@ end
 -- where(); ATen performs the broadcasting and dtype promotion.
 local function select_condition(value, index)
   if torch.is_tensor(value) or type(value) == "number" or
-      type(value) == "boolean" then
+      type(value) == "boolean" or type(value) == "table" then
     return as_condition(value)
   end
   error(string.format(
@@ -5848,6 +5848,13 @@ local function select_choice(value, index)
   end
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua.select: choice " .. index .. " is not numeric", 3)
+    end
+    return converted
   end
   error(string.format(
     "numlua.select: choice %d must be a tensor, number, or boolean, got %s",
@@ -5863,6 +5870,13 @@ local function select_default(value)
   end
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua.select: default is not numeric", 3)
+    end
+    return converted
   end
   error(string.format(
     "numlua.select: default must be a tensor, number, or boolean, got %s",
@@ -6006,7 +6020,7 @@ end
 -- bounds are combined with elementwise maximum/minimum so ATen handles their
 -- broadcasting instead of numlua growing a broadcast layer.
 function numlua.clip(t, minimum, maximum)
-  check_tensor(t, "clip")
+  t = shape_array_like(t, "clip")
   if minimum == nil or maximum == nil then
     error("numlua.clip expects minimum and maximum bounds", 2)
   end

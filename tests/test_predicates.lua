@@ -141,7 +141,7 @@ test("predicate and selection helpers validate their arguments", function()
   assert_error(function() numlua.where(true, 1, "x") end,
     "numlua.where expects a tensor")
 
-  assert_error(function() numlua.clip(1, 0, 1) end,
+  assert_error(function() numlua.clip("x", 0, 1) end,
     "numlua.clip expects a tensor")
   assert_error(function() numlua.clip(numlua.array({ 1 })) end,
     "minimum and maximum")

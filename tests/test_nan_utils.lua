@@ -66,7 +66,7 @@ test("nancumsum and nancumprod alias integer cumulative reductions", function()
 end)
 
 test("nan helpers validate their arguments", function()
-  assert_error(function() numlua.nan_to_num({ 1 }) end, "expects a tensor")
+  assert_error(function() numlua.nan_to_num("x") end, "expects a tensor")
   assert_error(function() numlua.nan_to_num(numlua.zeros(1), "x") end,
     "nan must be a number")
   assert_error(function() numlua.nan_to_num(numlua.zeros(1), 0, "x") end,

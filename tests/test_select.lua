@@ -96,11 +96,11 @@ test("select validates lists, operands, defaults, and broadcasting",
     "non-empty table of choices")
   assert_error(function() numlua.select({ true }, { 1, 2 }) end,
     "same length")
-  assert_error(function() numlua.select({ {} }, { 1 }) end,
+  assert_error(function() numlua.select({ "x" }, { 1 }) end,
     "condition 1 must be a tensor, number, or boolean")
-  assert_error(function() numlua.select({ true }, { {} }) end,
+  assert_error(function() numlua.select({ true }, { "x" }) end,
     "choice 1 must be a tensor, number, or boolean")
-  assert_error(function() numlua.select({ true }, { 1 }, {}) end,
+  assert_error(function() numlua.select({ true }, { 1 }, "x") end,
     "default must be a tensor, number, or boolean")
   assert_error(function()
     numlua.select({ condition }, { numlua.array({ 1, 2, 3 }) })
