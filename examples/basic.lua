@@ -115,6 +115,7 @@ print("split tables: " .. table.concat(split_parts[2]:totable(), ", "))
 print("trim_zeros table: " .. table.concat(
   numlua.trim_zeros({ 0, 1, 2, 0 }):totable(), ", "))
 print("array2string table: " .. numlua.array2string({ 1, 2 }))
+print("shape table: " .. table.concat(numlua.shape({ { 1, 2 } }), " x "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

@@ -86,7 +86,7 @@ test("stack inserts a new axis", function()
 end)
 
 test("shape operations reject bad arguments", function()
-  assert_error(function() numlua.shape(1) end,
+  assert_error(function() numlua.shape("x") end,
     "numlua.shape expects a tensor")
   assert_error(function() numlua.reshape(numlua.zeros(2)) end,
     "numlua.reshape expects a shape")

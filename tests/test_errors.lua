@@ -19,12 +19,12 @@ end)
 
 test("shape and reduction helpers validate tensors", function()
   local cases = {
-    { "shape", function() numlua.shape(1) end },
+    { "shape", function() numlua.shape("x") end },
     { "reshape", function() numlua.reshape("x", 2) end },
     { "transpose", function() numlua.transpose("x") end },
     { "ravel", function() numlua.ravel("x") end },
     { "squeeze", function() numlua.squeeze("x") end },
-    { "unsqueeze", function() numlua.unsqueeze(1, 1) end },
+    { "unsqueeze", function() numlua.unsqueeze("x", 1) end },
     { "sum", function() numlua.sum("x") end },
     { "mean", function() numlua.mean("x") end },
     { "max", function() numlua.max("x") end },

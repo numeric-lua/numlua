@@ -1182,12 +1182,12 @@ function numlua.fromfunction(func, shape, dtype)
 end
 
 function numlua.copy(t)
-  check_tensor(t, "copy")
+  t = shape_array_like(t, "copy")
   return t:clone()
 end
 
 function numlua.ascontiguousarray(t)
-  check_tensor(t, "ascontiguousarray")
+  t = shape_array_like(t, "ascontiguousarray")
   return t:contiguous()
 end
 
@@ -2474,7 +2474,7 @@ end
 -- ---------------------------------------------------------------------------
 
 function numlua.shape(t)
-  check_tensor(t, "shape")
+  t = shape_array_like(t, "shape")
   return t:sizes()
 end
 
@@ -2536,7 +2536,7 @@ function numlua.permute_dims(t, axes)
 end
 
 function numlua.matrix_transpose(t)
-  check_tensor(t, "matrix_transpose")
+  t = shape_array_like(t, "matrix_transpose")
   local ndim = t:dim()
   if ndim < 2 then
     error("numlua.matrix_transpose expects at least a 2-D tensor", 2)
@@ -2564,7 +2564,7 @@ function numlua.squeeze(t, axis)
 end
 
 function numlua.unsqueeze(t, axis)
-  check_tensor(t, "unsqueeze")
+  t = shape_array_like(t, "unsqueeze")
   if axis == nil then
     error("numlua.unsqueeze expects an axis", 2)
   end

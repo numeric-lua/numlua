@@ -257,12 +257,13 @@ when the input is already C-contiguous and a materialized copy otherwise.
 
 ### `numlua.copy(t)`
 
-Returns an independent clone of a tensor.
+Accepts a tensor, table, or number and returns an independent clone.
 
 ### `numlua.ascontiguousarray(t)`
 
-Returns a C-contiguous tensor, reusing already-contiguous storage or
-materializing a contiguous copy otherwise.
+Accepts a tensor, table, or number and returns a C-contiguous tensor,
+reusing already-contiguous storage or materializing a contiguous copy
+otherwise.
 
 ### `numlua.squeeze(t[, axis])`
 
