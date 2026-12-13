@@ -28,7 +28,7 @@ end)
 
 test("delete validates indices, axes, and input", function()
   local values = numlua.array({ { 1, 2 }, { 3, 4 } })
-  assert_error(function() numlua.delete({ 1, 2 }, 1) end,
+  assert_error(function() numlua.delete("x", 1) end,
     "expects a tensor")
   assert_error(function() numlua.delete(values, 0) end, "out of range")
   assert_error(function() numlua.delete(values, 5) end, "out of range")

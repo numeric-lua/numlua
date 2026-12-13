@@ -314,7 +314,8 @@ luajit examples/basic.lua
   `isclose`/`allclose`/`array_equal`/`array_equiv`/`isin` also accept tables.
   The logical ufuncs, `where`, `clip`, `nan_to_num`, and `select` convert
   numeric tables as well. `concatenate`/`stack`/`vstack`/`hstack`/`dstack`
-  accept numeric tables as list elements.
+  accept numeric tables as list elements. `append`/`pad`/`delete`/`insert`/
+  `put` accept array-like inputs as well.
 - **Functions return luatorch tensors.** Reductions never return bare Lua
   numbers. All-axis reductions return a 0-dimensional tensor; call `:item()`
   when you want a number.
@@ -906,7 +907,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1177 tests.
+It currently contains 1182 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

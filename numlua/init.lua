@@ -2695,7 +2695,7 @@ end
 -- append(arr, values[, axis]) always returns a new tensor.  With no axis both
 -- operands are flattened first; values are cast to the input dtype.
 function numlua.append(arr, values, axis)
-  check_tensor(arr, "append")
+  arr = shape_array_like(arr, "append")
   local extra
   if torch.is_tensor(values) then
     extra = values
@@ -2848,7 +2848,7 @@ end
 -- 1-D value for a 1-D input, or have the input rank with matching non-axis
 -- dimensions.
 function numlua.insert(arr, obj, values, axis)
-  check_tensor(arr, "insert")
+  arr = shape_array_like(arr, "insert")
   local dim
   if axis ~= nil then
     check_axis(axis, "insert")

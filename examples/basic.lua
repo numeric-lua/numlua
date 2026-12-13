@@ -108,6 +108,8 @@ print("clip table: " .. table.concat(
   numlua.clip({ -1, 0, 2 }, 0, 1):totable(), ", "))
 print("concatenate tables: " .. table.concat(
   numlua.concatenate({ { 1, 2 }, { 3 } }):totable(), ", "))
+print("pad table: " .. table.concat(
+  numlua.pad({ 1, 2 }, 1, "constant"):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

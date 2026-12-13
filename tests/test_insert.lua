@@ -40,6 +40,6 @@ test("insert validates positions, ranks, shapes, and axes", function()
     "rank")
   assert_error(function() numlua.insert(values, 1,
     numlua.array({ { 1, 2, 3 } }), 1) end, "shape does not match")
-  assert_error(function() numlua.insert({ 1, 2 }, 1, 0) end,
+  assert_error(function() numlua.insert("x", 1, 0) end,
     "expects a tensor")
 end)

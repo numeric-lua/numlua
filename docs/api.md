@@ -429,7 +429,8 @@ row. All rows must have the same total width, and every block must be 2-D.
 
 ### `numlua.append(t, values[, axis])`
 
-Returns a new tensor with `values` appended. With no axis both operands are
+Accepts a tensor, table, or number as the input and returns a new tensor with
+`values` appended. With no axis both operands are
 flattened first; with an axis the values are concatenated along that axis and
 cast to the input dtype.
 
@@ -1361,7 +1362,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.rot90(t[, k[, axes]])` | tensor/table/number; quarter-turn rotation (materialized; `k = 0` returns the input) |
 | `numlua.roll(t, shift[, axis])` | tensor/table/number; cyclic shift; shift/axis may be tables |
 | `numlua.rollaxis(t, axis[, start])` | tensor/table/number; move one axis (view) |
-| `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"`; `mode` may be a per-axis table or a callable `(vector, before, after)` (materialized) |
+| `numlua.pad(t, pad_width[, mode[, value[, reflect_type]]])` | tensor/table/number; modes `"constant"`, `"edge"`, `"empty"`, `"linear_ramp"`, `"maximum"`, `"mean"`, `"median"`, `"minimum"`, `"reflect"`, `"symmetric"`, and `"wrap"`; `value` is mode-specific; `reflect_type` is `"even"`/`"odd"`; `mode` may be a per-axis table or a callable `(vector, before, after)` (materialized) |
 | `numlua.diff(t[, n[, axis[, prepend[, append]]]])` | tensor/table/number; default axis is the last; optional edge values |
 | `numlua.ediff1d(t[, to_end[, to_begin]])` | tensor/table/number; flatten, difference, and add optional edges |
 | `numlua.gradient(t[, spacing[, axis[, options]]])` | tensor/table/number; edge/central differences; `options.edge_order` is 1 or 2 |
@@ -1375,13 +1376,13 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.take(t, indices[, axis[, mode]])` | `indices` may be a number/table/tensor; flatten when `axis` is omitted; `mode` is `"raise"`/`"wrap"`/`"clip"` |
 | `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; indices may be a tensor/table; flattens when `axis` is omitted |
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment; indices may be a tensor/table |
-| `numlua.delete(t, obj[, axis])` | remove 1-based/negative indices, a boolean mask, or a `numlua.slice` (new tensor) |
+| `numlua.delete(t, obj[, axis])` | tensor/table/number; remove 1-based/negative indices, a boolean mask, or a `numlua.slice` (new tensor) |
 | `numlua.slice(start, stop[, step])` | 1-based inclusive slice object for `delete` |
-| `numlua.insert(t, positions, values[, axis])` | insert at one or more 1-based positions or a `numlua.slice` |
+| `numlua.insert(t, positions, values[, axis])` | tensor/table/number; insert at one or more 1-based positions or a `numlua.slice` |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
 | `numlua.apply_along_axis(func, axis, t[, ...])` | call `func` on each 1-D slice along `axis` (materialized) |
 | `numlua.apply_over_axes(func, t, axes[, ...])` | apply `func` over axes, restoring each reduced axis |
-| `numlua.put(t, indices, values[, mode])` | flat in-place writes; modes `"raise"`, `"wrap"`, `"clip"` |
+| `numlua.put(t, indices, values[, mode])` | tensor/table/number; flat in-place writes; modes `"raise"`, `"wrap"`, `"clip"` |
 | `numlua.flatnonzero(t)` | 1-based flat indices of non-zero entries |
 | `numlua.partition(t, kth[, axis])` | sorted values satisfying the kth contract |
 | `numlua.argpartition(t, kth[, axis])` | sorted indices satisfying the kth contract |

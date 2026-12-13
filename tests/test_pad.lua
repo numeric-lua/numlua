@@ -331,7 +331,7 @@ test("pad validates modes, widths, and constant values", function()
     "non-empty table")
   assert_error(function() numlua.pad(vector, { { 1, 2 }, { 3, 4 } }) end,
     "one pair per dimension")
-  assert_error(function() numlua.pad(3, 1) end, "expects a tensor")
+  assert_error(function() numlua.pad("x", 1) end, "expects a tensor")
 
   assert_error(function()
     numlua.pad(vector, 1, "constant", true)

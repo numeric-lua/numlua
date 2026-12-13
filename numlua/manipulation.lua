@@ -1408,7 +1408,7 @@ local PAD_MODE_LIST = "'constant', 'edge', 'empty', 'linear_ramp', " ..
   "'maximum', 'mean', 'median', 'minimum', 'reflect', 'symmetric', or 'wrap'"
 
 function M.pad(t, pad_width, mode, value, reflect_type)
-  tensor(t, "pad")
+  t = array_input(t, "pad")
   local ndim = t:dim()
   local dtype = t:dtype()
   local pairs = pad_pair(pad_width, ndim)
@@ -2368,7 +2368,7 @@ end
 -- delete removes 1-based (or negative) indices, returning a new tensor.
 -- With no axis the input is flattened first, matching np.delete.
 function M.delete(t, obj, axis_value)
-  tensor(t, "delete")
+  t = array_input(t, "delete")
   if axis_value == nil then
     local flat = t:reshape(-1)
     local keep = delete_keep_positions(obj, flat:numel(), "delete")
@@ -2873,7 +2873,7 @@ end
 -- with those 1-based bounds).  The input tensor is modified and returned, as
 -- in NumPy; clone first when a copy is wanted.
 function M.put(t, indices, values, mode)
-  tensor(t, "put")
+  t = array_input(t, "put")
   mode = mode or "raise"
   if not PUT_MODES[mode] then
     error(string.format(
