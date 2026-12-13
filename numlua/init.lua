@@ -693,8 +693,23 @@ function numlua.printoptions(options, callback)
   return unpack(results, 2)
 end
 
+local function shape_array_like(t, name)
+  if torch.is_tensor(t) then return t end
+  if type(t) == "number" or type(t) == "boolean" then
+    return torch.tensor(t)
+  end
+  if type(t) == "table" then
+    local ok, converted = pcall(torch.tensor, t)
+    if not ok then
+      error("numlua." .. name .. ": input is not numeric", 2)
+    end
+    return converted
+  end
+  error("numlua." .. name .. " expects a tensor, table, or number", 2)
+end
+
 function numlua.array2string(t, options)
-  check_tensor(t, "array2string")
+  t = shape_array_like(t, "array2string")
   options = validate_print_options(options, "array2string")
   local settings = {}
   for key, value in pairs(PRINT_OPTIONS) do settings[key] = value end
@@ -878,7 +893,7 @@ end
 numlua.array_str = numlua.array2string
 
 function numlua.array_repr(t, options)
-  check_tensor(t, "array_repr")
+  t = shape_array_like(t, "array_repr")
   if options ~= nil and type(options) ~= "table" then
     error("numlua.array_repr: options must be a table or nil", 2)
   end
@@ -2461,21 +2476,6 @@ end
 function numlua.shape(t)
   check_tensor(t, "shape")
   return t:sizes()
-end
-
-local function shape_array_like(t, name)
-  if torch.is_tensor(t) then return t end
-  if type(t) == "number" or type(t) == "boolean" then
-    return torch.tensor(t)
-  end
-  if type(t) == "table" then
-    local ok, converted = pcall(torch.tensor, t)
-    if not ok then
-      error("numlua." .. name .. ": input is not numeric", 2)
-    end
-    return converted
-  end
-  error("numlua." .. name .. " expects a tensor, table, or number", 2)
 end
 
 function numlua.reshape(t, ...)

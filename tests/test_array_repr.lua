@@ -9,7 +9,7 @@ test("array_repr wraps array2string", function()
     { dtype = "int64" })), "array([1 2])")
   assert_eq(numlua.array_repr(numlua.array({ 1.234 },
     { dtype = "float64" }), { precision = 2 }), "array([1.2])")
-  assert_error(function() numlua.array_repr({ 1 }) end, "expects a tensor")
+  assert_error(function() numlua.array_repr("x") end, "expects a tensor")
 end)
 
 test("array_repr can include the dtype", function()

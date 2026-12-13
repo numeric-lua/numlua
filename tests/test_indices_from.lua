@@ -30,7 +30,7 @@ end)
 test("indices_from helpers validate rank and input type", function()
   assert_error(function() numlua.tril_indices_from(numlua.zeros(2)) end,
     "2-D")
-  assert_error(function() numlua.triu_indices_from({ { 1 } }) end,
+  assert_error(function() numlua.triu_indices_from("x") end,
     "expects a tensor")
   assert_error(function() numlua.diag_indices_from(numlua.zeros(2)) end,
     "at least a 2-D")

@@ -21,7 +21,7 @@ test("array2string formats integers, floats, and booleans", function()
 end)
 
 test("array2string validates options", function()
-  assert_error(function() numlua.array2string({ 1 }) end, "expects a tensor")
+  assert_error(function() numlua.array2string("x") end, "expects a tensor")
   assert_error(function()
     numlua.array2string(numlua.array(1), { precision = -1 })
   end, "precision")

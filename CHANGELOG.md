@@ -50,10 +50,11 @@
 - Accept array-like inputs in append/pad/delete/insert/put.
 - Accept array-like inputs in split helpers.
 - Accept array-like inputs in apply/histogram/trim/column_stack helpers.
+- Accept numeric tables in index/string helpers.
 
 ### Tests
 
-- 1192 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1197 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -103,7 +104,8 @@
   `test_join_arraylike.lua` covers array-like join inputs;
   `test_mutate_arraylike.lua` covers array-like mutation inputs;
   `test_split_arraylike.lua` covers array-like split inputs;
-  `test_apply_misc_arraylike.lua` covers array-like apply/misc inputs.
+  `test_apply_misc_arraylike.lua` covers array-like apply/misc inputs;
+  `test_indices_string_arraylike.lua` covers array-like index/string inputs.
 
 ## [0.29.0] — 2026-12-07
 

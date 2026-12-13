@@ -3055,7 +3055,7 @@ function M.triu_indices(n, k, m, opts)
 end
 
 function M.diag_indices_from(t)
-  tensor(t, "diag_indices_from")
+  t = array_input(t, "diag_indices_from")
   if t:dim() < 2 then
     error("numlua.diag_indices_from expects at least a 2-D tensor", 2)
   end
@@ -3067,7 +3067,7 @@ function M.diag_indices_from(t)
 end
 
 function M.tril_indices_from(t, k)
-  tensor(t, "tril_indices_from")
+  t = array_input(t, "tril_indices_from")
   if t:dim() ~= 2 then
     error("numlua.tril_indices_from expects a 2-D tensor", 2)
   end
@@ -3075,7 +3075,7 @@ function M.tril_indices_from(t, k)
 end
 
 function M.triu_indices_from(t, k)
-  tensor(t, "triu_indices_from")
+  t = array_input(t, "triu_indices_from")
   if t:dim() ~= 2 then
     error("numlua.triu_indices_from expects a 2-D tensor", 2)
   end

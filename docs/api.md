@@ -799,7 +799,8 @@ Negative values receive a leading `-`.
 
 ### `numlua.array2string(t[, options])`, `numlua.array_str`
 
-Formats a tensor as a simple bracketed string rather than `tensor(...)`.
+Accepts a tensor, table, or number and formats it as a simple bracketed string
+rather than `tensor(...)`.
 Options are `precision` (default `8`), `separator` (default `" "`), `prefix`,
 `suffix`, `threshold` (default `0`, disabled), `edgeitems` (default `3`),
 `max_line_width` (default `nil`, disabled), `sign` (`"-"`, `"+"`, or `" "`),
@@ -1391,7 +1392,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.indices(dimensions[, opts])` | 1-based coordinate grid; `sparse` returns one tensor per axis |
 | `numlua.diag_indices(n[, ndim[, opts]])` | diagonal coordinate vectors |
 | `numlua.tril_indices(n[, k[, m[, opts]]])` / `triu_indices` | triangular coordinate vectors |
-| `numlua.diag_indices_from(t)` / `tril_indices_from` / `triu_indices_from` | shape-derived coordinate vectors |
+| `numlua.diag_indices_from(t)` / `tril_indices_from` / `triu_indices_from` | tensor/table/number; shape-derived coordinate vectors |
 | `numlua.ravel_multi_index(coords, dims[, order[, mode]])` | 1-based coordinates to 1-based flat indices; `mode` is `raise`/`wrap`/`clip` |
 | `numlua.unravel_index(indices, dims[, order])` | 1-based flat indices to coordinate tensors |
 
@@ -1421,7 +1422,8 @@ triangular positions; `opts.dtype` selects an integer dtype.
 `numlua.diag_indices_from(t)`, `numlua.tril_indices_from(t[, k])`, and
 `numlua.triu_indices_from(t[, k])` derive those coordinates from the input
 shape; `diag_indices_from` uses the smallest dimension and works for N-D
-inputs, while the triangular variants require a 2-D input.
+inputs, while the triangular variants require a 2-D input. Inputs may be
+tensors, tables, or numbers.
 `numlua.mask_indices(n, mask_func[, k])` calls `mask_func` on an `n x n` ones
 tensor (passing `k` when supplied), truth-tests the returned mask, and returns
 the selected row/column coordinates.
