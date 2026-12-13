@@ -2635,7 +2635,7 @@ function numlua.dstack(tensors)
 end
 
 function numlua.column_stack(tensors)
-  check_tensor_list(tensors, "column_stack")
+  tensors = check_tensor_list(tensors, "column_stack")
   local columns = {}
   for index = 1, #tensors do
     local value = tensors[index]
@@ -3983,7 +3983,7 @@ end
 -- histogram_bin_edges follows np.histogram_bin_edges for integer bin counts
 -- and explicit edge sequences.  Edges are returned as float64 tensors.
 function numlua.histogram_bin_edges(t, options)
-  check_tensor(t, "histogram_bin_edges")
+  t = shape_array_like(t, "histogram_bin_edges")
   options = histogram_options(options, "histogram_bin_edges",
     { bins = true, range = true })
   return histogram_edges(t, options, "histogram_bin_edges")
@@ -5721,7 +5721,7 @@ end
 -- trim_zeros removes leading/trailing zero (or false) values from a 1-D
 -- tensor.  `trim` is "fb" (default), "bf", "f", or "b".
 function numlua.trim_zeros(filt, trim)
-  check_tensor(filt, "trim_zeros")
+  filt = shape_array_like(filt, "trim_zeros")
   if filt:dim() ~= 1 then
     error("numlua.trim_zeros expects a 1-D tensor", 2)
   end

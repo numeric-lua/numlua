@@ -2577,7 +2577,7 @@ end
 -- after the non-axis input dimensions, exactly as in NumPy.  Extra arguments
 -- are forwarded to the callback.  Slices are visited in C order.
 function M.apply_along_axis(func, axis_value, t, ...)
-  tensor(t, "apply_along_axis")
+  t = array_input(t, "apply_along_axis")
   if type(func) ~= "function" then
     error("numlua.apply_along_axis expects a function as the first " ..
       "argument", 2)
@@ -2713,7 +2713,7 @@ end
 -- an error, as in NumPy.  Extra positional arguments are forwarded to the
 -- callback, matching apply_along_axis.
 function M.apply_over_axes(func, t, axes_value, ...)
-  tensor(t, "apply_over_axes")
+  t = array_input(t, "apply_over_axes")
   if type(func) ~= "function" then
     error("numlua.apply_over_axes expects a function as the first " ..
       "argument", 2)

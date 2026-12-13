@@ -735,6 +735,7 @@ Count non-negative integer values; delegates to luatorch's `bincount`.
 
 ### `numlua.histogram(t[, options])`, `numlua.histogram_bin_edges(t[, options])`
 
+`histogram` and `histogram_bin_edges` accept a tensor, table, or number.
 `histogram` returns counts and `float64` bin edges. Options are `bins` (a
 positive integer, an explicit edge table/tensor, or one of the estimators
 `auto`, `fd`, `sturges`, `scott`, `rice`, `sqrt`), `range` (a `{min, max}`
@@ -865,7 +866,8 @@ raveled in C order and a short condition selects a prefix, like `np.extract`.
 
 ### `numlua.trim_zeros(t[, trim])`
 
-Removes leading and/or trailing zeros from a 1-D tensor. `trim` is `"fb"`
+Accepts a tensor, table, or number and removes leading and/or trailing zeros
+from a 1-D tensor. `trim` is `"fb"`
 (default), `"bf"`, `"f"`, or `"b"`; booleans use `false` as zero. The result is
 a view, and an all-zero input returns an empty 1-D tensor.
 
@@ -1380,8 +1382,8 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.slice(start, stop[, step])` | 1-based inclusive slice object for `delete` |
 | `numlua.insert(t, positions, values[, axis])` | tensor/table/number; insert at one or more 1-based positions or a `numlua.slice` |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
-| `numlua.apply_along_axis(func, axis, t[, ...])` | call `func` on each 1-D slice along `axis` (materialized) |
-| `numlua.apply_over_axes(func, t, axes[, ...])` | apply `func` over axes, restoring each reduced axis |
+| `numlua.apply_along_axis(func, axis, t[, ...])` | tensor/table/number; call `func` on each 1-D slice along `axis` (materialized) |
+| `numlua.apply_over_axes(func, t, axes[, ...])` | tensor/table/number; apply `func` over axes, restoring each reduced axis |
 | `numlua.put(t, indices, values[, mode])` | tensor/table/number; flat in-place writes; modes `"raise"`, `"wrap"`, `"clip"` |
 | `numlua.flatnonzero(t)` | 1-based flat indices of non-zero entries |
 | `numlua.partition(t, kth[, axis])` | sorted values satisfying the kth contract |
@@ -1616,7 +1618,8 @@ numlua.take_along_axis(a, numlua.argsort(a, 2), 2)
 ```
 
 `numlua.apply_along_axis(func, axis, t[, ...])` mirrors
-`np.apply_along_axis` for Lua callbacks. `axis` is required and 1-based; it may
+`np.apply_along_axis` for Lua callbacks; `t` may be a tensor, table, or
+number. `axis` is required and 1-based; it may
 be negative. `func` receives a 1-D view of each slice along `axis`, followed by
 any extra arguments, and must return a scalar or a 1-D result as a luatorch
 tensor, Lua number, boolean, or Lua table. Returning a tensor with rank greater
@@ -1647,7 +1650,7 @@ numlua.apply_along_axis(function(row) return numlua.sum(row) end, 1, rows)
 ```
 
 `numlua.apply_over_axes(func, t, axes[, ...])` mirrors `np.apply_over_axes`
-for Lua callbacks. `axes` is a 1-based axis or a table of axes; entries may be
+for Lua callbacks; `t` may be a tensor, table, or number. `axes` is a 1-based axis or a table of axes; entries may be
 negative and may repeat. The axes are applied in order to the current value,
 and `func` is called as `func(value, axis, ...)` with the normalized 1-based
 axis and any extra positional arguments (the extra arguments are a numlua

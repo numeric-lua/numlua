@@ -316,7 +316,8 @@ luajit examples/basic.lua
   numeric tables as well. `concatenate`/`stack`/`vstack`/`hstack`/`dstack`
   accept numeric tables as list elements. `append`/`pad`/`delete`/`insert`/
   `put` accept array-like inputs as well. `split`/`array_split`/`hsplit`/
-  `vsplit`/`dsplit` also accept tables.
+  `vsplit`/`dsplit` also accept tables. `apply_along_axis`/`apply_over_axes`/
+  `histogram_bin_edges`/`trim_zeros`/`column_stack` accept array-like inputs.
 - **Functions return luatorch tensors.** Reductions never return bare Lua
   numbers. All-axis reductions return a 0-dimensional tensor; call `:item()`
   when you want a number.
@@ -908,7 +909,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1187 tests.
+It currently contains 1192 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

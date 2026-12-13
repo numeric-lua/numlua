@@ -228,7 +228,7 @@ test("apply_along_axis validates the callback, input, axis, and results",
     numlua.apply_along_axis({}, 1, matrix)
   end, "expects a function")
   assert_error(function()
-    numlua.apply_along_axis(sum_slice, 1, { 1, 2 })
+    numlua.apply_along_axis(sum_slice, 1, "x")
   end, "expects a tensor")
   assert_error(function()
     numlua.apply_along_axis(sum_slice, 1, numlua.array(3))

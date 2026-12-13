@@ -174,7 +174,7 @@ test("apply_over_axes validates arguments and callback results", function()
   local vector = numlua.array({ 1, 2, 3 })
 
   assert_error(function()
-    numlua.apply_over_axes(sum_scalar, { 1, 2 }, { 1 })
+    numlua.apply_over_axes(sum_scalar, "x", { 1 })
   end, "expects a tensor")
   assert_error(function()
     numlua.apply_over_axes(nil, matrix, { 1 })

@@ -247,6 +247,7 @@ local files = {
   "test_join_arraylike.lua",
   "test_mutate_arraylike.lua",
   "test_split_arraylike.lua",
+  "test_apply_misc_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",
