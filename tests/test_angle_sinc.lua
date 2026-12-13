@@ -22,6 +22,6 @@ test("sinc handles zero and ordinary points", function()
   assert_near(values:get(3), 0, 1e-6)
   assert_dtype(numlua.sinc(numlua.array({ 1 }, { dtype = "int64" })),
     "float64")
-  assert_error(function() numlua.sinc({ 1 }) end, "expects a tensor")
+  assert_error(function() numlua.sinc("x") end, "expects a tensor")
   assert_error(function() numlua.deg2rad({ 1 }) end, "expects a tensor")
 end)

@@ -33,8 +33,8 @@ test("shape and reduction helpers validate tensors", function()
     { "argmin", function() numlua.argmin("x") end },
     { "dot", function() numlua.dot(1, 1) end },
     { "matmul", function() numlua.matmul(1, 1) end },
-    { "dtype", function() numlua.dtype(1) end },
-    { "astype", function() numlua.astype(1, "float32") end },
+    { "dtype", function() numlua.dtype("x") end },
+    { "astype", function() numlua.astype("x", "float32") end },
   }
   for _, case in ipairs(cases) do
     assert_error(case[2], "numlua." .. case[1] .. " expects a tensor")

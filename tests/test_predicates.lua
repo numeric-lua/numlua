@@ -150,7 +150,7 @@ test("predicate and selection helpers validate their arguments", function()
   assert_error(function() numlua.clip(numlua.array({ 1 }), 0, {}) end,
     "maximum")
 
-  assert_error(function() numlua.isnan(1) end,
+  assert_error(function() numlua.isnan("x") end,
     "numlua.isnan expects a tensor")
   assert_error(function() numlua.any("x") end,
     "numlua.any expects a tensor")

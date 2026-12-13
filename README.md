@@ -324,7 +324,8 @@ luajit examples/basic.lua
   `ndenumerate`/`isfortran`/`packbits`/`unpackbits`/`extract` as well.
   `unstack`/`sliding_window_view`/`nditer`/`msort`/`take` accept tables too.
   `putmask`/`place`/`fill_diagonal`/`take_along_axis`/`put_along_axis` also
-  accept array-like inputs.
+  accept array-like inputs. `astype`/`dtype`/`tobytes`/`sinc`/`isnan` accept
+  tables as well.
 - **Functions return luatorch tensors.** Reductions never return bare Lua
   numbers. All-axis reductions return a 0-dimensional tensor; call `:item()`
   when you want a number.
@@ -916,7 +917,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1217 tests.
+It currently contains 1222 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

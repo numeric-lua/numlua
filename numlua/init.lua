@@ -248,7 +248,7 @@ local function tobuffer_float64(value)
 end
 
 function numlua.tobytes(t, order)
-  check_tensor(t, "tobytes")
+  t = shape_array_like(t, "tobytes")
   order = order or "C"
   if order ~= "C" and order ~= "F" then
     error("numlua.tobytes: order must be 'C' or 'F'", 2)
@@ -4399,7 +4399,7 @@ end
 numlua.degrees = numlua.rad2deg
 
 function numlua.sinc(t)
-  check_tensor(t, "sinc")
+  t = shape_array_like(t, "sinc")
   if not t:is_floating_point() then t = t:to("float64") end
   local scaled = t:mul(math.pi)
   local ratio = scaled:sin():div(scaled)
@@ -6051,7 +6051,7 @@ end
 -- IEEE NaN is the only value not equal to itself, so luatorch's comparison
 -- kernel already provides isnan without a new native primitive.
 function numlua.isnan(t)
-  check_tensor(t, "isnan")
+  t = shape_array_like(t, "isnan")
   return t:ne(t)
 end
 
@@ -6629,7 +6629,7 @@ end
 -- ---------------------------------------------------------------------------
 
 function numlua.dtype(t)
-  check_tensor(t, "dtype")
+  t = shape_array_like(t, "dtype")
   return t:dtype()
 end
 
@@ -6942,7 +6942,7 @@ function numlua.isdtype(rep, kind)
 end
 
 function numlua.astype(t, dtype, order, casting, copy)
-  check_tensor(t, "astype")
+  t = shape_array_like(t, "astype")
   if dtype == nil then
     error("numlua.astype expects a dtype name or dtype id", 2)
   end

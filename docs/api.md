@@ -1891,10 +1891,14 @@ indices; 1-based axes follow the facade convention.
 
 ### `numlua.dtype(t)`
 
+Accepts a tensor, table, or number.
+
 Returns the luatorch dtype name, such as `"float32"`, `"float64"`, `"int64"`,
 or `"bool"`.
 
 ### `numlua.astype(t, dtype[, order[, casting[, copy]]])`
+
+Accepts a tensor, table, or number.
 
 Returns a converted tensor. The source tensor is not mutated. `order` accepts
 `"K"`/`"A"`/`"C"` (Fortran order is rejected), `casting` defaults to
@@ -2287,6 +2291,8 @@ defaults to 0; `count` is in elements and defaults to the remaining complete
 elements. Bounds and trailing partial elements are validated.
 
 ### `numlua.tobytes(t[, order])`
+
+Accepts a tensor, table, or number.
 
 Encodes a tensor in C (default) or Fortran (`order = "F"`) order as a
 little-endian Lua byte string. Supported
