@@ -2052,7 +2052,7 @@ end
 
 -- msort is NumPy's historical first-axis sort alias.
 function M.msort(t)
-  tensor(t, "msort")
+  t = array_input(t, "msort")
   if t:dim() == 0 then
     error("numlua.msort expects at least a 1-D tensor", 2)
   end
@@ -2225,7 +2225,7 @@ local function take_index_input(value, name)
 end
 
 function M.take(t, indices, axis_value, mode)
-  tensor(t, "take")
+  t = array_input(t, "take")
   indices = take_index_input(indices, "take")
   check_take_indices(indices)
   mode = mode or "raise"

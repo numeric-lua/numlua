@@ -5387,7 +5387,7 @@ function numlua.vecdot(left, right, axis_value)
 end
 
 function numlua.unstack(t, axis_value)
-  check_tensor(t, "unstack")
+  t = shape_array_like(t, "unstack")
   if t:dim() == 0 then
     error("numlua.unstack expects at least a 1-D tensor", 2)
   end
@@ -5404,7 +5404,7 @@ function numlua.unstack(t, axis_value)
 end
 
 function numlua.sliding_window_view(t, window_shape, axis_value)
-  check_tensor(t, "sliding_window_view")
+  t = shape_array_like(t, "sliding_window_view")
   local windows = type(window_shape) == "table" and window_shape
     or { window_shape }
   if #windows == 0 then
@@ -5543,7 +5543,7 @@ function numlua.broadcast(...)
 end
 
 function numlua.nditer(t, options)
-  check_tensor(t, "nditer")
+  t = shape_array_like(t, "nditer")
   if options ~= nil and type(options) ~= "table" then
     error("numlua.nditer: options must be a table or nil", 2)
   end

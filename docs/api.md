@@ -1554,6 +1554,8 @@ Broadcasts the operands, multiplies elementwise, and sums along the selected
 
 ### `numlua.unstack(t[, axis])`
 
+Accepts a tensor, table, or number.
+
 Returns a Lua table of slices along `axis` (default first axis), removing that
 dimension from each slice.
 
@@ -1571,6 +1573,8 @@ Returns broadcast metadata `{ shape, ndim, numiter, iter, reset }` for the
 supplied tensors, tables, or numbers. `iter` yields one table of broadcast values per position.
 
 ### `numlua.nditer(t[, options])`
+
+Accepts a tensor, table, or number.
 
 Returns an iterator closure and a reset function. By default it yields scalar
 values in C order; `options.order = "F"` uses Fortran order, and
