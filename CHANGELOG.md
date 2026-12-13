@@ -46,10 +46,11 @@
 - Accept numeric tables in comparison helpers.
 - Accept numeric tables in logical ufuncs and where.
 - Accept numeric tables in clip/nan_to_num/select.
+- Accept numeric tables in concatenate/stack helpers.
 
 ### Tests
 
-- 1172 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1177 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -95,7 +96,8 @@
   `test_binary_arraylike.lua` covers array-like binary ufunc inputs;
   `test_comparison_arraylike.lua` covers array-like comparison inputs;
   `test_logical_arraylike.lua` covers array-like logical/where inputs;
-  `test_clip_select_arraylike.lua` covers array-like clip/select inputs.
+  `test_clip_select_arraylike.lua` covers array-like clip/select inputs;
+  `test_join_arraylike.lua` covers array-like join inputs.
 
 ## [0.29.0] — 2026-12-07
 

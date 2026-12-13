@@ -404,16 +404,18 @@ numlua.tril(m, 1)   -- {{1, 2}, {3, 4}} (nothing below the superdiagonal is zero
 
 ### `numlua.concatenate(tensors[, axis])`
 
-Concatenates a non-empty table of tensors along `axis` (default `1`).
+Concatenates a non-empty table of tensors or numeric tables along `axis`
+(default `1`).
 
 ### `numlua.stack(tensors[, axis])`
 
-Stacks a non-empty table of same-shaped tensors along a new `axis` (default
-`1`).
+Stacks a non-empty table of same-shaped tensors or numeric tables along a new
+`axis` (default `1`).
 
 ### `numlua.vstack`, `numlua.hstack`, `numlua.dstack`, `numlua.column_stack`, `numlua.row_stack`
 
-NumPy-style stacking wrappers over `concatenate`. `numlua.vstack` promotes to at least
+NumPy-style stacking wrappers over `concatenate` that accept tensors or
+numeric tables as list elements. `numlua.vstack` promotes to at least
 2-D and concatenates on axis 1; `numlua.hstack` concatenates 1-D inputs on
 axis 1 and rank >= 2 inputs on axis 2; `numlua.dstack` promotes to at least 3-D
 and concatenates on axis 3; `numlua.column_stack` turns 1-D inputs into columns

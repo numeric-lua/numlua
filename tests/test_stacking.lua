@@ -57,7 +57,7 @@ end)
 
 test("stacking helpers validate arguments", function()
   assert_error(function() numlua.vstack({}) end, "non-empty table")
-  assert_error(function() numlua.vstack({{ 1, 2 }}) end, "not a tensor")
+  assert_error(function() numlua.vstack({ "x" }) end, "not a tensor")
   assert_error(function() numlua.append({ 1, 2 }, { 3 }) end,
     "expects a tensor")
   assert_error(function() numlua.append(numlua.zeros(2), { 3 }, 0) end,

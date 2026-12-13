@@ -70,13 +70,27 @@ local function check_tensor_list(tensors, name)
     error(string.format(
       "numlua.%s expects a non-empty table of tensors", name), 3)
   end
+  local converted = {}
   for i = 1, #tensors do
-    if not torch.is_tensor(tensors[i]) then
+    local value = tensors[i]
+    if torch.is_tensor(value) then
+      converted[i] = value
+    elseif type(value) == "number" or type(value) == "boolean" then
+      converted[i] = torch.tensor(value)
+    elseif type(value) == "table" then
+      local ok, tensor = pcall(torch.tensor, value)
+      if not ok then
+        error(string.format("numlua.%s: element %d is not numeric", name, i),
+          3)
+      end
+      converted[i] = tensor
+    else
       error(string.format(
         "numlua.%s: element %d is not a tensor (got %s)",
-        name, i, type(tensors[i])), 3)
+        name, i, type(value)), 3)
     end
   end
+  return converted
 end
 
 -- ---------------------------------------------------------------------------
@@ -2564,7 +2578,7 @@ end
 
 -- concatenate({t1, t2, ...}[, axis]) uses the first axis by default.
 function numlua.concatenate(tensors, axis)
-  check_tensor_list(tensors, "concatenate")
+  tensors = check_tensor_list(tensors, "concatenate")
   axis = axis or 1
   check_axis(axis, "concatenate")
   return torch.cat(tensors, axis)
@@ -2576,7 +2590,7 @@ end
 
 -- stack({t1, t2, ...}[, axis]) inserts a new axis; default is the first.
 function numlua.stack(tensors, axis)
-  check_tensor_list(tensors, "stack")
+  tensors = check_tensor_list(tensors, "stack")
   axis = axis or 1
   check_axis(axis, "stack")
   return torch.stack(tensors, axis)
@@ -2586,7 +2600,7 @@ end
 -- follow NumPy's rank promotion rules.  `row_stack` is NumPy's alias of
 -- vstack.
 function numlua.vstack(tensors)
-  check_tensor_list(tensors, "vstack")
+  tensors = check_tensor_list(tensors, "vstack")
   local promoted = {}
   for index = 1, #tensors do promoted[index] = numlua.atleast_2d(tensors[index]) end
   return numlua.concatenate(promoted, 1)
@@ -2595,7 +2609,7 @@ end
 numlua.row_stack = numlua.vstack
 
 function numlua.hstack(tensors)
-  check_tensor_list(tensors, "hstack")
+  tensors = check_tensor_list(tensors, "hstack")
   local promoted = {}
   local all_vectors = true
   for index = 1, #tensors do
@@ -2614,7 +2628,7 @@ function numlua.hstack(tensors)
 end
 
 function numlua.dstack(tensors)
-  check_tensor_list(tensors, "dstack")
+  tensors = check_tensor_list(tensors, "dstack")
   local promoted = {}
   for index = 1, #tensors do promoted[index] = numlua.atleast_3d(tensors[index]) end
   return numlua.concatenate(promoted, 3)

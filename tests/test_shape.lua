@@ -101,7 +101,7 @@ test("shape operations reject bad arguments", function()
   end)
   assert_error(function() numlua.concatenate({}, 1) end,
     "non-empty table of tensors")
-  assert_error(function() numlua.stack({ numlua.zeros(2), 3 }, 1) end,
+  assert_error(function() numlua.stack({ numlua.zeros(2), "x" }, 1) end,
     "element 2 is not a tensor")
   assert_error(function() numlua.concatenate({ numlua.zeros(2) }, 0) end,
     "axis 0 is invalid")
