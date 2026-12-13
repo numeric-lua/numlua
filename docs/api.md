@@ -194,7 +194,8 @@ or `nil` when exhausted. Non-negative integer dimensions are required.
 
 ### `numlua.ndenumerate(t)`
 
-Returns an iterator yielding `coordinates, value` for each element in C order;
+Accepts a tensor, table, or number and returns an iterator yielding
+`coordinates, value` for each element in C order;
 coordinates use 1-based indices. A 0-D input yields one empty coordinate table
 and its scalar value.
 
@@ -780,8 +781,8 @@ rejected because the LuaJIT `bit` library operates on 32-bit words.
 
 ### `numlua.packbits(t[, bitorder[, axis]])`, `numlua.unpackbits(t[, count[, bitorder[, axis]]])`
 
-Pack truthy values into `uint8` bytes, or expand `uint8` bytes into 0/1
-elements. `bitorder` is `"big"` (default, most-significant bit first) or
+Accept a tensor, table, or number. Pack truthy values into `uint8` bytes, or
+expand `uint8` bytes into 0/1 elements. `bitorder` is `"big"` (default, most-significant bit first) or
 `"little"`. `unpackbits` uses `count` to truncate or zero-pad the output. With
 `axis`, packing/unpacking is applied along that 1-based dimension and other
 dimensions are preserved; without it the input is flattened.
@@ -900,7 +901,8 @@ Results are `int64` 1-based indices with the same axis/`keepdims` rules as
 
 `isrealobj` is always true and `iscomplexobj` always false because no complex
 dtypes are supported. `isscalar` is true for Lua numbers/booleans and false for
-tensors/tables. `isfortran` accepts a tensor and always returns false.
+tensors/tables. `isfortran` accepts a tensor, table, or number and always
+returns false.
 
 ### `numlua.where(condition, x, y)`
 

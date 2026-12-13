@@ -33,6 +33,6 @@ test("extract compresses the flattened input", function()
     numlua.extract(numlua.array({ true, false, true, false, true },
       { dtype = "bool" }), values)
   end, "condition has 5")
-  assert_error(function() numlua.extract({ 1 }, { 1, 2 }) end,
+  assert_error(function() numlua.extract({ 1 }, "x") end,
     "expects a tensor")
 end)

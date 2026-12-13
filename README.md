@@ -321,6 +321,7 @@ luajit examples/basic.lua
   `diag_indices_from`/`tril_indices_from`/`triu_indices_from` and
   `array2string`/`array_repr` also accept numeric tables. `copy`/
   `ascontiguousarray`/`shape`/`unsqueeze`/`matrix_transpose` accept them too.
+  `ndenumerate`/`isfortran`/`packbits`/`unpackbits`/`extract` as well.
 - **Functions return luatorch tensors.** Reductions never return bare Lua
   numbers. All-axis reductions return a 0-dimensional tensor; call `:item()`
   when you want a number.
@@ -912,7 +913,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1202 tests.
+It currently contains 1207 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes

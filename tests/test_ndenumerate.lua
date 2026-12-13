@@ -22,6 +22,6 @@ test("ndenumerate handles 0-D and validates input", function()
   assert_eq(#coordinates, 0)
   assert_eq(value, 7)
   assert_eq(iterator(), nil)
-  assert_error(function() numlua.ndenumerate({ 1, 2 }) end,
+  assert_error(function() numlua.ndenumerate("x") end,
     "expects a tensor")
 end)

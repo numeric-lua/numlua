@@ -52,10 +52,11 @@
 - Accept array-like inputs in apply/histogram/trim/column_stack helpers.
 - Accept numeric tables in index/string helpers.
 - Accept array-like inputs in copy/shape helpers.
+- Accept array-like inputs in enumerate/bits/extract helpers.
 
 ### Tests
 
-- 1202 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1207 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -107,7 +108,8 @@
   `test_split_arraylike.lua` covers array-like split inputs;
   `test_apply_misc_arraylike.lua` covers array-like apply/misc inputs;
   `test_indices_string_arraylike.lua` covers array-like index/string inputs;
-  `test_copy_shape_arraylike.lua` covers array-like copy/shape inputs.
+  `test_copy_shape_arraylike.lua` covers array-like copy/shape inputs;
+  `test_enum_bits_arraylike.lua` covers array-like enumerate/bits inputs.
 
 ## [0.29.0] — 2026-12-07
 

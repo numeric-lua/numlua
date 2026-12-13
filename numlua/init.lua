@@ -27,6 +27,21 @@ local unpack = table.unpack or unpack
 
 local numlua = {}
 
+local function shape_array_like(t, name)
+  if torch.is_tensor(t) then return t end
+  if type(t) == "number" or type(t) == "boolean" then
+    return torch.tensor(t)
+  end
+  if type(t) == "table" then
+    local ok, converted = pcall(torch.tensor, t)
+    if not ok then
+      error("numlua." .. name .. ": input is not numeric", 2)
+    end
+    return converted
+  end
+  error("numlua." .. name .. " expects a tensor, table, or number", 2)
+end
+
 numlua.VERSION = "0.29.0"
 
 -- ---------------------------------------------------------------------------
@@ -509,7 +524,7 @@ function numlua.ndindex(...)
 end
 
 function numlua.ndenumerate(t)
-  check_tensor(t, "ndenumerate")
+  t = shape_array_like(t, "ndenumerate")
   if t:dim() == 0 then
     local done = false
     return function()
@@ -691,21 +706,6 @@ function numlua.printoptions(options, callback)
   numlua.set_printoptions(previous)
   if not results[1] then error(results[2], 0) end
   return unpack(results, 2)
-end
-
-local function shape_array_like(t, name)
-  if torch.is_tensor(t) then return t end
-  if type(t) == "number" or type(t) == "boolean" then
-    return torch.tensor(t)
-  end
-  if type(t) == "table" then
-    local ok, converted = pcall(torch.tensor, t)
-    if not ok then
-      error("numlua." .. name .. ": input is not numeric", 2)
-    end
-    return converted
-  end
-  error("numlua." .. name .. " expects a tensor, table, or number", 2)
 end
 
 function numlua.array2string(t, options)
@@ -1005,7 +1005,7 @@ function numlua.isscalar(value)
 end
 
 function numlua.isfortran(t)
-  check_tensor(t, "isfortran")
+  t = shape_array_like(t, "isfortran")
   return false
 end
 
@@ -1983,7 +1983,7 @@ local function bits_axis(t, axis_value, name)
 end
 
 function numlua.packbits(t, bitorder, axis_value)
-  check_tensor(t, "packbits")
+  t = shape_array_like(t, "packbits")
   if type(bitorder) == "number" then
     axis_value, bitorder = bitorder, axis_value
   end
@@ -2019,7 +2019,7 @@ function numlua.packbits(t, bitorder, axis_value)
 end
 
 function numlua.unpackbits(t, count, bitorder, axis_value)
-  check_tensor(t, "unpackbits")
+  t = shape_array_like(t, "unpackbits")
   if type(bitorder) == "number" then
     axis_value, bitorder = bitorder, nil
   end
@@ -5714,7 +5714,7 @@ end
 
 -- extract is np.extract: flatten both operands and compress the input.
 function numlua.extract(condition, t)
-  check_tensor(t, "extract")
+  t = shape_array_like(t, "extract")
   return numlua.compress(condition, t)
 end
 
