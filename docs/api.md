@@ -437,8 +437,8 @@ cast to the input dtype.
 ### `numlua.split(t, sections[, axis])`
 ### `numlua.array_split(t, sections[, axis])`
 
-Split a tensor along `axis` (default `1`) and return the resulting table of
-tensors. An integer `sections` divides the axis: `split` requires an even
+Split a tensor, table, or number along `axis` (default `1`) and return the
+resulting table of tensors. An integer `sections` divides the axis: `split` requires an even
 division and raises a `numlua.split:` error otherwise, while `array_split`
 distributes the remainder over the leading chunks, exactly like NumPy.
 
@@ -1346,7 +1346,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.diagonal(t[, offset[, axis1[, axis2]]])` | tensor/table/number; extract a diagonal (view for numeric input) |
 | `numlua.trace(t[, offset[, axis1[, axis2]]])` | tensor/table/number; sum the selected diagonal, keeping batch axes |
 | `numlua.tril(t[, k])` / `numlua.triu(t[, k])` | tensor/table/number; zero one triangle of the last two axes (materialized) |
-| `numlua.split(t, sections[, axis])` | split along an axis; 1-based boundary tables (views) |
+| `numlua.split(t, sections[, axis])` | tensor/table/number; split along an axis; 1-based boundary tables (views) |
 | `numlua.array_split(t, sections[, axis])` | split into unequal sections (views) |
 | `numlua.vstack` / `hstack` / `dstack` / `column_stack` / `row_stack` | NumPy stacking wrappers over `concatenate` |
 | `numlua.append(t, values[, axis])` | flattened or axis concatenation (new tensor) |

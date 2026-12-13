@@ -514,7 +514,7 @@ end
 -- array_split gives the remainder to the leading chunks.  A table argument
 -- contains split boundaries and always produces #boundaries + 1 chunks.
 local function split_impl(t, sections, axis_value, name, allow_uneven)
-  tensor(t, name)
+  t = array_input(t, name)
   local dim = axis_value == nil and 1 or axis(axis_value, t:dim(), name)
   local size = t:size(dim)
   local result = {}
@@ -575,7 +575,7 @@ end
 -- splits the only axis.  vsplit splits rows (1-based axis 1) and dsplit
 -- splits depth (1-based axis 3), requiring the matching input rank.
 function M.hsplit(t, sections)
-  tensor(t, "hsplit")
+  t = array_input(t, "hsplit")
   if t:dim() == 0 then
     error("numlua.hsplit expects at least a 1-D tensor", 2)
   end
@@ -583,7 +583,7 @@ function M.hsplit(t, sections)
 end
 
 function M.vsplit(t, sections)
-  tensor(t, "vsplit")
+  t = array_input(t, "vsplit")
   if t:dim() < 2 then
     error("numlua.vsplit expects at least a 2-D tensor", 2)
   end
@@ -591,7 +591,7 @@ function M.vsplit(t, sections)
 end
 
 function M.dsplit(t, sections)
-  tensor(t, "dsplit")
+  t = array_input(t, "dsplit")
   if t:dim() < 3 then
     error("numlua.dsplit expects at least a 3-D tensor", 2)
   end

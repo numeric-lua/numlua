@@ -134,7 +134,7 @@ test("split family validates sections, boundaries, axes, and ranks", function()
     "axis must be a non-zero integer")
   assert_error(function() numlua.split(vector, 2, 2) end,
     "out of range")
-  assert_error(function() numlua.split({ 1, 2 }, 1) end,
+  assert_error(function() numlua.split("x", 1) end,
     "expects a tensor")
   assert_error(function() numlua.hsplit(numlua.array(1), 1) end,
     "at least a 1-D tensor")
