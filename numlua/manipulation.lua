@@ -2397,7 +2397,7 @@ end
 
 
 function M.take_along_axis(t, indices, axis_value)
-  tensor(t, "take_along_axis")
+  t = array_input(t, "take_along_axis")
   indices = take_index_input(indices, "take_along_axis")
   check_along_indices(indices)
   if axis_value == nil then
@@ -2459,7 +2459,7 @@ end
 -- or a scalar/one-element tensor; non-axis input dimensions must match the
 -- indices or be 1 (broadcast).
 function M.put_along_axis(t, indices, values, axis_value)
-  tensor(t, "put_along_axis")
+  t = array_input(t, "put_along_axis")
   indices = take_index_input(indices, "put_along_axis")
   check_along_indices(indices, "put_along_axis")
   local ndim = t:dim()

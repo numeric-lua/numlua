@@ -252,6 +252,7 @@ local files = {
   "test_copy_shape_arraylike.lua",
   "test_enum_bits_arraylike.lua",
   "test_view_enum_arraylike.lua",
+  "test_inplace_along_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

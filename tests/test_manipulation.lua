@@ -373,7 +373,7 @@ end)
 test("take_along_axis validates rank, axes, shapes, and indices", function()
   local t = numlua.array({ { 10, 30, 20 }, { 60, 40, 50 } })
   local one = numlua.array({ { 1 } }, { dtype = "int64" })
-  assert_error(function() numlua.take_along_axis({}, one, 2) end,
+  assert_error(function() numlua.take_along_axis("x", one, 2) end,
     "expects a tensor")
   assert_tensor(numlua.take_along_axis(t, { 1 }), { 10 })
   assert_error(function()

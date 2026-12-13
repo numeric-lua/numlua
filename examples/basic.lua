@@ -118,6 +118,8 @@ print("array2string table: " .. numlua.array2string({ 1, 2 }))
 print("shape table: " .. table.concat(numlua.shape({ { 1, 2 } }), " x "))
 print("packbits table: " .. numlua.packbits(
   { 1, 0, 1, 0, 0, 0, 0, 0 }):item())
+print("fill_diagonal table:\n" .. numlua.fill_diagonal(
+  { { 1, 2 }, { 3, 4 } }, 0):format())
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

@@ -1380,7 +1380,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
 | `numlua.take(t, indices[, axis[, mode]])` | `indices` may be a number/table/tensor; flatten when `axis` is omitted; `mode` is `"raise"`/`"wrap"`/`"clip"` |
-| `numlua.take_along_axis(t, indices[, axis])` | per-slice 1-based selection; indices may be a tensor/table; flattens when `axis` is omitted |
+| `numlua.take_along_axis(t, indices[, axis])` | tensor/table/number; per-slice 1-based selection; indices may be a tensor/table; flattens when `axis` is omitted |
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment; indices may be a tensor/table |
 | `numlua.delete(t, obj[, axis])` | tensor/table/number; remove 1-based/negative indices, a boolean mask, or a `numlua.slice` (new tensor) |
 | `numlua.slice(start, stop[, step])` | 1-based inclusive slice object for `delete` |
@@ -1727,7 +1727,8 @@ numlua.put(t, { 99 }, 0, "clip")               -- writes index 6
 `numlua.copyto(destination, source[, where[, casting]])` broadcasts and casts
 `source` into the existing destination tensor and returns it; with `where`,
 only masked positions are copied. `casting` defaults to `"unsafe"` for
-backward compatibility and accepts the same modes as `can_cast`. `numlua.putmask(t, mask, values)` writes `values` where
+backward compatibility and accepts the same modes as `can_cast`. `putmask`, `place`, and `fill_diagonal` accept tensors, tables, or numbers
+for their input (and `putmask`/`place` also for the mask). `numlua.putmask(t, mask, values)` writes `values` where
 `mask` is true (using `where` broadcasting), mutates `t`, and returns it.
 `numlua.place(t, mask, values)` fills the masked flat positions, cycling the
 values, and returns `t`. `numlua.fill_diagonal(t, value[, wrap])` writes a
@@ -1854,7 +1855,8 @@ unchanged. `reshape` and
 materialize a C-order layout first. Tests cover
 the view/copy boundary, including large arrays, so a regression cannot silently
 turn a view into a full-size copy or make an allocating helper alias its input.
-`take` and `take_along_axis` allocate independent results; `put` and
+Inputs may be tensors, tables, or numbers. `take` and `take_along_axis`
+allocate independent results; `put` and
 `put_along_axis`, `copyto`, and `putmask` instead mutate their input in place
 and return it.
 `trim_zeros` returns a view created with `narrow`.

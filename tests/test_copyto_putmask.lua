@@ -28,6 +28,6 @@ test("putmask writes selected elements", function()
   numlua.putmask(values, numlua.array({ { false, true }, { false, false } }),
     numlua.array({ { 0, 7 }, { 0, 0 } }))
   assert_tensor(values, { { 9, 7 }, { 9, 9 } })
-  assert_error(function() numlua.putmask({ 1 }, mask, 0) end,
+  assert_error(function() numlua.putmask("x", mask, 0) end,
     "expects a tensor")
 end)

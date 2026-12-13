@@ -1209,16 +1209,16 @@ function numlua.copyto(destination, source, where, casting)
 end
 
 function numlua.putmask(t, mask, values)
-  check_tensor(t, "putmask")
-  check_tensor(mask, "putmask")
+  t = shape_array_like(t, "putmask")
+  mask = shape_array_like(mask, "putmask")
   local replacement = numlua.where(mask, values, t)
   t:copy_(replacement)
   return t
 end
 
 function numlua.place(t, mask, values)
-  check_tensor(t, "place")
-  check_tensor(mask, "place")
+  t = shape_array_like(t, "place")
+  mask = shape_array_like(mask, "place")
   local flat_mask = mask:reshape(-1)
   if flat_mask:numel() > t:numel() then
     error(string.format(
@@ -1230,7 +1230,7 @@ function numlua.place(t, mask, values)
 end
 
 function numlua.fill_diagonal(t, value, wrap)
-  check_tensor(t, "fill_diagonal")
+  t = shape_array_like(t, "fill_diagonal")
   if t:dim() < 2 then
     error("numlua.fill_diagonal expects at least a 2-D tensor", 2)
   end

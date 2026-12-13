@@ -46,7 +46,7 @@ end)
 test("put_along_axis validates ranks, shapes, values, and indices", function()
   local values = numlua.array({ { 1, 2 }, { 3, 4 } })
   local indices = numlua.array({ { 1 } }, { dtype = "int64" })
-  assert_error(function() numlua.put_along_axis({ { 1 } }, indices, 1, 1) end,
+  assert_error(function() numlua.put_along_axis("x", indices, 1, 1) end,
     "expects a tensor")
   assert_error(function()
     numlua.put_along_axis(values,
