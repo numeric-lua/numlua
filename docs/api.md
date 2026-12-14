@@ -1098,12 +1098,12 @@ numbers produces a 0-D tensor.
 | `numlua.remainder(a, b)` / `numlua.mod(a, b)` | Python-style elementwise remainder |
 | `numlua.logical_not(t)` | boolean negation |
 | `numlua.logical_and(a, b)` / `numlua.logical_or(a, b)` / `numlua.logical_xor(a, b)` | boolean logic over truth-tested operands |
-| `numlua.deg2rad(t)` / `numlua.radians(t)` | degrees to radians |
-| `numlua.rad2deg(t)` / `numlua.degrees(t)` | radians to degrees |
+| `numlua.deg2rad(t)` / `numlua.radians(t)` | tensor/table/number; degrees to radians |
+| `numlua.rad2deg(t)` / `numlua.degrees(t)` | tensor/table/number; radians to degrees |
 | `numlua.sinc(t)` | normalized sinc, `sin(pi*x)/(pi*x)` with `1` at zero |
-| `numlua.heaviside(x1, x2)` | `0` for negative, `1` for positive, `x2` for zero/NaN |
+| `numlua.heaviside(x1, x2)` | tensor/table/number input; `0` for negative, `1` for positive, `x2` for zero/NaN |
 | `numlua.expm1(t)` | `exp(t) - 1`, accurate near zero |
-| `numlua.logaddexp(a, b)` / `numlua.logaddexp2(a, b)` | logarithm of summed exponentials (base `e`/`2`) |
+| `numlua.logaddexp(a, b)` / `numlua.logaddexp2(a, b)` | tensor/table/number operands; logarithm of summed exponentials (base `e`/`2`) |
 | `numlua.cbrt(t)` | real cube root |
 | `numlua.copysign(a, b)` | magnitude of `a` with the sign of `b` |
 | `numlua.ldexp(a, b)` | `a * 2^b` with integer `b` |

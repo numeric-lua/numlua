@@ -121,6 +121,8 @@ print("packbits table: " .. numlua.packbits(
 print("fill_diagonal table:\n" .. numlua.fill_diagonal(
   { { 1, 2 }, { 3, 4 } }, 0):format())
 print("sinc table: " .. table.concat(numlua.sinc({ 0, 1 }):totable(), ", "))
+print("deg2rad table: " .. table.concat(
+  numlua.deg2rad({ 0, 180 }):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

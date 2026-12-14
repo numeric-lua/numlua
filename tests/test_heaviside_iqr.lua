@@ -9,7 +9,7 @@ test("heaviside follows the three branches", function()
   assert_tensor(numlua.heaviside(x, 0.5), { 0, 0.5, 1, 0.5 })
   assert_tensor(numlua.heaviside(numlua.array({ -1, 0, 1 }),
     numlua.array({ 4, 5, 6 })), { 0, 5, 1 })
-  assert_error(function() numlua.heaviside({ 1 }, 0) end,
+  assert_error(function() numlua.heaviside("x", 0) end,
     "expects a tensor")
   assert_error(function() numlua.heaviside(numlua.array({ 1 }), true)
     end, "x2")

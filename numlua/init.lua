@@ -4381,7 +4381,7 @@ function numlua.histogramdd(samples, options)
 end
 
 local function angle_scale(t, factor, name)
-  check_tensor(t, name)
+  t = shape_array_like(t, name)
   if not t:is_floating_point() then t = t:to("float64") end
   return t:mul(factor)
 end
@@ -4408,7 +4408,7 @@ function numlua.sinc(t)
 end
 
 function numlua.heaviside(x1, x2)
-  check_tensor(x1, "heaviside")
+  x1 = shape_array_like(x1, "heaviside")
   local second
   if torch.is_tensor(x2) then
     second = x2
