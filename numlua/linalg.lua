@@ -17,8 +17,24 @@ local function tensor(value, name)
   return value
 end
 
+local function array_input(value, name)
+  if torch.is_tensor(value) then return value end
+  if type(value) == "number" or type(value) == "boolean" then
+    return torch.tensor(value)
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua.linalg." .. name .. ": input is not numeric", 3)
+    end
+    return converted
+  end
+  error(string.format("numlua.linalg.%s expects a tensor, got %s",
+    name, type(value)), 3)
+end
+
 local function square(value, name)
-  tensor(value, name)
+  value = array_input(value, name)
   local sizes = value:sizes()
   if #sizes < 2 or sizes[#sizes - 1] ~= sizes[#sizes] then
     error(string.format(
@@ -115,7 +131,7 @@ local function norm_axes(t, p, axes, keepdim, name)
 end
 
 function linalg.norm(t, p, dim, keepdim)
-  tensor(t, "norm")
+  t = array_input(t, "norm")
   if p ~= nil and type(p) ~= "number" and p ~= "fro" and p ~= "nuc" then
     error("numlua.linalg.norm: p must be a number, 'fro', 'nuc', or nil", 2)
   end
@@ -154,8 +170,8 @@ function linalg.det(t)
 end
 
 function linalg.solve(a, b)
-  square(a, "solve")
-  tensor(b, "solve")
+  a = square(a, "solve")
+  b = array_input(b, "solve")
   local ndim = a:dim()
   local n = a:size(ndim - 1)
   local batch_rank = ndim - 2
@@ -535,7 +551,7 @@ function linalg.eigvalsh(t)
 end
 
 function linalg.matrix_power(t, exponent)
-  square(t, "matrix_power")
+  t = square(t, "matrix_power")
   if type(exponent) ~= "number" or exponent % 1 ~= 0 then
     error("numlua.linalg.matrix_power: exponent must be an integer", 2)
   end

@@ -63,7 +63,7 @@ test("linalg.qr reconstructs and validates modes", function()
 end)
 
 test("linalg rejects invalid inputs", function()
-  assert_error(function() linalg.norm(1) end, "expects a tensor")
+  assert_error(function() linalg.norm("x") end, "expects a tensor")
   assert_error(function() linalg.norm(f64({ 1, 2 }), 2, 0) end,
     "1-based")
   assert_error(function() linalg.norm(f64({ 1, 2 }), "two") end,

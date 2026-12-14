@@ -1272,10 +1272,10 @@ local q, r = la.qr(a)
 
 | Function | Result |
 | --- | --- |
-| `linalg.norm(t[, p[, dim[, keepdim]]])` | vector norm, or matrix norm when `dim` is a two-axis table; `p` defaults to 2 |
-| `linalg.inv(t)` | inverse of a square matrix, or a stack of matrices |
-| `linalg.det(t)` | determinant (0-D for a matrix, batched tensor for stacks) |
-| `linalg.solve(a, b)` | solves `a * x = b` for a matrix or batch; `b` is a vector/matrix (shared or batched) |
+| `linalg.norm(t[, p[, dim[, keepdim]]])` | tensor/table/number; vector or matrix norm |
+| `linalg.inv(t)` | tensor/table/number; inverse of a square matrix or stack |
+| `linalg.det(t)` | tensor/table/number; determinant |
+| `linalg.solve(a, b)` | tensor/table/number; solves `a * x = b` |
 | `linalg.svd(t[, full_matrices])` | returns `U, S, Vh` for a matrix or matrix stack; `full_matrices` defaults to `true` |
 | `linalg.qr(t[, mode])` | returns `Q, R` for a matrix or stack; `mode` is `"reduced"` (default), `"complete"`, or `"r"` |
 | `numlua.linalg.tensorinv(t[, ind])` | tensor pseudoinverse via reshape; negative `ind` accepted |
@@ -1287,7 +1287,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.cholesky(t)` | lower Cholesky factor (batched) |
 | `numlua.linalg.eigh(t)` | symmetric eigenvalues/eigenvectors (batched) |
 | `numlua.linalg.eigvalsh(t)` | symmetric eigenvalues only (batched) |
-| `numlua.linalg.matrix_power(t, n)` | integer matrix power (batched) |
+| `numlua.linalg.matrix_power(t, n)` | tensor/table/number; integer matrix power (batched) |
 | `numlua.linalg.cond(t[, p])` | condition number (2/-2/1/inf/fro), batched |
 | `numlua.linalg.vdot(a, b)` | tensor/table/number; flattened inner product |
 | `numlua.linalg.multi_dot(arrays)` | left-to-right product of 2-D matrices or aligned batches |
