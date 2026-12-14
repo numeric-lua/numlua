@@ -27,7 +27,7 @@ end)
 test("piecewise broadcasts scalar conditions and validates lists", function()
   local x = numlua.array({ 1, 2, 3 })
   assert_tensor(numlua.piecewise(x, { true }, { 5 }), { 5, 5, 5 })
-  assert_error(function() numlua.piecewise({ 1, 2 }, { true }, { 1 }) end,
+  assert_error(function() numlua.piecewise("x", { true }, { 1 }) end,
     "expects a tensor")
   assert_error(function() numlua.piecewise(x, {}, { 1 }) end,
     "non-empty condition")

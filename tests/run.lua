@@ -257,6 +257,7 @@ local files = {
   "test_angle_log_arraylike.lua",
   "test_linalg_arraylike.lua",
   "test_linalg_core_arraylike.lua",
+  "test_block_piecewise_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

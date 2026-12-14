@@ -2658,13 +2658,30 @@ function numlua.block(rows)
   if type(rows) ~= "table" or #rows == 0 then
     error("numlua.block expects a non-empty nested table", 2)
   end
-  if torch.is_tensor(rows[1]) then
+  local first = rows[1]
+  local flat_blocks = torch.is_tensor(first) or
+    (type(first) == "table" and
+      (type(first[1]) == "number" or type(first[1]) == "boolean" or
+        (type(first[1]) == "table" and
+          (type(first[1][1]) == "number" or
+            type(first[1][1]) == "boolean"))))
+  if flat_blocks then
+    local blocks = {}
     for index = 1, #rows do
-      if not torch.is_tensor(rows[index]) or rows[index]:dim() ~= 2 then
+      local block = rows[index]
+      if not torch.is_tensor(block) then
+        local ok, converted = pcall(torch.tensor, block)
+        if type(block) ~= "table" or not ok then
+          error("numlua.block expects 2-D blocks", 2)
+        end
+        block = converted
+      end
+      if block:dim() ~= 2 then
         error("numlua.block expects 2-D blocks", 2)
       end
+      blocks[index] = block
     end
-    return numlua.concatenate(rows, 2)
+    return numlua.concatenate(blocks, 2)
   end
   local row_blocks = {}
   local width = nil
@@ -2673,12 +2690,22 @@ function numlua.block(rows)
     if type(row) ~= "table" or #row == 0 then
       error("numlua.block expects non-empty block rows", 2)
     end
+    local converted_row = {}
     for block = 1, #row do
-      if not torch.is_tensor(row[block]) or row[block]:dim() ~= 2 then
+      local value = row[block]
+      if not torch.is_tensor(value) then
+        local ok, converted = pcall(torch.tensor, value)
+        if type(value) ~= "table" or not ok then
+          error("numlua.block expects 2-D blocks", 2)
+        end
+        value = converted
+      end
+      if value:dim() ~= 2 then
         error("numlua.block expects 2-D blocks", 2)
       end
+      converted_row[block] = value
     end
-    local part = numlua.concatenate(row, 2)
+    local part = numlua.concatenate(converted_row, 2)
     if part:dim() ~= 2 then
       error("numlua.block expects 2-D blocks", 2)
     end
@@ -5980,7 +6007,7 @@ end
 -- the results with select.  A trailing funclist entry is the default.  Extra
 -- positional arguments are forwarded to every callback.
 function numlua.piecewise(x, condlist, funclist, ...)
-  check_tensor(x, "piecewise")
+  x = shape_array_like(x, "piecewise")
   if type(condlist) ~= "table" or #condlist == 0 then
     error("numlua.piecewise expects a non-empty condition list", 2)
   end

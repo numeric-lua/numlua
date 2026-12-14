@@ -425,7 +425,10 @@ and concatenates on axis 2. `numlua.row_stack` is an alias of `numlua.vstack`.
 
 ### `numlua.block(rows)`
 
-Assembles nested rows of 2-D tensors: each inner row concatenates on axis 2,
+Accepts numeric table inputs.
+
+Assembles nested rows of 2-D tensors or numeric tables: each inner row
+concatenates on axis 2,
 then rows concatenate on axis 1. A flat table of 2-D tensors is treated as one
 row. All rows must have the same total width, and every block must be 2-D.
 
@@ -955,6 +958,8 @@ integer index tensor. In the default `"raise"` mode, indices must be in
 range. Choices and the index tensor broadcast through `select`.
 
 ### `numlua.piecewise(x, condlist, funclist[, ...])`
+
+Accepts numeric table inputs.
 
 Evaluates each `funclist` entry against `x` where the corresponding condition is
 true and folds the results with `select`. Entries may be callbacks or constants;

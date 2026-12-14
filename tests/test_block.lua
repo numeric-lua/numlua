@@ -31,5 +31,5 @@ test("block validates nesting and widths", function()
   assert_error(function() numlua.block({ { a, a }, { a } }) end, "total width")
   assert_error(function() numlua.block({ { numlua.zeros(2) } }) end,
     "2-D")
-  assert_error(function() numlua.block({ { { 1 } } }) end, "2-D")
+  assert_error(function() numlua.block({ numlua.zeros(2) }) end, "2-D")
 end)
