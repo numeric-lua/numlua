@@ -300,6 +300,7 @@ end
 -- and smallest-singular-value norms (2 and -2), 1, infinity, and the nuclear
 -- norm for a 2-D matrix.  ord=2, ord=-2, and "nuc" use the SVD.
 function linalg.matrix_norm(t, ord, keepdims, axis_value)
+  t = array_input(t, "matrix_norm")
   batch_matrix(t, "matrix_norm")
   if keepdims ~= nil and type(keepdims) ~= "boolean" then
     error("numlua.linalg.matrix_norm: keepdims must be a boolean or nil", 2)
@@ -413,7 +414,7 @@ local function product_shape(t, first, last)
 end
 
 function linalg.tensorinv(t, ind)
-  tensor(t, "tensorinv")
+  t = array_input(t, "tensorinv")
   ind = ind == nil and 2 or ind
   if type(ind) ~= "number" or ind % 1 ~= 0 then
     error("numlua.linalg.tensorinv: ind must be an integer in 1..ndim-1", 2)
@@ -486,10 +487,10 @@ function linalg.lu(t)
 end
 
 function linalg.lu_solve(p, l, u, b)
-  square(p, "lu_solve")
-  square(l, "lu_solve")
-  square(u, "lu_solve")
-  tensor(b, "lu_solve")
+  p = square(p, "lu_solve")
+  l = square(l, "lu_solve")
+  u = square(u, "lu_solve")
+  b = array_input(b, "lu_solve")
   local ndim = p:dim()
   local n = p:size(ndim - 1)
   local batch_rank = ndim - 2
@@ -529,7 +530,7 @@ function linalg.svdvals(t)
 end
 
 function linalg.vector_norm(t, ord, axis, keepdims)
-  tensor(t, "vector_norm")
+  t = array_input(t, "vector_norm")
   if ord ~= nil and type(ord) ~= "number" then
     error("numlua.linalg.vector_norm: ord must be a number or nil", 2)
   end
@@ -780,7 +781,7 @@ function linalg.matrix_rank(t, tolerance)
 end
 
 function linalg.slogdet(t)
-  square(t, "slogdet")
+  t = square(t, "slogdet")
   local value = t:det()
   if torch.is_tensor(value) and value:numel() > 1 then
     return value:sign(), value:abs():log()

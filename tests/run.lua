@@ -260,6 +260,7 @@ local files = {
   "test_block_piecewise_arraylike.lua",
   "test_copyto_linalg_arraylike.lua",
   "test_linalg_rest_arraylike.lua",
+  "test_linalg_more_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

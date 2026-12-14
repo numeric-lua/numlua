@@ -1283,12 +1283,12 @@ local q, r = la.qr(a)
 | `linalg.solve(a, b)` | tensor/table/number; solves `a * x = b` |
 | `linalg.svd(t[, full_matrices])` (tensor/table/number) | returns `U, S, Vh` for a matrix or matrix stack; `full_matrices` defaults to `true` |
 | `linalg.qr(t[, mode])` (tensor/table/number) | returns `Q, R` for a matrix or stack; `mode` is `"reduced"` (default), `"complete"`, or `"r"` |
-| `numlua.linalg.tensorinv(t[, ind])` | tensor pseudoinverse via reshape; negative `ind` accepted |
+| `numlua.linalg.tensorinv(t[, ind])` | tensor/table/number; tensor pseudoinverse via reshape |
 | `numlua.linalg.tensorsolve(a, b[, axes])` | solve a reshaped tensor system with an optional permutation |
 | `numlua.linalg.lu(t)` | returns `P, L, U` for a matrix or stack |
-| `numlua.linalg.lu_solve(p, l, u, b)` | solves using existing `P, L, U` factors, including batches |
+| `numlua.linalg.lu_solve(p, l, u, b)` | tensor/table/number; solves using `P, L, U` factors |
 | `numlua.linalg.svdvals(t)` | tensor/table/number; singular-value vector |
-| `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | vector norm wrapper; axis tables are flattened |
+| `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | tensor/table/number; vector norm wrapper |
 | `numlua.linalg.cholesky(t)` | lower Cholesky factor (batched) |
 | `numlua.linalg.eigh(t)` | symmetric eigenvalues/eigenvectors (batched) |
 | `numlua.linalg.eigvalsh(t)` | symmetric eigenvalues only (batched) |
@@ -1297,7 +1297,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.vdot(a, b)` | tensor/table/number; flattened inner product |
 | `numlua.linalg.multi_dot(arrays)` | tensor/table/number elements; left-to-right product of 2-D matrices or aligned batches |
 | `numlua.linalg.matrix_rank(t[, tolerance])` | tensor/table/number; SVD-based numerical rank |
-| `numlua.linalg.slogdet(t)` | sign/log-absolute determinant; Lua numbers for a matrix, tensors for batches |
+| `numlua.linalg.slogdet(t)` | tensor/table/number; sign/log-absolute determinant |
 | `numlua.linalg.kron(a, b)` | 1-D/2-D Kronecker product, following `b`'s dtype |
 | `numlua.linalg.matmul(a, b)` | linalg alias for matrix multiplication |
 | `numlua.linalg.matvec(a, b)` | matrix-vector product with batch broadcasting |
@@ -1318,7 +1318,7 @@ Additional matrix helpers:
 | --- | --- |
 | `linalg.pinv(t[, rcond])` (tensor/table/number) | Moore-Penrose pseudoinverse via SVD (batched) |
 | `linalg.lstsq(a, b[, rcond])` (tensor/table/number) | minimum-norm least-squares solution (batched) |
-| `linalg.matrix_norm(t[, ord[, keepdims[, axis]]])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched; optional keepdims/axis pair) |
+| `linalg.matrix_norm(t[, ord[, keepdims[, axis]]])` (tensor/table/number) | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched; optional keepdims/axis pair) |
 
 `matvec`/`vecmat` use the last matrix/vector dimensions and broadcast batch
 axes. `matrix_transpose` requires at least 2-D input; `permute_dims` shares
