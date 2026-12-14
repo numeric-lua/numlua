@@ -73,12 +73,12 @@ test("outer flattens both operands in C order", function()
 end)
 
 test("inner and outer validate their operands", function()
-  assert_error(function() numlua.inner({ 1, 2 }, numlua.zeros(2)) end,
+  assert_error(function() numlua.inner("x", numlua.zeros(2)) end,
     "expects a tensor")
   assert_error(function() numlua.inner(numlua.array(1), numlua.array(1)) end,
     "at least 1-D")
   assert_error(function() numlua.inner(numlua.zeros(2, 3),
     numlua.zeros(2)) end, "last-axis sizes differ")
-  assert_error(function() numlua.outer({ 1, 2 }, numlua.zeros(2)) end,
+  assert_error(function() numlua.outer("x", numlua.zeros(2)) end,
     "expects a tensor")
 end)

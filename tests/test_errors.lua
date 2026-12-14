@@ -31,8 +31,8 @@ test("shape and reduction helpers validate tensors", function()
     { "min", function() numlua.min("x") end },
     { "argmax", function() numlua.argmax("x") end },
     { "argmin", function() numlua.argmin("x") end },
-    { "dot", function() numlua.dot(1, 1) end },
-    { "matmul", function() numlua.matmul(1, 1) end },
+    { "dot", function() numlua.dot("x", 1) end },
+    { "matmul", function() numlua.matmul("x", 1) end },
     { "dtype", function() numlua.dtype("x") end },
     { "astype", function() numlua.astype("x", "float32") end },
   }

@@ -14,7 +14,7 @@ test("vdot flattens and computes an inner product", function()
   assert_error(function()
     numlua.linalg.vdot(numlua.zeros(2), numlua.zeros(3))
   end, "same number")
-  assert_error(function() numlua.linalg.vdot({ 1 }, { 1 }) end,
+  assert_error(function() numlua.linalg.vdot("x", { 1 }) end,
     "expects a tensor")
 end)
 

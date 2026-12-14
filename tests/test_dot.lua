@@ -61,7 +61,7 @@ end)
 test("dot validates operands and inner dimensions", function()
   assert_error(function() numlua.dot(numlua.array(1), numlua.array(1)) end,
     "at least 1-D")
-  assert_error(function() numlua.dot({ 1, 2 }, numlua.array({ 1, 2 })) end,
+  assert_error(function() numlua.dot("x", numlua.array({ 1, 2 })) end,
     "expects a tensor")
   assert_error(function() numlua.dot(
     numlua.zeros(2, 3), numlua.zeros(2, 3)) end)

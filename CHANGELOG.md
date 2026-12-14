@@ -57,10 +57,11 @@
 - Accept array-like inputs in in-place/along-axis helpers.
 - Accept array-like inputs in dtype/byte/math helpers.
 - Accept array-like inputs in angle/log-add helpers.
+- Accept array-like inputs in dot/matmul/inner/outer/vdot.
 
 ### Tests
 
-- 1227 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1232 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -117,7 +118,8 @@
   `test_view_enum_arraylike.lua` covers array-like view/enumeration inputs;
   `test_inplace_along_arraylike.lua` covers in-place/along-axis inputs;
   `test_dtype_bytes_arraylike.lua` covers dtype/byte/math inputs;
-  `test_angle_log_arraylike.lua` covers angle/log-add inputs.
+  `test_angle_log_arraylike.lua` covers angle/log-add inputs;
+  `test_linalg_arraylike.lua` covers array-like linear algebra inputs.
 
 ## [0.29.0] — 2026-12-07
 

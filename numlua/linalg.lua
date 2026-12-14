@@ -639,8 +639,20 @@ function linalg.matmul(a, b)
 end
 
 function linalg.vdot(a, b)
-  tensor(a, "vdot")
-  tensor(b, "vdot")
+  if not torch.is_tensor(a) then
+    local ok, converted = pcall(torch.tensor, a)
+    if type(a) ~= "table" or not ok then
+      error("numlua.linalg.vdot expects a tensor, got " .. type(a), 3)
+    end
+    a = converted
+  end
+  if not torch.is_tensor(b) then
+    local ok, converted = pcall(torch.tensor, b)
+    if type(b) ~= "table" or not ok then
+      error("numlua.linalg.vdot expects a tensor, got " .. type(b), 3)
+    end
+    b = converted
+  end
   if a:numel() ~= b:numel() then
     error("numlua.linalg.vdot: operands must have the same number of " ..
       "elements", 2)

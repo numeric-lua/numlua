@@ -1190,6 +1190,8 @@ separate ufunc objects. Use `numlua.astype` for an explicit result dtype.
 
 ### `numlua.dot(a, b)`
 
+Accepts tensors, tables, or numbers as operands.
+
 Follows NumPy's `dot` shape rules: two vectors produce the 0-D inner product,
 matrix/vector and matrix/matrix products behave like `matmul`, and N-D
 operands sum over the last axis of `a` and the second-to-last axis of `b`.
@@ -1213,6 +1215,8 @@ implicit outputs are not supported. Free output axes retain the output order.
 
 ### `numlua.inner(a, b)`
 
+Accepts tensors, tables, or numbers as operands.
+
 Sums the product over the last axis of both operands and returns the leading
 dimensions concatenated, matching `np.inner`. A 1-D pair produces a 0-D tensor;
 an empty last axis produces zeros with the concatenated leading shape.
@@ -1222,6 +1226,8 @@ numlua.inner(numlua.array({ 1, 2 }), numlua.array({ 3, 4 })) -- 11
 ```
 
 ### `numlua.outer(a, b)`
+
+Accepts tensors, tables, or numbers as operands.
 
 Flattens both operands in C order and returns their outer product, matching
 `np.outer`. Scalars become length-1 vectors, so `outer(2, 3)` is a 1x1 matrix.
@@ -1239,6 +1245,8 @@ numlua.cross(numlua.array({ 1, 2, 3 }), numlua.array({ 4, 5, 6 }))
 ```
 
 ### `numlua.matmul(a, b)`
+
+Accepts tensors, tables, or numbers as operands.
 
 Delegates to luatorch/ATen `matmul`, including matrix-vector, matrix-matrix,
 batched, and broadcasted forms. Broadcasting behavior and shape errors are
@@ -1281,7 +1289,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.eigvalsh(t)` | symmetric eigenvalues only (batched) |
 | `numlua.linalg.matrix_power(t, n)` | integer matrix power (batched) |
 | `numlua.linalg.cond(t[, p])` | condition number (2/-2/1/inf/fro), batched |
-| `numlua.linalg.vdot(a, b)` | flattened inner product |
+| `numlua.linalg.vdot(a, b)` | tensor/table/number; flattened inner product |
 | `numlua.linalg.multi_dot(arrays)` | left-to-right product of 2-D matrices or aligned batches |
 | `numlua.linalg.matrix_rank(t[, tolerance])` | SVD-based numerical rank (0-D int64 tensor for a matrix, batched for stacks) |
 | `numlua.linalg.slogdet(t)` | sign/log-absolute determinant; Lua numbers for a matrix, tensors for batches |

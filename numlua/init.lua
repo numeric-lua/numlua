@@ -6258,8 +6258,8 @@ end
 -- the usual last-axis/second-to-last-axis sum-product otherwise.  ATen's
 -- matmul already implements exactly those shape rules, including batches.
 function numlua.dot(a, b)
-  check_tensor(a, "dot")
-  check_tensor(b, "dot")
+  a = shape_array_like(a, "dot")
+  b = shape_array_like(b, "dot")
   if a:dim() == 0 or b:dim() == 0 then
     error("numlua.dot expects at least 1-D tensors", 2)
   end
@@ -6551,8 +6551,8 @@ end
 -- leading dimensions, matching np.inner.  The reshape/mul/sum path delegates
 -- the arithmetic to ATen and has no separate broadcast layer.
 function numlua.inner(a, b)
-  check_tensor(a, "inner")
-  check_tensor(b, "inner")
+  a = shape_array_like(a, "inner")
+  b = shape_array_like(b, "inner")
   if a:dim() == 0 or b:dim() == 0 then
     error("numlua.inner expects at least 1-D tensors", 2)
   end
@@ -6584,8 +6584,8 @@ end
 -- outer flattens both operands in C order and returns their outer product,
 -- following np.outer.  luatorch's outer kernel supplies the multiplication.
 function numlua.outer(a, b)
-  check_tensor(a, "outer")
-  check_tensor(b, "outer")
+  a = shape_array_like(a, "outer")
+  b = shape_array_like(b, "outer")
   return a:reshape(-1):outer(b:reshape(-1))
 end
 
@@ -6619,8 +6619,8 @@ end
 
 -- matmul delegates to luatorch/ATen, including batched and broadcasted forms.
 function numlua.matmul(a, b)
-  check_tensor(a, "matmul")
-  check_tensor(b, "matmul")
+  a = shape_array_like(a, "matmul")
+  b = shape_array_like(b, "matmul")
   return a:matmul(b)
 end
 

@@ -255,6 +255,7 @@ local files = {
   "test_inplace_along_arraylike.lua",
   "test_dtype_bytes_arraylike.lua",
   "test_angle_log_arraylike.lua",
+  "test_linalg_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",
