@@ -1281,13 +1281,13 @@ local q, r = la.qr(a)
 | `linalg.inv(t)` | tensor/table/number; inverse of a square matrix or stack |
 | `linalg.det(t)` | tensor/table/number; determinant |
 | `linalg.solve(a, b)` | tensor/table/number; solves `a * x = b` |
-| `linalg.svd(t[, full_matrices])` | returns `U, S, Vh` for a matrix or matrix stack; `full_matrices` defaults to `true` |
-| `linalg.qr(t[, mode])` | returns `Q, R` for a matrix or stack; `mode` is `"reduced"` (default), `"complete"`, or `"r"` |
+| `linalg.svd(t[, full_matrices])` (tensor/table/number) | returns `U, S, Vh` for a matrix or matrix stack; `full_matrices` defaults to `true` |
+| `linalg.qr(t[, mode])` (tensor/table/number) | returns `Q, R` for a matrix or stack; `mode` is `"reduced"` (default), `"complete"`, or `"r"` |
 | `numlua.linalg.tensorinv(t[, ind])` | tensor pseudoinverse via reshape; negative `ind` accepted |
 | `numlua.linalg.tensorsolve(a, b[, axes])` | solve a reshaped tensor system with an optional permutation |
 | `numlua.linalg.lu(t)` | returns `P, L, U` for a matrix or stack |
 | `numlua.linalg.lu_solve(p, l, u, b)` | solves using existing `P, L, U` factors, including batches |
-| `numlua.linalg.svdvals(t)` | singular-value vector, or `batch .. min` tensor |
+| `numlua.linalg.svdvals(t)` | tensor/table/number; singular-value vector |
 | `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | vector norm wrapper; axis tables are flattened |
 | `numlua.linalg.cholesky(t)` | lower Cholesky factor (batched) |
 | `numlua.linalg.eigh(t)` | symmetric eigenvalues/eigenvectors (batched) |

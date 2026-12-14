@@ -198,6 +198,7 @@ end
 -- svd(t[, full_matrices]) returns U, S, Vh.  full_matrices defaults to true,
 -- following luatorch/NumPy.
 function linalg.svd(t, full_matrices)
+  t = array_input(t, "svd")
   batch_matrix(t, "svd")
   if full_matrices ~= nil and type(full_matrices) ~= "boolean" then
     error("numlua.linalg.svd: full_matrices must be a boolean or nil", 2)
@@ -395,6 +396,7 @@ end
 -- qr(t[, mode]) returns Q, R.  mode is "reduced" (default), "complete", or
 -- "r"; shape and mode errors are ATen's.
 function linalg.qr(t, mode)
+  t = array_input(t, "qr")
   batch_matrix(t, "qr")
   if mode ~= nil and type(mode) ~= "string" then
     error("numlua.linalg.qr: mode must be a string or nil", 2)
@@ -519,6 +521,7 @@ function linalg.lu_solve(p, l, u, b)
 end
 
 function linalg.svdvals(t)
+  t = array_input(t, "svdvals")
   local _, singular = batch_matrix(t, "svdvals"):svd(false)
   return singular
 end

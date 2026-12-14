@@ -1193,14 +1193,14 @@ end
 
 function numlua.copyto(destination, source, where, casting)
   check_tensor(destination, "copyto")
-  check_tensor(source, "copyto")
+  source = shape_array_like(source, "copyto")
   casting = casting or "unsafe"
   if not numlua.can_cast(source:dtype(), destination:dtype(), casting) then
     error("numlua.copyto: cannot cast from " .. source:dtype() .. " to " ..
       destination:dtype() .. " with casting '" .. casting .. "'", 2)
   end
   if where ~= nil then
-    check_tensor(where, "copyto")
+    where = shape_array_like(where, "copyto")
     destination:copy_(numlua.where(where, source, destination))
   else
     destination:copy_(source)

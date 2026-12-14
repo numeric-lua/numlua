@@ -128,6 +128,8 @@ print("det table: " .. numlua.linalg.det({ { 1, 2 }, { 3, 4 } }):item())
 print("piecewise table: " .. table.concat(
   numlua.piecewise({ -1, 1 }, { { true, false } }, { 0, 1 }):totable(),
   ", "))
+print("svdvals table: " .. table.concat(
+  numlua.linalg.svdvals({ { 1, 0 }, { 0, 2 } }):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())
