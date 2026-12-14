@@ -136,6 +136,9 @@ print("vector_norm table: " .. numlua.linalg.vector_norm(
   { 3, 4 }):item())
 print("eigvalsh table: " .. table.concat(
   numlua.linalg.eigvalsh({ { 2, 0 }, { 0, 1 } }):totable(), ", "))
+local example_path = os.tmpname()
+print("save table: " .. tostring(numlua.save(example_path, { 1, 2 })))
+os.remove(example_path)
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

@@ -1313,7 +1313,17 @@ function text.savetxt(path, tensor, options)
       "handle", 2)
   end
   if not torch.is_tensor(tensor) then
-    error("numlua.savetxt expects a tensor, got " .. type(tensor), 2)
+    if type(tensor) == "number" or type(tensor) == "boolean" then
+      tensor = torch.tensor(tensor)
+    elseif type(tensor) == "table" then
+      local ok, converted = pcall(torch.tensor, tensor)
+      if not ok then
+        error("numlua.savetxt: input is not numeric", 2)
+      end
+      tensor = converted
+    else
+      error("numlua.savetxt expects a tensor, got " .. type(tensor), 2)
+    end
   end
   options = check_options(options, "savetxt", SAVE_OPTIONS)
   check_encoding(options.encoding, "savetxt")

@@ -438,9 +438,20 @@ local function check_archive(path, tensor, name)
       error("numlua." .. name .. ": array names must be non-empty strings", 2)
     end
     if not torch.is_tensor(value) then
-      error("numlua." .. name .. ": " .. key .. " is not a Tensor", 2)
+      if type(value) == "number" or type(value) == "boolean" then
+        tensor[key] = torch.tensor(value)
+      elseif type(value) == "table" then
+        local ok, converted = pcall(torch.tensor, value)
+        if not ok then
+          error("numlua." .. name .. ": " .. key .. " is not numeric", 2)
+        end
+        tensor[key] = converted
+      else
+        error("numlua." .. name .. ": " .. key .. " is not a Tensor", 2)
+      end
     end
   end
+  return tensor
 end
 
 -- Validate the optional archive-writer options.  `version` selects the NPY
@@ -486,7 +497,7 @@ end
 
 local function write_archive(path, arrays, function_name, compressed,
     fallback, version)
-  check_archive(path, arrays, function_name)
+  arrays = check_archive(path, arrays, function_name)
   local deflate_ready = compressed and load_zlib() ~= nil
   local fallback_used = false
   if compressed and not deflate_ready then

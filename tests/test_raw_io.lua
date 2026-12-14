@@ -163,7 +163,7 @@ test("raw I/O validates options, dtypes, and targets", function()
   assert_error(function() numlua.fromfile(nil) end,
     "non-empty file path or open file handle")
 
-  assert_error(function() numlua.tofile(path, { 1, 2 }) end,
+  assert_error(function() numlua.tofile(path, "x") end,
     "expects a tensor")
   assert_error(function() numlua.tofile(path, values, { format = "%d" }) end,
     "format requires a non-empty sep")

@@ -2035,8 +2035,8 @@ uses `gamma(df/2, 2)`. `standard_exponential` is `exponential(1)`.
 
 ### `numlua.save(path_or_file, tensor[, options])`
 
-Writes a NumPy `.npy` file in C order to a path or an already-open Lua file
-handle and returns `true`. The default format is
+Accepts a tensor, table, or number. Writes a NumPy `.npy` file in C order to a
+path or an already-open Lua file handle and returns `true`. The default format is
 v1.0. Pass `options.version = 2` or `3` (the strings `"2.0"` and `"3.0"` are
 accepted too) to write v2.0/v3.0 instead. Those versions replace v1.0's 2-byte
 header length with a 4-byte one; v3.0 additionally permits UTF-8 header text,
@@ -2168,8 +2168,8 @@ numlua.fromfile("values.txt", { dtype = "int32", sep = "," }) -- {1, 2, 3}
 
 ### `numlua.tofile(path_or_file, tensor[, options])`
 
-Writes the tensor's C-order data to a path or an open Lua file handle and
-returns `true`. Autograd metadata is not written, and a non-contiguous tensor
+Accepts a tensor, table, or number. Writes the C-order data to a path or an
+open Lua file handle and returns `true`. Autograd metadata is not written, and a non-contiguous tensor
 is materialized in C order first. Caller-owned handles are written at their
 current position and are never closed.
 
@@ -2200,8 +2200,8 @@ handle:close()
 
 ### `numlua.savez(path_or_file, arrays[, options])`
 
-Writes a ZIP archive of `.npy` members using the stored (uncompressed) method
-and returns `true`. `path_or_file` is a non-empty path or an open Lua file
+Accepts tensors, tables, or numbers as archive values. Writes a ZIP archive of
+`.npy` members using the stored (uncompressed) method and returns `true`. `path_or_file` is a non-empty path or an open Lua file
 handle; caller-owned handles are written at their current position and are
 never closed. `arrays` is a table mapping non-empty array names to
 luatorch tensors. This matches `np.savez` and has no compression dependency.
@@ -2543,7 +2543,8 @@ Alias for `numlua.genfromtxt` that defaults to `delimiter = ","` and
 
 ### `numlua.savetxt(path_or_file, tensor[, options])`
 
-Writes a 1-D or 2-D tensor as numeric/bool text and returns `true`. The target may
+Accepts a tensor, table, or number. Writes a 1-D or 2-D array as numeric/bool
+text and returns `true`. The target may
 be a path string or an already-open Lua file handle; a caller-owned handle is
 written at its current position and is never closed, including when a write
 fails. Closed handles and invalid targets raise a `numlua.savetxt:` error.

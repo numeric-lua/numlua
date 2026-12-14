@@ -197,7 +197,7 @@ test("text I/O supports boolean tensors", function()
   assert_error(function()
     numlua.savetxt(tmp_path("3d"), numlua.zeros(1, 2, 3))
   end, "supports 1-D and 2-D arrays, got 3-D")
-  assert_error(function() numlua.savetxt(tmp_path("table"), { 1, 2 }) end,
+  assert_error(function() numlua.savetxt(tmp_path("table"), "x") end,
     "expects a tensor")
 
   assert_error(function() numlua.loadtxt(nil) end,

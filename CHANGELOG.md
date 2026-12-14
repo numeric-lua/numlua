@@ -64,10 +64,11 @@
 - Accept array-like inputs in pinv/lstsq/matrix_rank/cond/multi_dot.
 - Accept array-like inputs in norm/slogdet/lu_solve/tensorinv.
 - Accept array-like inputs in tensorsolve/eigh/eigvalsh/cholesky/lu.
+- Accept array-like inputs in save/tofile/savez/savetxt.
 
 ### Tests
 
-- 1262 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1267 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -131,7 +132,8 @@
   `test_copyto_linalg_arraylike.lua` covers copyto/svd/qr inputs;
   `test_linalg_rest_arraylike.lua` covers remaining linalg inputs;
   `test_linalg_more_arraylike.lua` covers norm/det-factor inputs;
-  `test_linalg_factor_arraylike.lua` covers factor/eigen inputs.
+  `test_linalg_factor_arraylike.lua` covers factor/eigen inputs;
+  `test_io_arraylike.lua` covers array-like I/O inputs.
 
 ## [0.29.0] — 2026-12-07
 

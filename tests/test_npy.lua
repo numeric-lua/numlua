@@ -542,7 +542,7 @@ end)
 test("save and load report file and dtype errors", function()
   local path = tmp_path("errors")
   local int32 = numlua.array({ 1, 2 }, { dtype = "int32" })
-  assert_error(function() numlua.save(path, 1) end,
+  assert_error(function() numlua.save(path, "x") end,
     "numlua.save expects a tensor")
   assert_error(function() numlua.save("", int32) end,
     "expects a non-empty file path")
