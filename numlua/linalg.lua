@@ -436,8 +436,8 @@ function linalg.tensorinv(t, ind)
 end
 
 function linalg.tensorsolve(a, b, axes)
-  tensor(a, "tensorsolve")
-  tensor(b, "tensorsolve")
+  a = array_input(a, "tensorsolve")
+  b = array_input(b, "tensorsolve")
   if axes ~= nil then
     if type(axes) ~= "table" or #axes ~= a:dim() then
       error("numlua.linalg.tensorsolve: axes must be a full permutation", 2)

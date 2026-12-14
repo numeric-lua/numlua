@@ -261,6 +261,7 @@ local files = {
   "test_copyto_linalg_arraylike.lua",
   "test_linalg_rest_arraylike.lua",
   "test_linalg_more_arraylike.lua",
+  "test_linalg_factor_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

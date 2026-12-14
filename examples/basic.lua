@@ -134,6 +134,8 @@ print("rank table: " .. numlua.linalg.matrix_rank(
   { { 1, 0 }, { 0, 1 } }):item())
 print("vector_norm table: " .. numlua.linalg.vector_norm(
   { 3, 4 }):item())
+print("eigvalsh table: " .. table.concat(
+  numlua.linalg.eigvalsh({ { 2, 0 }, { 0, 1 } }):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

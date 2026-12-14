@@ -1284,14 +1284,14 @@ local q, r = la.qr(a)
 | `linalg.svd(t[, full_matrices])` (tensor/table/number) | returns `U, S, Vh` for a matrix or matrix stack; `full_matrices` defaults to `true` |
 | `linalg.qr(t[, mode])` (tensor/table/number) | returns `Q, R` for a matrix or stack; `mode` is `"reduced"` (default), `"complete"`, or `"r"` |
 | `numlua.linalg.tensorinv(t[, ind])` | tensor/table/number; tensor pseudoinverse via reshape |
-| `numlua.linalg.tensorsolve(a, b[, axes])` | solve a reshaped tensor system with an optional permutation |
-| `numlua.linalg.lu(t)` | returns `P, L, U` for a matrix or stack |
+| `numlua.linalg.tensorsolve(a, b[, axes])` (tensor/table/number) | solve a reshaped tensor system with an optional permutation |
+| `numlua.linalg.lu(t)` (tensor/table/number) | returns `P, L, U` for a matrix or stack |
 | `numlua.linalg.lu_solve(p, l, u, b)` | tensor/table/number; solves using `P, L, U` factors |
 | `numlua.linalg.svdvals(t)` | tensor/table/number; singular-value vector |
 | `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | tensor/table/number; vector norm wrapper |
-| `numlua.linalg.cholesky(t)` | lower Cholesky factor (batched) |
-| `numlua.linalg.eigh(t)` | symmetric eigenvalues/eigenvectors (batched) |
-| `numlua.linalg.eigvalsh(t)` | symmetric eigenvalues only (batched) |
+| `numlua.linalg.cholesky(t)` (tensor/table/number) | lower Cholesky factor (batched) |
+| `numlua.linalg.eigh(t)` (tensor/table/number) | symmetric eigenvalues/eigenvectors (batched) |
+| `numlua.linalg.eigvalsh(t)` (tensor/table/number) | symmetric eigenvalues only (batched) |
 | `numlua.linalg.matrix_power(t, n)` | tensor/table/number; integer matrix power (batched) |
 | `numlua.linalg.cond(t[, p])` | tensor/table/number; condition number (2/-2/1/inf/fro), batched |
 | `numlua.linalg.vdot(a, b)` | tensor/table/number; flattened inner product |
