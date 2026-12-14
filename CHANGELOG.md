@@ -61,10 +61,11 @@
 - Accept array-like inputs in norm/det/inv/solve/matrix_power.
 - Accept array-like inputs in block/piecewise.
 - Accept array-like inputs in copyto source/mask and svd/qr/svdvals.
+- Accept array-like inputs in pinv/lstsq/matrix_rank/cond/multi_dot.
 
 ### Tests
 
-- 1247 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1252 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -125,7 +126,8 @@
   `test_linalg_arraylike.lua` covers array-like linear algebra inputs;
   `test_linalg_core_arraylike.lua` covers norm/det/inv/solve/power inputs;
   `test_block_piecewise_arraylike.lua` covers block/piecewise inputs;
-  `test_copyto_linalg_arraylike.lua` covers copyto/svd/qr inputs.
+  `test_copyto_linalg_arraylike.lua` covers copyto/svd/qr inputs;
+  `test_linalg_rest_arraylike.lua` covers remaining linalg inputs.
 
 ## [0.29.0] — 2026-12-07
 

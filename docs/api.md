@@ -1293,10 +1293,10 @@ local q, r = la.qr(a)
 | `numlua.linalg.eigh(t)` | symmetric eigenvalues/eigenvectors (batched) |
 | `numlua.linalg.eigvalsh(t)` | symmetric eigenvalues only (batched) |
 | `numlua.linalg.matrix_power(t, n)` | tensor/table/number; integer matrix power (batched) |
-| `numlua.linalg.cond(t[, p])` | condition number (2/-2/1/inf/fro), batched |
+| `numlua.linalg.cond(t[, p])` | tensor/table/number; condition number (2/-2/1/inf/fro), batched |
 | `numlua.linalg.vdot(a, b)` | tensor/table/number; flattened inner product |
-| `numlua.linalg.multi_dot(arrays)` | left-to-right product of 2-D matrices or aligned batches |
-| `numlua.linalg.matrix_rank(t[, tolerance])` | SVD-based numerical rank (0-D int64 tensor for a matrix, batched for stacks) |
+| `numlua.linalg.multi_dot(arrays)` | tensor/table/number elements; left-to-right product of 2-D matrices or aligned batches |
+| `numlua.linalg.matrix_rank(t[, tolerance])` | tensor/table/number; SVD-based numerical rank |
 | `numlua.linalg.slogdet(t)` | sign/log-absolute determinant; Lua numbers for a matrix, tensors for batches |
 | `numlua.linalg.kron(a, b)` | 1-D/2-D Kronecker product, following `b`'s dtype |
 | `numlua.linalg.matmul(a, b)` | linalg alias for matrix multiplication |
@@ -1316,8 +1316,8 @@ Additional matrix helpers:
 
 | Function | Result |
 | --- | --- |
-| `linalg.pinv(t[, rcond])` | Moore-Penrose pseudoinverse via SVD (batched) |
-| `linalg.lstsq(a, b[, rcond])` | minimum-norm least-squares solution (batched) |
+| `linalg.pinv(t[, rcond])` (tensor/table/number) | Moore-Penrose pseudoinverse via SVD (batched) |
+| `linalg.lstsq(a, b[, rcond])` (tensor/table/number) | minimum-norm least-squares solution (batched) |
 | `linalg.matrix_norm(t[, ord[, keepdims[, axis]]])` | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched; optional keepdims/axis pair) |
 
 `matvec`/`vecmat` use the last matrix/vector dimensions and broadcast batch

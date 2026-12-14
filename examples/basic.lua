@@ -130,6 +130,8 @@ print("piecewise table: " .. table.concat(
   ", "))
 print("svdvals table: " .. table.concat(
   numlua.linalg.svdvals({ { 1, 0 }, { 0, 2 } }):totable(), ", "))
+print("rank table: " .. numlua.linalg.matrix_rank(
+  { { 1, 0 }, { 0, 1 } }):item())
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

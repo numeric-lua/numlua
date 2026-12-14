@@ -209,6 +209,7 @@ end
 -- pinv(t[, rcond]) is the Moore-Penrose pseudoinverse via SVD.  Singular
 -- values at or below rcond * largest_singular_value are treated as zero.
 function linalg.pinv(t, rcond)
+  t = array_input(t, "pinv")
   batch_matrix(t, "pinv")
   rcond = rcond or 1e-15
   if type(rcond) ~= "number" or rcond < 0 then
@@ -245,8 +246,9 @@ end
 -- lstsq(a, b[, rcond]) returns the minimum-norm least-squares solution using
 -- the SVD pseudoinverse.  It is a convenience wrapper, not a LAPACK driver.
 function linalg.lstsq(a, b, rcond)
+  a = array_input(a, "lstsq")
+  b = array_input(b, "lstsq")
   batch_matrix(a, "lstsq")
-  tensor(b, "lstsq")
   local ndim = a:dim()
   local rows = a:size(ndim - 1)
   local batch_rank = ndim - 2
@@ -585,7 +587,7 @@ function linalg.matrix_power(t, exponent)
 end
 
 function linalg.cond(t, p)
-  square(t, "cond")
+  t = square(t, "cond")
   p = p == nil and 2 or p
   local dtype = t:is_floating_point() and t:dtype() or "float64"
   local ndim = t:dim()
@@ -698,6 +700,11 @@ function linalg.multi_dot(arrays)
   if type(arrays) ~= "table" or #arrays == 0 then
     error("numlua.linalg.multi_dot expects a non-empty table", 2)
   end
+  local converted = {}
+  for index = 1, #arrays do
+    converted[index] = array_input(arrays[index], "multi_dot")
+  end
+  arrays = converted
   local first = arrays[1]
   tensor(first, "multi_dot")
   if first:dim() == 2 then return multi_dot_2d(arrays) end
@@ -743,6 +750,7 @@ function linalg.multi_dot(arrays)
 end
 
 function linalg.matrix_rank(t, tolerance)
+  t = array_input(t, "matrix_rank")
   batch_matrix(t, "matrix_rank")
   if tolerance ~= nil and (type(tolerance) ~= "number" or tolerance < 0) then
     error("numlua.linalg.matrix_rank: tolerance must be non-negative or nil", 2)
