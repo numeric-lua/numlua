@@ -624,9 +624,8 @@ tensor (default `float64`; accepts `|u1`, `<i2`/`>i2`, `<f4`/`>f4`, `<f8`/
 `numlua.tobytes(t[, order])` encodes those dtypes back to a byte string in C
 (default) or Fortran order.
 `numlua.fromstring(data, dtype, count, sep[, options])` parses already-loaded
-numeric text into a 1-D tensor. It requires a non-empty text separator (binary
-mode is not implemented), supports the same numeric/bool spellings as
-`loadtxt`, stops after `count` values when supplied, and accepts an `encoding`
+numeric text into a 1-D tensor, or decodes little-endian bytes when `sep` is
+omitted/empty. It supports the same numeric/bool spellings as `loadtxt`, stops after `count` values when supplied, and accepts an `encoding`
 compatibility option. `genfromtxt` accepts
 `invalid_raise = false` to skip malformed rows and `names = true` or a name
 table to return named column tensors. With `names = true`, the first
@@ -917,7 +916,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1267 tests.
+It currently contains 1274 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -978,8 +977,8 @@ This is an MVP, not a complete NumPy replacement:
   `intersect1d`/`setdiff1d`/`setxor1d` can also return 1-based source indices;
   `isin`
   preserves the input
-  shape while `in1d` flattens; `fromstring` requires a non-empty text
-  separator and does not implement binary parsing;
+  shape while `in1d` flattens; `fromstring` supports text separators and
+  binary decoding (`sep = ""`, the default);
 - `searchsorted` sorters are 1-based and must be a permutation of the sorted
   axis; `*_indices_from` derive 1-based coordinates from the input shape;
 - `meshgrid` requires 1-D inputs, keeps each input's dtype instead of applying

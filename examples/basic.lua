@@ -139,6 +139,8 @@ print("eigvalsh table: " .. table.concat(
 local example_path = os.tmpname()
 print("save table: " .. tostring(numlua.save(example_path, { 1, 2 })))
 os.remove(example_path)
+print("fromstring binary: " .. numlua.fromstring(
+  "\0\0\128\63", "float32"):item())
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

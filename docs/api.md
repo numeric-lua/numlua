@@ -2314,9 +2314,10 @@ dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and
 
 ### `numlua.fromstring(data, dtype, count, sep[, options])`
 
-Parses already-loaded numeric text into a 1-D tensor. A non-empty text
-separator is required; binary mode is not implemented. `count` truncates the
-result when supplied. Numeric and bool spellings match `loadtxt`.
+Parses already-loaded data into a 1-D tensor. With a non-empty text separator
+it parses numeric text; with `sep` omitted or `""` it decodes the little-endian
+binary buffer like `frombuffer`. `count` truncates the result (binary mode uses
+element counts). Numeric and bool spellings match `loadtxt`.
 `options.encoding` is accepted for NumPy compatibility; no transcoding is
 performed.
 

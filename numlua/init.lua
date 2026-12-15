@@ -7032,7 +7032,23 @@ numlua.loadz = npz.loadz
 -- whitespace / CSV text I/O
 -- ---------------------------------------------------------------------------
 
-numlua.fromstring = text.fromstring
+local text_fromstring = text.fromstring
+
+function numlua.fromstring(data, dtype, count, sep, options)
+  if sep == nil or sep == "" then
+    if type(data) ~= "string" then
+      error("numlua.fromstring expects a string", 2)
+    end
+    if count == nil then count = -1 end
+    if type(count) ~= "number" or count % 1 ~= 0 or count < -1 then
+      error("numlua.fromstring: count must be an integer >= -1 or nil", 2)
+    end
+    local binary_count = count
+    if count == -1 then binary_count = nil end
+    return numlua.frombuffer(data, dtype, binary_count)
+  end
+  return text_fromstring(data, dtype, count, sep, options)
+end
 numlua.fromregex = text.fromregex
 numlua.loadtxt = text.loadtxt
 numlua.savetxt = text.savetxt
