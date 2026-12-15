@@ -150,6 +150,7 @@ print("cross tables: " .. table.concat(
 print("fmod tables: " .. numlua.fmod({ 5.5 }, { 2 }):item())
 print("around table: " .. table.concat(
   numlua.around({ 1.234, 5.678 }, 2):totable(), ", "))
+print("amax table: " .. numlua.amax({ 1, 5, 3 }):item())
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

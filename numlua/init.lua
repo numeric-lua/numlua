@@ -8152,6 +8152,12 @@ end
 export(manipulation)
 export(ufunc)
 
+numlua.amax = numlua.max
+numlua.amin = numlua.min
+numlua.product = numlua.prod
+numlua.cumproduct = numlua.cumprod
+numlua.round_ = numlua.round
+
 numlua.linalg = linalg
 
 return numlua

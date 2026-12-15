@@ -71,10 +71,11 @@
 - Accept array-like inputs in vecdot/choose/tensordot/einsum/cross.
 - Add `fmod`/`fix` and real-only `real`/`imag`/`conj`.
 - Add `around`/`rint`/`isreal`/`iscomplex`/`angle`.
+- Add `amax`/`amin`/`product`/`cumproduct`/`round_` aliases.
 
 ### Tests
 
-- 1299 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1304 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -145,7 +146,8 @@
   `test_adjacent_arraylike.lua` covers digitize/nextafter inputs;
   `test_product_more_arraylike.lua` covers vecdot/choose/einsum inputs;
   `test_real_fmod_arraylike.lua` covers fmod/fix/real/imag/conj;
-  `test_round_real_arraylike.lua` covers around/rint/real predicates.
+  `test_round_real_arraylike.lua` covers around/rint/real predicates;
+  `test_numpy_aliases.lua` covers NumPy reduction aliases.
 
 ## [0.29.0] — 2026-12-07
 
