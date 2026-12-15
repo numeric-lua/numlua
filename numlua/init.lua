@@ -2581,8 +2581,11 @@ end
 function numlua.size(t, axis)
   t = shape_array_like(t, "size")
   if axis == nil then return t:numel() end
+  if type(axis) ~= "number" or axis % 1 ~= 0 then
+    error("numlua.size: axis must be an integer", 2)
+  end
   local dim = axis < 0 and t:dim() + axis + 1 or axis
-  if type(axis) ~= "number" or axis % 1 ~= 0 or dim < 1 or dim > t:dim() then
+  if dim < 1 or dim > t:dim() then
     error("numlua.size: axis is out of range", 2)
   end
   return t:size(dim)
