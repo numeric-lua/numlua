@@ -5993,6 +5993,12 @@ local function as_where_operand(value, name)
 end
 
 function numlua.where(condition, x, y)
+  if x == nil and y == nil then
+    return numlua.nonzero(as_condition(condition))
+  end
+  if x == nil or y == nil then
+    error("numlua.where expects both x and y or neither", 2)
+  end
   return torch.where(as_condition(condition),
     as_where_operand(x, "x"), as_where_operand(y, "y"))
 end
@@ -6905,6 +6911,78 @@ local MAXIMUM_DTYPES = {
   int64 = "int64", uint8 = "uint8", float16 = "float64",
   float32 = "float64", float64 = "float64",
 }
+
+
+local IINFO_RANGES = {
+  int8 = { -128, 127 },
+  int16 = { -32768, 32767 },
+  int32 = { -2147483648, 2147483647 },
+  int64 = { -9223372036854775808, 9223372036854775807 },
+  uint8 = { 0, 255 },
+}
+
+local FINFO_RANGES = {
+  float32 = {
+    eps = 2 ^ -23, tiny = 2 ^ -126,
+    max = 3.4028234663852886e38,
+  },
+  float64 = {
+    eps = 2 ^ -52, tiny = 2 ^ -1022,
+    max = 1.7976931348623157e308,
+  },
+}
+
+function numlua.finfo(dtype)
+  local name = dtype_name(dtype, "finfo")
+  local range = FINFO_RANGES[name]
+  if range == nil then
+    error("numlua.finfo: unsupported floating dtype '" .. name .. "'", 2)
+  end
+  return {
+    bits = ITEM_SIZES[name] * 8,
+    eps = range.eps,
+    tiny = range.tiny,
+    max = range.max,
+    min = -range.max,
+  }
+end
+
+function numlua.iinfo(dtype)
+  local name = dtype_name(dtype, "iinfo")
+  local range = IINFO_RANGES[name]
+  if range == nil then
+    error("numlua.iinfo: unsupported integer dtype '" .. name .. "'", 2)
+  end
+  return {
+    bits = ITEM_SIZES[name] * 8,
+    min = range[1],
+    max = range[2],
+  }
+end
+
+function numlua.min_scalar_type(value)
+  if torch.is_tensor(value) then value = value:item() end
+  if type(value) == "boolean" then return "bool" end
+  if type(value) ~= "number" then
+    error("numlua.min_scalar_type expects a number, boolean, or scalar tensor",
+      2)
+  end
+  if value ~= value then return "float32" end
+  if value == math.huge or value == -math.huge then return "float64" end
+  if value % 1 == 0 and math.abs(value) <= 2 ^ 53 then
+    if value >= 0 then
+      if value <= 255 then return "uint8" end
+      if value <= 2147483647 then return "int32" end
+      return "int64"
+    end
+    if value >= -128 then return "int8" end
+    if value >= -32768 then return "int16" end
+    if value >= -2147483648 then return "int32" end
+    return "int64"
+  end
+  if math.abs(value) <= 3.4028234663852886e38 then return "float32" end
+  return "float64"
+end
 
 function numlua.maximum_sctype(rep)
   local name = dtype_name(rep, "maximum_sctype")

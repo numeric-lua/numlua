@@ -153,6 +153,7 @@ print("around table: " .. table.concat(
 print("amax table: " .. numlua.amax({ 1, 5, 3 }):item())
 print("ndim/size table: " .. numlua.ndim({ { 1, 2 } }) .. "/" ..
   numlua.size({ { 1, 2 } }))
+print("finfo float32 bits: " .. numlua.finfo("float32").bits)
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

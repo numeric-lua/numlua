@@ -271,6 +271,7 @@ local files = {
   "test_round_real_arraylike.lua",
   "test_numpy_aliases.lua",
   "test_shape_introspection.lua",
+  "test_misc_parity.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

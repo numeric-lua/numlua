@@ -327,6 +327,32 @@ end
 function M.atleast_1d(...) return atleast(1, "atleast_1d", ...) end
 function M.atleast_2d(...) return atleast(2, "atleast_2d", ...) end
 function M.atleast_3d(...) return atleast(3, "atleast_3d", ...) end
+function M.ix_(...)
+  local inputs = { ... }
+  if #inputs == 0 then
+    error("numlua.ix_ expects at least one 1-D input", 2)
+  end
+  local result = {}
+  for index = 1, #inputs do
+    local value = inputs[index]
+    if not torch.is_tensor(value) then
+      local ok, converted = pcall(torch.tensor, value)
+      if type(value) ~= "table" or not ok then
+        error("numlua.ix_: input " .. index .. " is not a 1-D sequence", 2)
+      end
+      value = converted
+    end
+    if value:dim() ~= 1 then
+      error("numlua.ix_: input " .. index .. " must be 1-D", 2)
+    end
+    local shape = {}
+    for axis = 1, #inputs do shape[axis] = 1 end
+    shape[index] = value:numel()
+    result[index] = value:reshape(shape)
+  end
+  return unpack(result, 1, #result)
+end
+
 
 local MESHGRID_OPTIONS = {
   indexing = true,

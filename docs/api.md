@@ -1107,6 +1107,10 @@ numbers produces a 0-D tensor.
 | `numlua.ndim(t)` / `numlua.size(t[, axis])` | dimension count / element count |
 | `numlua.itemsize(t)` / `numlua.nbytes(t)` | bytes per element / total bytes |
 | `numlua.sometrue(t)` / `numlua.alltrue(t)` | aliases of `any` / `all` |
+| `numlua.where(condition)` | 1-based nonzero coordinates when only a condition is given |
+| `numlua.ix_(...)` | open mesh grids for indexing |
+| `numlua.finfo(dtype)` / `numlua.iinfo(dtype)` | floating / integer limits table |
+| `numlua.min_scalar_type(value)` | smallest facade dtype for a scalar |
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |
 | `numlua.product` / `numlua.cumproduct` | aliases of `prod` / `cumprod` |
 | `numlua.round_` | alias of `round` |
