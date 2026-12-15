@@ -1004,6 +1004,14 @@ function numlua.isscalar(value)
   return type(value) == "number" or type(value) == "boolean"
 end
 
+function numlua.asscalar(t)
+  t = shape_array_like(t, "asscalar")
+  if t:numel() ~= 1 then
+    error("numlua.asscalar expects a single-element array", 2)
+  end
+  return t:item()
+end
+
 function numlua.isfortran(t)
   t = shape_array_like(t, "isfortran")
   return false
@@ -8274,6 +8282,10 @@ numlua.cumproduct = numlua.cumprod
 numlua.round_ = numlua.round
 numlua.sometrue = numlua.any
 numlua.alltrue = numlua.all
+numlua.cumulative_sum = numlua.cumsum
+numlua.cumulative_prod = numlua.cumprod
+numlua.rank = numlua.ndim
+numlua.alen = numlua.size
 
 numlua.linalg = linalg
 

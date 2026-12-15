@@ -74,10 +74,11 @@
 - Add `amax`/`amin`/`product`/`cumproduct`/`round_` aliases.
 - Add `ndim`/`size`/`itemsize`/`nbytes` and `sometrue`/`alltrue`.
 - Add `where(condition)`, `ix_`, `finfo`/`iinfo`, `min_scalar_type`.
+- Add cumulative aliases, `rank`/`alen`, and `asscalar`.
 
 ### Tests
 
-- 1314 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1319 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -151,7 +152,8 @@
   `test_round_real_arraylike.lua` covers around/rint/real predicates;
   `test_numpy_aliases.lua` covers NumPy reduction aliases;
   `test_shape_introspection.lua` covers shape/nbytes introspection;
-  `test_misc_parity.lua` covers where/ix_/finfo helpers.
+  `test_misc_parity.lua` covers where/ix_/finfo helpers;
+  `test_ndindex_aliases.lua` covers cumulative/rank/asscalar helpers.
 
 ## [0.29.0] — 2026-12-07
 

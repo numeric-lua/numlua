@@ -1111,6 +1111,9 @@ numbers produces a 0-D tensor.
 | `numlua.ix_(...)` | open mesh grids for indexing |
 | `numlua.finfo(dtype)` / `numlua.iinfo(dtype)` | floating / integer limits table |
 | `numlua.min_scalar_type(value)` | smallest facade dtype for a scalar |
+| `numlua.cumulative_sum` / `numlua.cumulative_prod` | aliases of `cumsum` / `cumprod` |
+| `numlua.rank` / `numlua.alen` | aliases of `ndim` / `size` |
+| `numlua.asscalar(t)` | extract a single-element array as a Lua value |
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |
 | `numlua.product` / `numlua.cumproduct` | aliases of `prod` / `cumprod` |
 | `numlua.round_` | alias of `round` |

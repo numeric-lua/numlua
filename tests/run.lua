@@ -272,6 +272,7 @@ local files = {
   "test_numpy_aliases.lua",
   "test_shape_introspection.lua",
   "test_misc_parity.lua",
+  "test_ndindex_aliases.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",
