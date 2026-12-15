@@ -1090,6 +1090,9 @@ numbers produces a 0-D tensor.
 | `numlua.minimum(a, b)` | elementwise minimum |
 | `numlua.negative(t)` | unary negation |
 | `numlua.abs(t)` | absolute value |
+| `numlua.fix(t)` | truncate toward zero |
+| `numlua.real(t)` / `numlua.conj(t)` | real-only identity conversions |
+| `numlua.imag(t)` | same-dtype zeros for real-only arrays |
 | `numlua.sqrt(t)` | square root |
 | `numlua.exp(t)` | exponential |
 | `numlua.log(t)` | natural logarithm |
@@ -1103,6 +1106,7 @@ numbers produces a 0-D tensor.
 | `numlua.isinf(t)` / `numlua.isfinite(t)` | boolean infinity/finiteness masks |
 | `numlua.isposinf(t)` / `numlua.isneginf(t)` | boolean signed-infinity masks |
 | `numlua.hypot(a, b)` | Euclidean norm of two operands |
+| `numlua.fmod(a, b)` | tensor/table/number; C-style remainder with dividend sign |
 | `numlua.remainder(a, b)` / `numlua.mod(a, b)` | Python-style elementwise remainder |
 | `numlua.logical_not(t)` | boolean negation |
 | `numlua.logical_and(a, b)` / `numlua.logical_or(a, b)` / `numlua.logical_xor(a, b)` | boolean logic over truth-tested operands |

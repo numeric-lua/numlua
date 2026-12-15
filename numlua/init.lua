@@ -1536,6 +1536,32 @@ function numlua.logaddexp2(left, right)
   end)
 end
 
+-- fmod follows C fmod / np.fmod: the remainder has the sign of the dividend.
+function numlua.fmod(left, right)
+  return binary_float(left, right, "fmod", function(a, b)
+    return math.fmod(a, b)
+  end)
+end
+
+-- The facade has real dtypes only, so real/conj are identity conversions and
+-- imag is a same-dtype zero tensor, matching NumPy's real-input semantics.
+function numlua.real(t)
+  return shape_array_like(t, "real")
+end
+
+function numlua.imag(t)
+  t = shape_array_like(t, "imag")
+  return torch.zeros(t:sizes(), { dtype = t:dtype() })
+end
+
+function numlua.conj(t)
+  return shape_array_like(t, "conj")
+end
+
+function numlua.fix(t)
+  return numlua.trunc(t)
+end
+
 local function cbrt_value(value)
   if value ~= value or value == math.huge or value == -math.huge then
     return value
