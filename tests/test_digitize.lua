@@ -30,7 +30,7 @@ test("digitize validates bins, x, and right", function()
   local bins = numlua.array({ 1, 3, 5 })
   assert_error(function() numlua.digitize(1, numlua.array({ { 1, 3 } }))
     end, "1-D bins")
-  assert_error(function() numlua.digitize(1, { 1, 3 }) end,
+  assert_error(function() numlua.digitize(1, "x") end,
     "expects a tensor")
   assert_error(function() numlua.digitize(1, bins, 1) end, "right")
   assert_error(function() numlua.digitize(true, bins) end, "x to be")

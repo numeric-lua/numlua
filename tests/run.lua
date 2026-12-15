@@ -265,6 +265,7 @@ local files = {
   "test_io_arraylike.lua",
   "test_fromstring.lua",
   "test_like_copyto_arraylike.lua",
+  "test_adjacent_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

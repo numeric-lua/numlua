@@ -629,7 +629,7 @@ Evaluates the modified Bessel function of order zero using its power series.
 
 Return the next representable Lua double toward `y`, or the distance to the
 adjacent double in the direction of infinity. Number-only calls return Lua
-numbers; `float64` tensor inputs are broadcast elementwise and return a
+numbers; `float64` tensor/table inputs are broadcast elementwise and return a
 `float64` tensor.
 
 ### `numlua.interp(x, xp, fp[, left[, right[, period]]])`
@@ -728,6 +728,8 @@ search; it must be a 1-D integer tensor/table with the same length and values
 in `1 .. numel(sorted)`.
 
 ### `numlua.digitize(x, bins[, right])`
+
+Accepts tensors, tables, or numbers for `x` and `bins`.
 
 Returns 1-based insertion positions for `x` relative to a sorted 1-D `bins`
 tensor, using left-side insertion by default and right-side when `right = true`.

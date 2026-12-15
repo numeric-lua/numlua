@@ -67,10 +67,11 @@
 - Accept array-like inputs in save/tofile/savez/savetxt.
 - Support binary mode in `fromstring` via `frombuffer`.
 - Accept array-like prototypes/destinations in `*_like` and `copyto`.
+- Accept array-like inputs in digitize/nextafter/spacing/i0.
 
 ### Tests
 
-- 1279 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1284 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -137,7 +138,8 @@
   `test_linalg_factor_arraylike.lua` covers factor/eigen inputs;
   `test_io_arraylike.lua` covers array-like I/O inputs;
   `test_fromstring.lua` covers binary/text fromstring parsing;
-  `test_like_copyto_arraylike.lua` covers array-like like/copyto inputs.
+  `test_like_copyto_arraylike.lua` covers array-like like/copyto inputs;
+  `test_adjacent_arraylike.lua` covers digitize/nextafter inputs.
 
 ## [0.29.0] — 2026-12-07
 

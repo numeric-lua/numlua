@@ -1901,6 +1901,13 @@ local function adjacent_operand(value, name)
   if type(value) == "number" then
     return torch.tensor(value, { dtype = "float64" })
   end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then
+      error("numlua." .. name .. ": input is not numeric", 2)
+    end
+    return converted
+  end
   error("numlua." .. name .. ": expected numbers or float64 tensors", 2)
 end
 
@@ -3836,7 +3843,7 @@ end
 -- 1-D bins tensor.  This is searchsorted's result, shifted from NumPy's
 -- 0-based convention to match the rest of the facade.
 function numlua.digitize(x, bins, right)
-  check_tensor(bins, "digitize")
+  bins = shape_array_like(bins, "digitize")
   if bins:dim() ~= 1 then
     error("numlua.digitize expects a 1-D bins tensor", 2)
   end
