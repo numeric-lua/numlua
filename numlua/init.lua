@@ -2569,6 +2569,40 @@ function numlua.shape(t)
   return t:sizes()
 end
 
+local ITEM_SIZES = {
+  bool = 1, uint8 = 1, int8 = 1, int16 = 2, int32 = 4, int64 = 8,
+  float16 = 2, float32 = 4, float64 = 8,
+}
+
+function numlua.ndim(t)
+  return shape_array_like(t, "ndim"):dim()
+end
+
+function numlua.size(t, axis)
+  t = shape_array_like(t, "size")
+  if axis == nil then return t:numel() end
+  local dim = axis < 0 and t:dim() + axis + 1 or axis
+  if type(axis) ~= "number" or axis % 1 ~= 0 or dim < 1 or dim > t:dim() then
+    error("numlua.size: axis is out of range", 2)
+  end
+  return t:size(dim)
+end
+
+function numlua.itemsize(t)
+  t = shape_array_like(t, "itemsize")
+  local bytes = ITEM_SIZES[t:dtype()]
+  if bytes == nil then
+    error("numlua.itemsize: unsupported dtype '" .. tostring(t:dtype()) .. "'",
+      2)
+  end
+  return bytes
+end
+
+function numlua.nbytes(t)
+  t = shape_array_like(t, "nbytes")
+  return t:numel() * numlua.itemsize(t)
+end
+
 function numlua.reshape(t, ...)
   t = shape_array_like(t, "reshape")
   if select("#", ...) == 0 or (...) == nil then
@@ -8157,6 +8191,8 @@ numlua.amin = numlua.min
 numlua.product = numlua.prod
 numlua.cumproduct = numlua.cumprod
 numlua.round_ = numlua.round
+numlua.sometrue = numlua.any
+numlua.alltrue = numlua.all
 
 numlua.linalg = linalg
 

@@ -1104,6 +1104,9 @@ numbers produces a 0-D tensor.
 | `numlua.square(t)` | elementwise square |
 | `numlua.sign(t)` | sign (`-1`, `0`, `1`) |
 | `numlua.floor(t)` / `numlua.ceil(t)` / `numlua.trunc(t)` | rounding toward -infinity, +infinity, and zero |
+| `numlua.ndim(t)` / `numlua.size(t[, axis])` | dimension count / element count |
+| `numlua.itemsize(t)` / `numlua.nbytes(t)` | bytes per element / total bytes |
+| `numlua.sometrue(t)` / `numlua.alltrue(t)` | aliases of `any` / `all` |
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |
 | `numlua.product` / `numlua.cumproduct` | aliases of `prod` / `cumprod` |
 | `numlua.round_` | alias of `round` |

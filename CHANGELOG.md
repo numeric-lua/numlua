@@ -72,10 +72,11 @@
 - Add `fmod`/`fix` and real-only `real`/`imag`/`conj`.
 - Add `around`/`rint`/`isreal`/`iscomplex`/`angle`.
 - Add `amax`/`amin`/`product`/`cumproduct`/`round_` aliases.
+- Add `ndim`/`size`/`itemsize`/`nbytes` and `sometrue`/`alltrue`.
 
 ### Tests
 
-- 1304 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1309 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -147,7 +148,8 @@
   `test_product_more_arraylike.lua` covers vecdot/choose/einsum inputs;
   `test_real_fmod_arraylike.lua` covers fmod/fix/real/imag/conj;
   `test_round_real_arraylike.lua` covers around/rint/real predicates;
-  `test_numpy_aliases.lua` covers NumPy reduction aliases.
+  `test_numpy_aliases.lua` covers NumPy reduction aliases;
+  `test_shape_introspection.lua` covers shape/nbytes introspection.
 
 ## [0.29.0] — 2026-12-07
 
