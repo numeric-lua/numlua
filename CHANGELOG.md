@@ -70,10 +70,11 @@
 - Accept array-like inputs in digitize/nextafter/spacing/i0.
 - Accept array-like inputs in vecdot/choose/tensordot/einsum/cross.
 - Add `fmod`/`fix` and real-only `real`/`imag`/`conj`.
+- Add `around`/`rint`/`isreal`/`iscomplex`/`angle`.
 
 ### Tests
 
-- 1294 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1299 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_roll_multi.lua` covers multi-axis rolling;
   `test_flip_all.lua` covers whole-tensor flips;
   `test_pad_reflect_type.lua` covers odd reflection;
@@ -143,7 +144,8 @@
   `test_like_copyto_arraylike.lua` covers array-like like/copyto inputs;
   `test_adjacent_arraylike.lua` covers digitize/nextafter inputs;
   `test_product_more_arraylike.lua` covers vecdot/choose/einsum inputs;
-  `test_real_fmod_arraylike.lua` covers fmod/fix/real/imag/conj.
+  `test_real_fmod_arraylike.lua` covers fmod/fix/real/imag/conj;
+  `test_round_real_arraylike.lua` covers around/rint/real predicates.
 
 ## [0.29.0] — 2026-12-07
 

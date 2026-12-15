@@ -1091,6 +1091,9 @@ numbers produces a 0-D tensor.
 | `numlua.negative(t)` | unary negation |
 | `numlua.abs(t)` | absolute value |
 | `numlua.fix(t)` | truncate toward zero |
+| `numlua.around(t[, decimals])` / `numlua.rint(t)` | nearest-even rounding |
+| `numlua.isreal(value)` / `numlua.iscomplex(value)` | real-only type predicates |
+| `numlua.angle(t)` | real-only phase (0 or pi) |
 | `numlua.real(t)` / `numlua.conj(t)` | real-only identity conversions |
 | `numlua.imag(t)` | same-dtype zeros for real-only arrays |
 | `numlua.sqrt(t)` | square root |

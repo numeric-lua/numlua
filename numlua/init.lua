@@ -1752,6 +1752,64 @@ function numlua.signbit(value)
   return torch.tensor(result, { dtype = "bool" }):reshape(operand:sizes())
 end
 
+-- around/rint follow np.around/np.rint with a decimal count; ATen's round
+-- kernel provides the nearest-even tie behavior.
+function numlua.around(t, decimals)
+  t = shape_array_like(t, "around")
+  decimals = decimals == nil and 0 or decimals
+  if type(decimals) ~= "number" or decimals ~= decimals or
+      decimals == math.huge or decimals == -math.huge or
+      decimals % 1 ~= 0 then
+    error("numlua.around: decimals must be a finite integer or nil", 2)
+  end
+  if decimals == 0 then return t:round() end
+  local scale = 10 ^ math.abs(decimals)
+  if decimals > 0 then return t:mul(scale):round():div(scale) end
+  return t:div(scale):round():mul(scale)
+end
+
+function numlua.rint(t)
+  return numlua.around(t, 0)
+end
+
+local function realness(value, name, answer)
+  if torch.is_tensor(value) then
+    return torch.full(value:sizes(), answer and 1 or 0,
+      { dtype = "bool" })
+  end
+  if type(value) == "number" or type(value) == "boolean" then
+    return answer
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua." .. name .. ": input is not numeric", 2)
+    end
+    return torch.full(converted:sizes(), answer and 1 or 0,
+      { dtype = "bool" })
+  end
+  error("numlua." .. name .. " expects a tensor, table, or number", 2)
+end
+
+function numlua.isreal(value)
+  return realness(value, "isreal", true)
+end
+
+function numlua.iscomplex(value)
+  return realness(value, "iscomplex", false)
+end
+
+-- angle returns the phase of real-only inputs: 0 for non-negative values and
+-- pi for negative values, with NaN preserved.
+function numlua.angle(value)
+  local t = shape_array_like(value, "angle")
+  if not t:is_floating_point() then t = t:to("float64") end
+  local result = t:lt(0):to(t:dtype()):mul(math.pi)
+  local nan = t:ne(t)
+  return torch.where(nan, torch.full(t:sizes(), 0 / 0, { dtype = t:dtype() }),
+    result)
+end
+
 function numlua.divmod(left, right)
   local dtype = numeric_result_dtype(left, right)
   if dtype == "bool" then

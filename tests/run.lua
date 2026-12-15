@@ -268,6 +268,7 @@ local files = {
   "test_adjacent_arraylike.lua",
   "test_product_more_arraylike.lua",
   "test_real_fmod_arraylike.lua",
+  "test_round_real_arraylike.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

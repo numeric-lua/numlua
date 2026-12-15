@@ -148,6 +148,8 @@ print("digitize table: " .. table.concat(
 print("cross tables: " .. table.concat(
   numlua.cross({ 1, 0, 0 }, { 0, 1, 0 }):totable(), ", "))
 print("fmod tables: " .. numlua.fmod({ 5.5 }, { 2 }):item())
+print("around table: " .. table.concat(
+  numlua.around({ 1.234, 5.678 }, 2):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())
