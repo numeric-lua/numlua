@@ -1208,6 +1208,8 @@ follow ATen's matmul checks rather than NumPy promotion.
 
 ### `numlua.tensordot(a, b, axes)`
 
+Accepts tensors, tables, or numbers as operands.
+
 Contracts axes of `a` and `b`. A non-negative integer contracts the last
 `axes` dimensions of `a` with the first `axes` dimensions of `b`; a
 `{a_axes, b_axes}` pair contracts arbitrary 1-based axes (negative axes are
@@ -1215,6 +1217,8 @@ normalized, duplicates are rejected). Free axes retain their original order,
 and the result shape is `free(a) .. free(b)`.
 
 ### `numlua.einsum(subscripts, a[, b])`
+
+Accepts tensors, tables, or numbers as operands.
 
 Evaluates one- or two-operand letter-subscript expressions with an explicit
 `->` output, such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, or `"ij->ji"`.
@@ -1241,6 +1245,8 @@ Flattens both operands in C order and returns their outer product, matching
 `np.outer`. Scalars become length-1 vectors, so `outer(2, 3)` is a 1x1 matrix.
 
 ### `numlua.cross(a, b[, axis])`
+
+Accepts tensors, tables, or numbers as operands.
 
 Computes the 3-vector cross product over a 1-based `axis`, defaulting to the
 last axis. Both operands must have the same non-zero rank and length 3 on the
@@ -1564,6 +1570,8 @@ Alias for `numlua.concatenate` with the same 1-based axis handling; the default
 axis is the first one.
 
 ### `numlua.vecdot(a, b[, axis])`
+
+Accepts tensors, tables, or numbers as operands.
 
 Broadcasts the operands, multiplies elementwise, and sums along the selected
 1-based axis (the last axis by default).

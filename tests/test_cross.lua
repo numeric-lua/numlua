@@ -45,7 +45,7 @@ test("cross preserves floating dtypes and broadcasts batch axes", function()
 end)
 
 test("cross validates ranks, axis length, and the axis argument", function()
-  assert_error(function() numlua.cross({ 1, 2, 3 }, numlua.zeros(3)) end,
+  assert_error(function() numlua.cross("x", numlua.zeros(3)) end,
     "expects a tensor")
   assert_error(function() numlua.cross(numlua.zeros(3), numlua.zeros(2, 3))
     end, "same non-zero rank")

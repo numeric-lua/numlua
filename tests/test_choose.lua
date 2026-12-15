@@ -28,5 +28,5 @@ test("choose handles scalar indices and validates arguments", function()
     numlua.array({ -1 }, { dtype = "int64" }), { 1 }) end, "out of range")
   assert_error(function() numlua.choose(
     numlua.array({ 0 }, { dtype = "int64" }), {}) end, "non-empty")
-  assert_error(function() numlua.choose({ 0 }, { 1 }) end, "expects a tensor")
+  assert_error(function() numlua.choose("x", { 1 }) end, "expects a tensor")
 end)

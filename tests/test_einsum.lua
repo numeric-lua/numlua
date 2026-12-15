@@ -29,6 +29,6 @@ test("einsum validates subscripts", function()
   assert_error(function() numlua.einsum("ii,jk->ik", a, b) end, "repeated")
   assert_error(function() numlua.einsum("ij,jk->iz", a, b) end,
     "output label")
-  assert_error(function() numlua.einsum("ij,jk->ik", a, { { 1 } }) end,
-    "second operand")
+  assert_error(function() numlua.einsum("ij,jk->ik", a, "x") end,
+    "tensor, table, or number")
 end)

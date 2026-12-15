@@ -5406,8 +5406,8 @@ function numlua.unique_all(t, axis, equal_nan)
 end
 
 function numlua.vecdot(left, right, axis_value)
-  check_tensor(left, "vecdot")
-  check_tensor(right, "vecdot")
+  left = shape_array_like(left, "vecdot")
+  right = shape_array_like(right, "vecdot")
   local a, b = numlua.broadcast_arrays(left, right)
   local dim = axis_value == nil and a:dim() or axis_value
   if dim == 0 then
@@ -5968,7 +5968,15 @@ end
 
 -- choose(a, choices) selects choices[a[i]] for an integer index tensor.
 function numlua.choose(a, choices, mode)
-  check_tensor(a, "choose")
+  local from_lua = not torch.is_tensor(a)
+  a = shape_array_like(a, "choose")
+  if from_lua and not SEARCH_INDEX_DTYPES[a:dtype()] and
+      a:is_floating_point() then
+    if not a:eq(a:trunc()):all():item() then
+      error("numlua.choose expects an integer index tensor", 2)
+    end
+    a = a:to("int64")
+  end
   if not SEARCH_INDEX_DTYPES[a:dtype()] then
     error("numlua.choose expects an integer index tensor", 2)
   end
@@ -6344,8 +6352,8 @@ end
 -- axes), or arbitrary axes supplied as {a_axes, b_axes}.  Free axes retain
 -- their original order, matching np.tensordot.
 function numlua.tensordot(a, b, axes)
-  check_tensor(a, "tensordot")
-  check_tensor(b, "tensordot")
+  a = shape_array_like(a, "tensordot")
+  b = shape_array_like(b, "tensordot")
   local axes_a, axes_b
   if type(axes) == "number" then
     if axes % 1 ~= 0 or axes < 0 then
@@ -6486,7 +6494,8 @@ end
 -- explicit `->` output. Ellipses and repeated labels within an operand are not
 -- implemented.
 function numlua.einsum(subscripts, a, b)
-  check_tensor(a, "einsum")
+  a = shape_array_like(a, "einsum")
+  if b ~= nil then b = shape_array_like(b, "einsum") end
   if type(subscripts) ~= "string" then
     error("numlua.einsum expects a subscript string", 2)
   end
@@ -6627,8 +6636,8 @@ end
 -- the last axis like np.cross.  ATen broadcasts batch dimensions; both inputs
 -- must have the same rank and the selected axis must have length 3.
 function numlua.cross(a, b, axis)
-  check_tensor(a, "cross")
-  check_tensor(b, "cross")
+  a = shape_array_like(a, "cross")
+  b = shape_array_like(b, "cross")
   local ndim = a:dim()
   if ndim == 0 or b:dim() ~= ndim then
     error("numlua.cross expects tensors with the same non-zero rank", 2)
