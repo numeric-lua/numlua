@@ -201,8 +201,9 @@ and its scalar value.
 
 ### `numlua.zeros_like(t[, opts])`, `numlua.ones_like`, `numlua.empty_like`, `numlua.full_like`
 
-The `*_like` constructors use `t` for shape and dtype unless `opts` overrides
-them, matching NumPy's `np.zeros_like` family. `opts.dtype` is a dtype name or
+The `*_like` constructors accept a tensor, table, or number and use `t` for
+shape and dtype unless `opts` overrides them, matching NumPy's
+`np.zeros_like` family. `opts.dtype` is a dtype name or
 luatorch dtype id; `opts.shape` is a dimension or a shape table, where `{}`
 requests a 0-D result and `0` requests a length-0 vector; `opts.order`
 accepts `"C"`, `"A"`, or `"K"`.
@@ -1738,7 +1739,8 @@ numlua.put(t, { 99 }, 0, "clip")               -- writes index 6
 ```
 
 `numlua.copyto(destination, source[, where[, casting]])` broadcasts and casts
-`source` into the existing destination tensor and returns it; with `where`,
+`source` into the existing destination tensor (or a converted table
+destination) and returns it; with `where`,
 only masked positions are copied. `casting` defaults to `"unsafe"` for
 backward compatibility and accepts the same modes as `can_cast`. `putmask`, `place`, and `fill_diagonal` accept tensors, tables, or numbers
 for their input (and `putmask`/`place` also for the mask). `numlua.putmask(t, mask, values)` writes `values` where

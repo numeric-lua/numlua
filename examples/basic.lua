@@ -141,6 +141,8 @@ print("save table: " .. tostring(numlua.save(example_path, { 1, 2 })))
 os.remove(example_path)
 print("fromstring binary: " .. numlua.fromstring(
   "\0\0\128\63", "float32"):item())
+print("ones_like table: " .. table.concat(
+  numlua.ones_like({ 1, 2 }):totable(), ", "))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

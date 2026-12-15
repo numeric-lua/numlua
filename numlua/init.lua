@@ -1192,7 +1192,7 @@ function numlua.ascontiguousarray(t)
 end
 
 function numlua.copyto(destination, source, where, casting)
-  check_tensor(destination, "copyto")
+  destination = shape_array_like(destination, "copyto")
   source = shape_array_like(source, "copyto")
   casting = casting or "unsafe"
   if not numlua.can_cast(source:dtype(), destination:dtype(), casting) then
@@ -2417,7 +2417,7 @@ local function like_options(opts, name)
 end
 
 local function like_alloc(proto, opts, name, kind, value)
-  check_tensor(proto, name)
+  proto = shape_array_like(proto, name)
   local shape, dtype = like_options(opts, name)
   local dtype_opts = { dtype = dtype or proto:dtype() }
   if shape == nil then

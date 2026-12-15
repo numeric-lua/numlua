@@ -15,7 +15,7 @@ test("copyto broadcasts and casts into the destination", function()
   numlua.copyto(ints, numlua.array({ 1.9, 2.1, 3.5 }))
   assert_dtype(ints, "int64")
   assert_tensor(ints, { 1, 2, 3 })
-  assert_error(function() numlua.copyto({ 1 }, numlua.zeros(1)) end,
+  assert_error(function() numlua.copyto("x", numlua.zeros(1)) end,
     "expects a tensor")
 end)
 
