@@ -1112,6 +1112,8 @@ numbers produces a 0-D tensor.
 | `numlua.finfo(dtype)` / `numlua.iinfo(dtype)` | floating / integer limits table |
 | `numlua.min_scalar_type(value)` | smallest facade dtype for a scalar |
 | `numlua.cumulative_sum` / `numlua.cumulative_prod` | aliases of `cumsum` / `cumprod` |
+| `numlua.permuted(t[, axes])` | alias of `transpose` |
+| `numlua.linalg.vecdot` / `linalg.trace` / `linalg.diagonal` / `linalg.matrix_transpose` | linalg aliases |
 | `numlua.rank` / `numlua.alen` | aliases of `ndim` / `size` |
 | `numlua.asscalar(t)` | extract a single-element array as a Lua value |
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |

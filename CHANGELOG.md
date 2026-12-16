@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Add NumPy 2.x `permuted`/linalg aliases.
+
+### Tests
+
+- 1324 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_numpy2_aliases.lua` covers NumPy 2.x aliases.
+
 ## [0.30.0] — 2026-12-15
 
 ### Added

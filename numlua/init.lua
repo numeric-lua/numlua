@@ -8287,6 +8287,14 @@ numlua.cumulative_prod = numlua.cumprod
 numlua.rank = numlua.ndim
 numlua.alen = numlua.size
 
+function numlua.permuted(t, axes)
+  return numlua.transpose(t, axes)
+end
+
 numlua.linalg = linalg
+numlua.linalg.vecdot = numlua.vecdot
+numlua.linalg.trace = numlua.trace
+numlua.linalg.diagonal = numlua.diagonal
+numlua.linalg.matrix_transpose = numlua.matrix_transpose
 
 return numlua
