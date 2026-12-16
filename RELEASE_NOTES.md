@@ -1,3 +1,68 @@
+# numlua 0.30.0
+
+NumPy-shaped arrays for LuaJIT, backed by luatorch.
+
+## Highlights
+
+- **Array-like inputs everywhere.** Shape, indexing, ufunc, reduction,
+  manipulation, I/O, and linear-algebra helpers now accept array-like inputs
+  instead of only plain Lua tables: `broadcast_to`, `broadcast`,
+  `broadcast_arrays`, `atleast_*`, `reshape`, `ravel`, `squeeze`, `transpose`,
+  `swapaxes`, `moveaxis`, `flip`/`fliplr`/`flipud`/`roll`/`rot90`, `rollaxis`,
+  `tile`/`repeat`/`resize`/`diag`/`diagflat`,
+  `tril`/`triu`/`diagonal`/`trace`/`compress`,
+  `diff`/`cumsum`/`cumprod`/`sort`/`argsort`,
+  `ediff1d`/`gradient`/`average`/`trapz`/`unwrap`,
+  `sum`/`mean`/`prod`/`max`/`min`, `var`/`std`/`ptp`/`argmax`/`argmin`,
+  the nan reductions, `nanvar`/`nanstd`/`nancumsum`/`nancumprod`/`nanmedian`,
+  `nanquantile`/`nanpercentile`/`iqr`/`cov`/`corrcoef`,
+  `median`/`quantile`/`percentile`/`any`/`all`, nonzero/search helpers,
+  histogram/partition helpers, and unique helpers;
+- numeric tables are accepted across the ufunc surface: unary and binary
+  ufuncs, comparison helpers, logical ufuncs and `where`,
+  `clip`/`nan_to_num`/`select`, and the concatenate/stack helpers;
+- array-like inputs are also accepted by the mutation, split, apply, index,
+  string, copy/shape, enumerate/bits/extract, unstack/window/nditer/msort/take,
+  in-place/along-axis, and dtype/byte/math helpers;
+- **Linear algebra.** Array-like inputs are accepted by `dot`/`matmul`/`inner`/
+  `outer`/`vdot`, `norm`/`det`/`inv`/`solve`/`matrix_power`,
+  `pinv`/`lstsq`/`matrix_rank`/`cond`/`multi_dot`,
+  `norm`/`slogdet`/`lu_solve`/`tensorinv`,
+  `tensorsolve`/`eigh`/`eigvalsh`/`cholesky`/`lu`, and the factor
+  helpers;
+- I/O writers accept array-like inputs: `save`/`tofile`/`savez`/`savetxt`;
+- `roll` accepts multiple shifts and axes, and `flip` reverses every axis when
+  `axis` is omitted;
+- **`pad`.** `reflect_type = "odd"`, per-axis mode tables, and callable modes;
+- **Indexing.** Boolean masks in `delete`, Lua tables and scalar indices in
+  `take`, array-like indices in `take_along_axis`/`put_along_axis`,
+  `numlua.slice` objects for `delete` and `insert`, the append position in
+  `insert` slices, and negative destinations in `rollaxis`;
+- `return_indices` for `setxor1d`, and `wrap`/`clip` modes for
+  `ravel_multi_index`;
+- array-like `rtol`/`atol` in `isclose`/`allclose`;
+- **Binary buffers.** `frombuffer` and `tobytes` cover byte-sized, 16/32-bit
+  integer and floating dtypes, with C/F order selection; `frombuffer` defaults
+  to `float64`, accepts dtype spellings, and decodes big-endian
+  integer/float spellings;
+- **`block`/`piecewise`** accept array-like inputs.
+
+- `fromstring` supports binary mode via `frombuffer`;
+- array-like prototypes/destinations in `*_like` and `copyto`;
+- array-like inputs in `digitize`/`nextafter`/`spacing`/`i0`;
+- array-like inputs in `vecdot`/`choose`/`tensordot`/`einsum`/`cross`;
+- `fmod`/`fix` and real-only `real`/`imag`/`conj`;
+- `around`/`rint`/`isreal`/`iscomplex`/`angle`;
+- `amax`/`amin`/`product`/`cumproduct`/`round_` aliases;
+- `ndim`/`size`/`itemsize`/`nbytes` and `sometrue`/`alltrue`;
+- `where(condition)`, `ix_`, `finfo`/`iinfo`, and `min_scalar_type`;
+- cumulative aliases, `rank`/`alen`, and `asscalar`;
+
+
+## Tests
+
+- 1319 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+
 # numlua 0.29.0
 
 NumPy-shaped arrays for LuaJIT, backed by luatorch.

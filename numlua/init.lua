@@ -42,7 +42,7 @@ local function shape_array_like(t, name)
   error("numlua." .. name .. " expects a tensor, table, or number", 2)
 end
 
-numlua.VERSION = "0.29.0"
+numlua.VERSION = "0.30.0"
 
 -- ---------------------------------------------------------------------------
 -- validation helpers
