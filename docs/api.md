@@ -675,6 +675,11 @@ controls the SVD cutoff, `full` also returns `residuals, rank, singular_values`,
 `w` supplies observation weights, and `cov` returns the coefficient covariance
 matrix (or adds it after the `full` results).
 
+### `numlua.roots(coefficients)`
+
+Returns the real roots of a descending-coefficient polynomial. Complex roots
+raise a `numlua.roots: complex roots are not supported` error.
+
 ### `numlua.poly(roots)`
 
 Builds descending-degree `float64` coefficients for the monic polynomial with
@@ -982,8 +987,8 @@ numlua.piecewise(x, { x:lt(0), x:gt(0) },
 ### `numlua.clip(t, minimum, maximum)`
 
 Accepts `t` as a tensor, table, or number and clamps every element to the
-inclusive `[minimum, maximum]` range.
-Bounds are normally numbers, but tensor bounds are also accepted and broadcast
+inclusive `[minimum, maximum]` range. Bounds may be numbers, tensors, or numeric
+tables and broadcast
 by ATen's elementwise `maximum`/`minimum`; scalar bounds use luatorch's clamp
 kernel. The result is a luatorch tensor. NaN input values are preserved, and if
 `minimum > maximum` the result is `maximum`, matching luatorch/NumPy clamping.
@@ -1085,6 +1090,8 @@ numbers produces a 0-D tensor.
 | `numlua.subtract(a, b)` | elementwise subtraction |
 | `numlua.multiply(a, b)` | elementwise multiplication |
 | `numlua.divide(a, b)` | elementwise true division |
+| `numlua.floor_divide(a, b)` | elementwise floor division |
+| `numlua.float_power(a, b)` | power with `float64` operands |
 | `numlua.power(a, b)` | elementwise power, equivalent to ATen `pow` |
 | `numlua.maximum(a, b)` | elementwise maximum |
 | `numlua.fmax(a, b)` / `numlua.fmin(a, b)` | NaN-ignoring maximum/minimum |

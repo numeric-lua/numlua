@@ -53,6 +53,7 @@ local BINARY_METHODS = {
   subtract = "sub",
   multiply = "mul",
   divide = "div",
+  floor_divide = "floor_divide",
   power = "pow",
   maximum = "maximum",
   minimum = "minimum",

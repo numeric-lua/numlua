@@ -147,7 +147,7 @@ test("predicate and selection helpers validate their arguments", function()
     "minimum and maximum")
   assert_error(function() numlua.clip(numlua.array({ 1 }), "low", 1) end,
     "minimum")
-  assert_error(function() numlua.clip(numlua.array({ 1 }), 0, {}) end,
+  assert_error(function() numlua.clip(numlua.array({ 1 }), 0, "high") end,
     "maximum")
 
   assert_error(function() numlua.isnan("x") end,

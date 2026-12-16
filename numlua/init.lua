@@ -1573,6 +1573,12 @@ function numlua.fmin(left, right)
   return numlua.where(b:ne(b), a, result)
 end
 
+function numlua.float_power(left, right)
+  local a = shape_array_like(left, "float_power"):to("float64")
+  local b = shape_array_like(right, "float_power"):to("float64")
+  return numlua.power(a, b)
+end
+
 -- The facade has real dtypes only, so real/conj are identity conversions and
 -- imag is a same-dtype zero tensor, matching NumPy's real-input semantics.
 function numlua.real(t)
@@ -5103,6 +5109,78 @@ function numlua.polydiv(dividend, divisor)
     torch.tensor(trimmed_coefficients(remainder), { dtype = "float64" })
 end
 
+function numlua.roots(coefficients)
+  local values = polynomial_values(coefficients, "roots")
+  local first = 1
+  while first < #values and values[first] == 0 do first = first + 1 end
+  if values[first] == 0 then
+    error("numlua.roots expects a non-zero polynomial", 2)
+  end
+  local degree = #values - first
+  if degree <= 0 then
+    return torch.tensor({}, { dtype = "float64" })
+  end
+  local a = {}
+  for index = 0, degree do
+    a[index] = values[first + index] / values[first]
+  end
+  local radius = 1
+  for index = 1, degree do
+    radius = math.max(radius, 1 + math.abs(a[index]))
+  end
+  local function csub(x, y) return { x[1] - y[1], x[2] - y[2] } end
+  local function cmul(x, y)
+    return { x[1] * y[1] - x[2] * y[2], x[1] * y[2] + x[2] * y[1] }
+  end
+  local function cdiv(x, y)
+    local denom = y[1] * y[1] + y[2] * y[2]
+    return {
+      (x[1] * y[1] + x[2] * y[2]) / denom,
+      (x[2] * y[1] - x[1] * y[2]) / denom,
+    }
+  end
+  local function evaluate(x)
+    local result = { a[0], 0 }
+    for index = 1, degree do
+      result = cmul(result, x)
+      result[1] = result[1] + a[index]
+    end
+    return result
+  end
+  local current = {}
+  for index = 1, degree do
+    local angle = 2 * math.pi * (index - 1) / degree + 0.4
+    current[index] = { radius * math.cos(angle), radius * math.sin(angle) }
+  end
+  for _ = 1, 500 do
+    local max_step = 0
+    for index = 1, degree do
+      local numerator = evaluate(current[index])
+      local denominator = { 1, 0 }
+      for other = 1, degree do
+        if other ~= index then
+          denominator = cmul(denominator,
+            csub(current[index], current[other]))
+        end
+      end
+      local delta = cdiv(numerator, denominator)
+      current[index] = csub(current[index], delta)
+      max_step = math.max(max_step, math.sqrt(delta[1] ^ 2 + delta[2] ^ 2))
+    end
+    if max_step < 1e-12 then break end
+  end
+  local result = {}
+  for index = 1, degree do
+    local root = current[index]
+    if math.abs(root[2]) > 1e-6 * (1 + math.abs(root[1])) then
+      error("numlua.roots: complex roots are not supported by the real facade",
+        2)
+    end
+    result[index] = root[1]
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
 function numlua.polyder(coefficients, order)
   local values = polynomial_values(coefficients, "polyder")
   order = order == nil and 1 or order
@@ -6226,8 +6304,15 @@ local function check_clip_bound(value, name)
   if type(value) == "number" or torch.is_tensor(value) then
     return value
   end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error("numlua.clip: " .. name .. " is not numeric", 3)
+    end
+    return converted
+  end
   error(string.format(
-    "numlua.clip: %s must be a number or tensor, got %s",
+    "numlua.clip: %s must be a number, tensor, or table, got %s",
     name, type(value)), 3)
 end
 
@@ -6239,8 +6324,8 @@ function numlua.clip(t, minimum, maximum)
   if minimum == nil or maximum == nil then
     error("numlua.clip expects minimum and maximum bounds", 2)
   end
-  check_clip_bound(minimum, "minimum")
-  check_clip_bound(maximum, "maximum")
+  minimum = check_clip_bound(minimum, "minimum")
+  maximum = check_clip_bound(maximum, "maximum")
   if type(minimum) == "number" and type(maximum) == "number" then
     return t:clamp(minimum, maximum)
   end
