@@ -8284,6 +8284,21 @@ numlua.absolute = numlua.abs
 numlua.arcsinh = numlua.asinh
 numlua.arccosh = numlua.acosh
 numlua.arctanh = numlua.atanh
+-- Real-only facade: real_if_close is an array-like conversion/identity.
+function numlua.real_if_close(t, tol)
+  if tol ~= nil and (type(tol) ~= "number" or tol < 0) then
+    error("numlua.real_if_close: tol must be a non-negative number or nil", 2)
+  end
+  return shape_array_like(t, "real_if_close")
+end
+
+function numlua.asfarray(t)
+  return numlua.astype(shape_array_like(t, "asfarray"), "float64")
+end
+
+numlua.conjugate = numlua.conj
+numlua.fabs = numlua.abs
+numlua.true_divide = numlua.divide
 numlua.amax = numlua.max
 numlua.amin = numlua.min
 numlua.product = numlua.prod

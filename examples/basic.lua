@@ -160,6 +160,7 @@ print("permuted table: " .. table.concat(
   numlua.shape(numlua.permuted({ { 1, 2 } }, { 2, 1 })), " x "))
 print("positive table: " .. table.concat(
   numlua.positive({ -1, 2 }):totable(), ", "))
+print("asfarray dtype: " .. numlua.dtype(numlua.asfarray({ 1, 2 })))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

@@ -275,6 +275,7 @@ local files = {
   "test_ndindex_aliases.lua",
   "test_numpy2_aliases.lua",
   "test_more_aliases.lua",
+  "test_more_numpy_aliases.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

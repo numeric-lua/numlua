@@ -1089,8 +1089,12 @@ numbers produces a 0-D tensor.
 | `numlua.maximum(a, b)` | elementwise maximum |
 | `numlua.minimum(a, b)` | elementwise minimum |
 | `numlua.negative(t)` | unary negation |
-| `numlua.abs(t)` / `numlua.absolute(t)` | absolute value |
+| `numlua.abs(t)` / `numlua.absolute(t)` / `numlua.fabs(t)` | absolute value |
 | `numlua.positive(t)` | unary plus copy |
+| `numlua.conjugate(t)` | alias of `conj` |
+| `numlua.true_divide(a, b)` | alias of `divide` |
+| `numlua.real_if_close(t[, tol])` | real-only identity conversion |
+| `numlua.asfarray(t)` | convert to `float64` |
 | `numlua.asinh` / `arccosh` / `arctanh` aliases | inverse hyperbolic functions |
 | `numlua.fix(t)` | truncate toward zero |
 | `numlua.around(t[, decimals])` / `numlua.rint(t)` | nearest-even rounding |
