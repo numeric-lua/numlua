@@ -8275,6 +8275,15 @@ end
 export(manipulation)
 export(ufunc)
 
+function numlua.positive(t)
+  t = shape_array_like(t, "positive")
+  return t:clone()
+end
+
+numlua.absolute = numlua.abs
+numlua.arcsinh = numlua.asinh
+numlua.arccosh = numlua.acosh
+numlua.arctanh = numlua.atanh
 numlua.amax = numlua.max
 numlua.amin = numlua.min
 numlua.product = numlua.prod
