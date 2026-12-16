@@ -163,6 +163,7 @@ print("positive table: " .. table.concat(
 print("asfarray dtype: " .. numlua.dtype(numlua.asfarray({ 1, 2 })))
 print("kron table: " .. table.concat(
   numlua.kron({ 1, 2 }, { 3, 4 }):totable(), ", "))
+print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
 }), { 1, 1 }, { 1, 2 }):format())

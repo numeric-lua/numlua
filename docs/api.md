@@ -1087,6 +1087,7 @@ numbers produces a 0-D tensor.
 | `numlua.divide(a, b)` | elementwise true division |
 | `numlua.power(a, b)` | elementwise power, equivalent to ATen `pow` |
 | `numlua.maximum(a, b)` | elementwise maximum |
+| `numlua.fmax(a, b)` / `numlua.fmin(a, b)` | NaN-ignoring maximum/minimum |
 | `numlua.minimum(a, b)` | elementwise minimum |
 | `numlua.negative(t)` | unary negation |
 | `numlua.abs(t)` / `numlua.absolute(t)` / `numlua.fabs(t)` | absolute value |
@@ -2360,8 +2361,7 @@ dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and
 
 Parses already-loaded data into a 1-D tensor. With a non-empty text separator
 it parses numeric text; with `sep` omitted or `""` it decodes the little-endian
-binary buffer like `frombuffer`. `count` truncates the result (binary mode uses
-element counts). Numeric and bool spellings match `loadtxt`.
+binary buffer like `frombuffer`. `count` truncates the result (binary mode uses element counts; `-1` means all). Numeric and bool spellings match `loadtxt`.
 `options.encoding` is accepted for NumPy compatibility; no transcoding is
 performed.
 

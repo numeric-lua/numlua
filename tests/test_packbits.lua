@@ -34,5 +34,5 @@ test("packbits round-trips and validates inputs", function()
   assert_error(function() numlua.unpackbits(
     numlua.array({ 256 }, { dtype = "int64" })) end, "0..255")
   assert_error(function() numlua.unpackbits(
-    numlua.array({ 1 }, { dtype = "uint8" }), -1) end, "count")
+    numlua.array({ 1 }, { dtype = "uint8" }), -2) end, "count")
 end)

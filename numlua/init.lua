@@ -328,9 +328,11 @@ function numlua.frombuffer(data, dtype, count, offset)
     error("numlua.frombuffer: offset exceeds the buffer length", 2)
   end
   local elements = math.floor(available / width)
+  if count == -1 then count = nil end
   count = count == nil and elements or count
   if type(count) ~= "number" or count % 1 ~= 0 or count < 0 then
-    error("numlua.frombuffer: count must be a non-negative integer or nil", 2)
+    error("numlua.frombuffer: count must be a non-negative integer, -1, or nil",
+      2)
   end
   if count > elements then
     error("numlua.frombuffer: requested elements exceed the buffer length", 2)
@@ -410,9 +412,11 @@ function numlua.fromiter(iterator, dtype, count)
   if type(dtype) ~= "string" then
     error("numlua.fromiter expects a dtype string", 2)
   end
+  if count == -1 then count = nil end
   if count ~= nil and (type(count) ~= "number" or count % 1 ~= 0 or
       count < 0) then
-    error("numlua.fromiter: count must be a non-negative integer or nil", 2)
+    error("numlua.fromiter: count must be a non-negative integer, -1, or nil",
+      2)
   end
   local values = {}
   while count == nil or #values < count do
@@ -1551,6 +1555,24 @@ function numlua.fmod(left, right)
   end)
 end
 
+-- fmax/fmin ignore NaNs where the other operand is numeric, unlike maximum
+-- and minimum which propagate NaNs.
+function numlua.fmax(left, right)
+  local a = shape_array_like(left, "fmax")
+  local b = shape_array_like(right, "fmax")
+  local result = numlua.maximum(a, b)
+  result = numlua.where(a:ne(a), b, result)
+  return numlua.where(b:ne(b), a, result)
+end
+
+function numlua.fmin(left, right)
+  local a = shape_array_like(left, "fmin")
+  local b = shape_array_like(right, "fmin")
+  local result = numlua.minimum(a, b)
+  result = numlua.where(a:ne(a), b, result)
+  return numlua.where(b:ne(b), a, result)
+end
+
 -- The facade has real dtypes only, so real/conj are identity conversions and
 -- imag is a same-dtype zero tensor, matching NumPy's real-input semantics.
 function numlua.real(t)
@@ -2126,9 +2148,11 @@ function numlua.unpackbits(t, count, bitorder, axis_value)
   if bitorder ~= "big" and bitorder ~= "little" then
     error("numlua.unpackbits: bitorder must be 'big' or 'little'", 2)
   end
+  if count == -1 then count = nil end
   if count ~= nil and (type(count) ~= "number" or count % 1 ~= 0 or
       count < 0) then
-    error("numlua.unpackbits: count must be a non-negative integer or nil", 2)
+    error("numlua.unpackbits: count must be a non-negative integer, -1, or nil",
+      2)
   end
   if axis_value == nil then
     return torch.tensor(unpack_values(t:reshape(-1):totable(), count,
