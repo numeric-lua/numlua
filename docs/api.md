@@ -1096,6 +1096,9 @@ numbers produces a 0-D tensor.
 | `numlua.multiply(a, b)` | elementwise multiplication |
 | `numlua.divide(a, b)` | elementwise true division |
 | `numlua.fv(rate, nper, pmt, pv[, when])` / `pv` / `pmt` / `nper` | financial value helpers |
+| `numlua.ipmt(rate, per, nper, pv[, fv[, when]])` / `numlua.ppmt` | interest/principal portions |
+| `numlua.irr(values[, guess])` / `numlua.mirr(values, fin, rein)` | IRR/MIRR cash-flow helpers |
+| `numlua.rate(nper, pmt, pv[, fv[, when[, guess]]])` | solve periodic interest rate |
 | `numlua.npv(rate, values)` | net present value of a cash-flow sequence |
 | `numlua.floor_divide(a, b)` | elementwise floor division |
 | `numlua.float_power(a, b)` | power with `float64` operands |

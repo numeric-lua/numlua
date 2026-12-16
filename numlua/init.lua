@@ -8495,7 +8495,7 @@ function numlua.npv(rate, values)
     local r = rate_values[index]
     local total = 0
     for period = 1, #payments do
-      total = total + payments[period] / ((1 + r) ^ period)
+      total = total + payments[period] / ((1 + r) ^ (period - 1))
     end
     result[index] = total
   end
@@ -8524,6 +8524,136 @@ numlua.pi = math.pi
 numlua.e = math.exp(1)
 numlua.inf = math.huge
 numlua.nan = 0 / 0
+
+local function fv_scalar(r, n, payment, present, w)
+  if r == 0 then return -(present + payment * n) end
+  local q = (1 + r) ^ n
+  return -(present * q + payment * (1 + r * w) * (q - 1) / r)
+end
+
+local function pmt_scalar(r, n, present, future, w)
+  if r == 0 then return -(future + present) / n end
+  local q = (1 + r) ^ n
+  return -(r * (future + present * q)) / ((1 + r * w) * (q - 1))
+end
+
+function numlua.ipmt(rate, per, nper, pv_value, fv_value, when)
+  fv_value = fv_value == nil and 0 or fv_value
+  when = when == nil and 0 or when
+  return financial_eval("ipmt",
+    { rate, per, nper, pv_value, fv_value, when },
+    function(r, period, n, present, future, w)
+      if period < 1 or period > n then
+        error("numlua.ipmt: per must be in 1..nper", 2)
+      end
+      local payment = pmt_scalar(r, n, present, future, w)
+      local balance = fv_scalar(r, period - 1, payment, present, w)
+      local interest = balance * r
+      if w ~= 0 then
+        interest = interest / (1 + r)
+        if period == 1 then interest = 0 end
+      end
+      return interest
+    end)
+end
+
+function numlua.ppmt(rate, per, nper, pv_value, fv_value, when)
+  fv_value = fv_value == nil and 0 or fv_value
+  when = when == nil and 0 or when
+  return financial_eval("ppmt",
+    { rate, per, nper, pv_value, fv_value, when },
+    function(r, period, n, present, future, w)
+      if period < 1 or period > n then
+        error("numlua.ppmt: per must be in 1..nper", 2)
+      end
+      local payment = pmt_scalar(r, n, present, future, w)
+      local balance = fv_scalar(r, period - 1, payment, present, w)
+      local interest = balance * r
+      if w ~= 0 then
+        interest = interest / (1 + r)
+        if period == 1 then interest = 0 end
+      end
+      return payment - interest
+    end)
+end
+
+function numlua.irr(values, guess)
+  local cash = financial_input(values, "irr"):reshape(-1):totable()
+  if #cash < 2 then
+    error("numlua.irr expects at least two cash flows", 2)
+  end
+  local rate = guess == nil and 0.1 or financial_input(guess, "irr"):item()
+  local converged = false
+  for _ = 1, 200 do
+    local value, derivative = 0, 0
+    for index = 1, #cash do
+      local denominator = (1 + rate) ^ index
+      value = value + cash[index] / denominator
+      derivative = derivative - index * cash[index] /
+        (denominator * (1 + rate))
+    end
+    if math.abs(value) < 1e-12 then
+      converged = true
+      break
+    end
+    if derivative == 0 then break end
+    rate = rate - value / derivative
+    if rate <= -1 then break end
+  end
+  if not converged then
+    error("numlua.irr failed to converge", 2)
+  end
+  return torch.tensor(rate, { dtype = "float64" })
+end
+
+function numlua.mirr(values, finance_rate, reinvest_rate)
+  local cash = financial_input(values, "mirr"):reshape(-1):totable()
+  if #cash < 2 then
+    error("numlua.mirr expects at least two cash flows", 2)
+  end
+  return financial_eval("mirr", { finance_rate, reinvest_rate },
+    function(finance, reinvest)
+      local positive, negative = 0, 0
+      local has_positive, has_negative = false, false
+      for index = 1, #cash do
+        local value = cash[index]
+        if value > 0 then
+          has_positive = true
+          positive = positive + value / (1 + reinvest) ^ (index - 1)
+        elseif value < 0 then
+          has_negative = true
+          negative = negative + value / (1 + finance) ^ (index - 1)
+        end
+      end
+      if not has_positive or not has_negative or negative == 0 then
+        return 0 / 0
+      end
+      return (math.abs(positive) / math.abs(negative)) ^
+        (1 / (#cash - 1)) - 1
+    end)
+end
+
+function numlua.rate(nper, pmt_value, pv_value, fv_value, when, guess)
+  fv_value = fv_value == nil and 0 or fv_value
+  when = when == nil and 0 or when
+  guess = guess == nil and 0.1 or guess
+  return financial_eval("rate",
+    { nper, pmt_value, pv_value, fv_value, when, guess },
+    function(n, payment, present, future, w, initial)
+      local r = initial
+      for _ = 1, 200 do
+        local value = fv_scalar(r, n, payment, present, w) - future
+        if math.abs(value) < 1e-10 then return r end
+        local delta = 1e-6
+        local derived = (fv_scalar(r + delta, n, payment, present, w) -
+          fv_scalar(r - delta, n, payment, present, w)) / (2 * delta)
+        if derived == 0 then break end
+        r = r - value / derived
+        if r <= -1 then r = -0.999999 end
+      end
+      return 0 / 0
+    end)
+end
 
 numlua.conjugate = numlua.conj
 numlua.fabs = numlua.abs

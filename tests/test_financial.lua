@@ -26,7 +26,7 @@ end)
 
 test("npv computes discounted cash flows", function()
   assert_near(numlua.npv(0.1, { -100, 60, 60 }):item(),
-    3.7565740045078755, 1e-6)
+    4.132231404958667, 1e-6)
   assert_near(numlua.npv({ 0, 0.1 }, { -100, 60, 60 }):get(1),
     20, 1e-6)
 end)
