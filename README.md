@@ -1170,7 +1170,7 @@ This is an MVP, not a complete NumPy replacement:
   converters use 1-based physical columns, default dtype is `float32`, a
   malformed non-missing field is an error unless `invalid_raise = false`, and
   `max_rows` cannot be combined with `skip_footer`;
-- LuaRocks packaging is provided by `numlua-0.29.0-1.rockspec`; the native
+- LuaRocks packaging is provided by `numlua-0.30.0-1.rockspec`; the native
   luatorch shim must still be built separately.
 
 ## License
