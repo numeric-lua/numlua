@@ -7,13 +7,15 @@
 - Add NumPy 2.x `permuted`/linalg aliases.
 - Add `positive`/`absolute` and inverse-hyperbolic aliases.
 - Add `conjugate`/`fabs`/`true_divide` aliases and `real_if_close`/`asfarray`.
+- Add `kron`, `r_`/`c_`, top-level `vdot`, and `asanyarray`.
 
 ### Tests
 
-- 1334 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1339 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
-  `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray.
+  `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
+  `test_kron_r_c.lua` covers kron/r_/c_/vdot inputs.
 
 ## [0.30.0] — 2026-12-15
 

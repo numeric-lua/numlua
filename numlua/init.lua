@@ -8315,7 +8315,44 @@ function numlua.permuted(t, axes)
   return numlua.transpose(t, axes)
 end
 
+function numlua.kron(a, b)
+  a = shape_array_like(a, "kron")
+  b = shape_array_like(b, "kron")
+  local rank = math.max(a:dim(), b:dim())
+  if rank == 0 then return a:mul(b) end
+  local ashape, bshape = {}, {}
+  local aoffset, boffset = rank - a:dim(), rank - b:dim()
+  for axis = 1, rank do
+    local asize = axis <= aoffset and 1 or a:size(axis - aoffset)
+    local bsize = axis <= boffset and 1 or b:size(axis - boffset)
+    ashape[2 * axis - 1] = asize
+    ashape[2 * axis] = 1
+    bshape[2 * axis - 1] = 1
+    bshape[2 * axis] = bsize
+  end
+  local result_shape = {}
+  for axis = 1, rank do
+    result_shape[axis] = ashape[2 * axis - 1] * bshape[2 * axis]
+  end
+  return a:reshape(ashape):mul(b:reshape(bshape)):reshape(result_shape)
+end
+
+function numlua.r_(...)
+  local arrays = {}
+  for index = 1, select("#", ...) do
+    arrays[index] = numlua.atleast_1d((select(index, ...)))
+  end
+  return numlua.concatenate(arrays, 1)
+end
+
+function numlua.c_(...)
+  return numlua.column_stack({ ... })
+end
+
+numlua.asanyarray = numlua.asarray
+
 numlua.linalg = linalg
+numlua.vdot = numlua.linalg.vdot
 numlua.linalg.vecdot = numlua.vecdot
 numlua.linalg.trace = numlua.trace
 numlua.linalg.diagonal = numlua.diagonal
