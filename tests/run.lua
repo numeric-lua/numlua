@@ -279,6 +279,7 @@ local files = {
   "test_kron_r_c.lua",
   "test_counts_fmax.lua",
   "test_floor_roots.lua",
+  "test_financial.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

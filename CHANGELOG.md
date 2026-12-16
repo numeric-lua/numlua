@@ -10,16 +10,18 @@
 - Add `kron`, `r_`/`c_`, top-level `vdot`, and `asanyarray`.
 - Support `count = -1` in frombuffer/fromiter/unpackbits and add fmax/fmin.
 - Add floor_divide/float_power, real roots, and table clip bounds.
+- Add financial helpers fv/pv/pmt/nper/npv.
 
 ### Tests
 
-- 1349 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1354 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
   `test_kron_r_c.lua` covers kron/r_/c_/vdot inputs;
   `test_counts_fmax.lua` covers count=-1 and fmax/fmin;
-  `test_floor_roots.lua` covers floor/float_power/roots/clip.
+  `test_floor_roots.lua` covers floor/float_power/roots/clip;
+  `test_financial.lua` covers fv/pv/pmt/nper/npv.
 
 ## [0.30.0] — 2026-12-15
 

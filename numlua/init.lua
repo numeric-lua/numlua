@@ -8405,6 +8405,103 @@ function numlua.asfarray(t)
   return numlua.astype(shape_array_like(t, "asfarray"), "float64")
 end
 
+local function financial_input(value, name)
+  if torch.is_tensor(value) then return value:to("float64") end
+  if type(value) == "number" or type(value) == "boolean" then
+    return torch.tensor(value, { dtype = "float64" })
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then
+      error("numlua." .. name .. ": input is not numeric", 2)
+    end
+    return converted
+  end
+  error("numlua." .. name .. " expects a tensor, table, or number", 2)
+end
+
+local function financial_eval(name, args, callback)
+  local inputs = {}
+  for index = 1, #args do
+    inputs[index] = financial_input(args[index], name)
+  end
+  local broadcasted = { numlua.broadcast_arrays(unpack(inputs, 1, #inputs)) }
+  local shape = broadcasted[1]:sizes()
+  local columns = {}
+  for index = 1, #broadcasted do
+    columns[index] = broadcasted[index]:reshape(-1):totable()
+  end
+  local result = {}
+  for position = 1, broadcasted[1]:numel() do
+    local values = {}
+    for index = 1, #broadcasted do
+      values[index] = columns[index][position]
+    end
+    result[position] = callback(unpack(values, 1, #values))
+  end
+  return torch.tensor(result, { dtype = "float64" }):reshape(shape)
+end
+
+function numlua.fv(rate, nper, pmt, pv, when)
+  when = when == nil and 0 or when
+  return financial_eval("fv", { rate, nper, pmt, pv, when },
+    function(r, n, payment, present, w)
+      if r == 0 then return -(present + payment * n) end
+      local q = (1 + r) ^ n
+      return -(present * q + payment * (1 + r * w) * (q - 1) / r)
+    end)
+end
+
+function numlua.pv(rate, nper, pmt, fv_value, when)
+  fv_value = fv_value == nil and 0 or fv_value
+  when = when == nil and 0 or when
+  return financial_eval("pv", { rate, nper, pmt, fv_value, when },
+    function(r, n, payment, future, w)
+      if r == 0 then return -(future + payment * n) end
+      local q = (1 + r) ^ n
+      return -(future + payment * (1 + r * w) * (q - 1) / r) / q
+    end)
+end
+
+function numlua.pmt(rate, nper, pv_value, fv_value, when)
+  fv_value = fv_value == nil and 0 or fv_value
+  when = when == nil and 0 or when
+  return financial_eval("pmt", { rate, nper, pv_value, fv_value, when },
+    function(r, n, present, future, w)
+      if r == 0 then return -(future + present) / n end
+      local q = (1 + r) ^ n
+      return -(r * (future + present * q)) / ((1 + r * w) * (q - 1))
+    end)
+end
+
+function numlua.nper(rate, pmt_value, pv_value, fv_value, when)
+  fv_value = fv_value == nil and 0 or fv_value
+  when = when == nil and 0 or when
+  return financial_eval("nper", { rate, pmt_value, pv_value, fv_value, when },
+    function(r, payment, present, future, w)
+      if r == 0 then return -(future + present) / payment end
+      local z = payment * (1 + r * w) / r
+      return math.log((z - future) / (z + present)) / math.log(1 + r)
+    end)
+end
+
+function numlua.npv(rate, values)
+  local rates = financial_input(rate, "npv")
+  local cash = financial_input(values, "npv"):reshape(-1)
+  local rate_values = rates:reshape(-1):totable()
+  local payments = cash:totable()
+  local result = {}
+  for index = 1, #rate_values do
+    local r = rate_values[index]
+    local total = 0
+    for period = 1, #payments do
+      total = total + payments[period] / ((1 + r) ^ period)
+    end
+    result[index] = total
+  end
+  return torch.tensor(result, { dtype = "float64" }):reshape(rates:sizes())
+end
+
 numlua.conjugate = numlua.conj
 numlua.fabs = numlua.abs
 numlua.true_divide = numlua.divide
