@@ -8502,6 +8502,29 @@ function numlua.npv(rate, values)
   return torch.tensor(result, { dtype = "float64" }):reshape(rates:sizes())
 end
 
+function numlua.atleast_nd(t, ndim, copy)
+  t = shape_array_like(t, "atleast_nd")
+  if type(ndim) ~= "number" or ndim ~= ndim or ndim % 1 ~= 0 or ndim < 0 then
+    error("numlua.atleast_nd: ndim must be a non-negative integer", 2)
+  end
+  if copy ~= nil and type(copy) ~= "boolean" then
+    error("numlua.atleast_nd: copy must be a boolean or nil", 2)
+  end
+  if copy then t = t:clone() end
+  if t:dim() < ndim then
+    local shape = {}
+    for _ = 1, ndim - t:dim() do shape[#shape + 1] = 1 end
+    for _, size in ipairs(t:sizes()) do shape[#shape + 1] = size end
+    t = t:reshape(shape)
+  end
+  return t
+end
+
+numlua.pi = math.pi
+numlua.e = math.exp(1)
+numlua.inf = math.huge
+numlua.nan = 0 / 0
+
 numlua.conjugate = numlua.conj
 numlua.fabs = numlua.abs
 numlua.true_divide = numlua.divide

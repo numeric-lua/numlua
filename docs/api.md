@@ -299,6 +299,11 @@ numlua.moveaxis(t, -1, 1)       -- move the last axis to the front
 numlua.moveaxis(t, { 1, 2 }, { 3, 1 })
 ```
 
+### `numlua.atleast_nd(t, ndim[, copy])`
+
+Promotes an array-like input to at least `ndim` dimensions by prepending size-1
+axes. `copy = true` returns an independent tensor.
+
 ### `numlua.atleast_1d(...)`, `atleast_2d`, `atleast_3d`
 
 Accept one or more tensors, tables, or numbers and return one result per input.
@@ -1134,6 +1139,8 @@ numbers produces a 0-D tensor.
 | `numlua.cumulative_sum` / `numlua.cumulative_prod` | aliases of `cumsum` / `cumprod` |
 | `numlua.permuted(t[, axes])` | alias of `transpose` |
 | `numlua.linalg.vecdot` / `linalg.trace` / `linalg.diagonal` / `linalg.matrix_transpose` | linalg aliases |
+| `numlua.atleast_nd(t, ndim[, copy])` | promote to at least `ndim` dimensions |
+| `numlua.pi` / `numlua.e` / `numlua.inf` / `numlua.nan` | NumPy numeric constants |
 | `numlua.rank` / `numlua.alen` | aliases of `ndim` / `size` |
 | `numlua.asscalar(t)` | extract a single-element array as a Lua value |
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |

@@ -280,6 +280,7 @@ local files = {
   "test_counts_fmax.lua",
   "test_floor_roots.lua",
   "test_financial.lua",
+  "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
   "test_dtype_utils.lua",

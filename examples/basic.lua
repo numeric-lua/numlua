@@ -166,6 +166,7 @@ print("kron table: " .. table.concat(
 print("floor_divide table: " .. table.concat(
   numlua.floor_divide({ 5, -5 }, { 2, 2 }):totable(), ", "))
 print("fv table: " .. numlua.fv(0, 10, -100, -1000):item())
+print("atleast_nd rank: " .. numlua.ndim(numlua.atleast_nd({ 1, 2 }, 3)))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
