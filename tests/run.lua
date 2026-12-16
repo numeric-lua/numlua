@@ -281,6 +281,7 @@ local files = {
   "test_floor_roots.lua",
   "test_financial.lua",
   "test_financial_more.lua",
+  "test_windows.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

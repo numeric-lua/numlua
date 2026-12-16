@@ -13,10 +13,11 @@
 - Add financial helpers fv/pv/pmt/nper/npv.
 - Add `atleast_nd` and numeric constants `pi`/`e`/`inf`/`nan`.
 - Add financial ipmt/ppmt/irr/mirr/rate and correct npv discounting.
+- Add window functions kaiser/hanning/hamming/blackman/bartlett.
 
 ### Tests
 
-- 1364 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1369 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -25,7 +26,8 @@
   `test_floor_roots.lua` covers floor/float_power/roots/clip;
   `test_financial.lua` covers fv/pv/pmt/nper/npv;
   `test_atleast_nd_constants.lua` covers atleast_nd and constants;
-  `test_financial_more.lua` covers ipmt/ppmt/irr/mirr/rate.
+  `test_financial_more.lua` covers ipmt/ppmt/irr/mirr/rate;
+  `test_windows.lua` covers NumPy window functions.
 
 ## [0.30.0] — 2026-12-15
 

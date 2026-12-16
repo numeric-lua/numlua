@@ -1980,6 +1980,95 @@ function numlua.i0(value)
   end)
 end
 
+local function window_length(value, name)
+  if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+      value < 0 or value == math.huge or value == -math.huge then
+    error("numlua." .. name .. ": M must be a non-negative integer", 2)
+  end
+  return value
+end
+
+local function bessel_i0(argument)
+  local term, sum = 1, 1
+  local scaled = argument * argument / 4
+  for index = 1, 256 do
+    term = term * scaled / (index * index)
+    sum = sum + term
+    if math.abs(term) <= math.abs(sum) * 1e-16 then break end
+  end
+  return sum
+end
+
+function numlua.kaiser(M, beta)
+  M = window_length(M, "kaiser")
+  if type(beta) ~= "number" or beta ~= beta or beta == math.huge or
+      beta == -math.huge then
+    error("numlua.kaiser: beta must be a finite number", 2)
+  end
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local alpha = (M - 1) / 2
+  local denominator = bessel_i0(beta)
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    local ratio = (n - alpha) / alpha
+    local argument = beta * math.sqrt(math.max(0, 1 - ratio * ratio))
+    values[index] = bessel_i0(argument) / denominator
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.hanning(M)
+  M = window_length(M, "hanning")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    values[index] = 0.5 - 0.5 * math.cos(2 * math.pi * n / (M - 1))
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.hamming(M)
+  M = window_length(M, "hamming")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    values[index] = 0.54 - 0.46 * math.cos(2 * math.pi * n / (M - 1))
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.blackman(M)
+  M = window_length(M, "blackman")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    local angle = 2 * math.pi * n / (M - 1)
+    values[index] = 0.42 - 0.5 * math.cos(angle) + 0.08 * math.cos(2 * angle)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.bartlett(M)
+  M = window_length(M, "bartlett")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local half = (M - 1) / 2
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    values[index] = 1 - math.abs((n - half) / half)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
 local SMALLEST_SUBNORMAL = 2 ^ -1074
 
 local function nextafter_scalar(x, y)
