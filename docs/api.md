@@ -788,8 +788,9 @@ integer/estimator/edge entry per axis;
 
 ### `numlua.bitwise_and(left, right)`, `numlua.bitwise_or(left, right)`, `numlua.bitwise_xor(left, right)`, `numlua.invert(t)`, `numlua.bitwise_not`, `numlua.bitwise_invert`, `numlua.left_shift(left, right)`, `numlua.right_shift(left, right)`, `numlua.bitwise_left_shift`, `numlua.bitwise_right_shift`, `numlua.bitwise_count(t)`
 
-Apply elementwise bitwise operations with luatorch broadcasting. Results keep
-the promoted integer dtype (`bool`, `int8`, `uint8`, `int16`, or `int32`) and
+Apply elementwise bitwise operations with luatorch broadcasting. Integer Lua
+tables are converted to `int32` (values must fit) before the operation. Results
+keep the promoted integer dtype (`bool`, `int8`, `uint8`, `int16`, or `int32`) and
 wrap to that dtype's width. `invert`/`bitwise_not` are unary. Shift counts must
 be non-negative; shifts at or beyond the dtype width follow NumPy's zero/sign
 rules. `bitwise_count` returns the number of set bits as `uint8`. `int64` is

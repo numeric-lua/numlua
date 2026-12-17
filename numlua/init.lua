@@ -1289,7 +1289,41 @@ end
 
 local BITWISE_BITS = { int8 = 8, uint8 = 8, int16 = 16, int32 = 32 }
 
+local function bitwise_table_value(value, name)
+  if torch.is_tensor(value) or type(value) ~= "table" then return value end
+  local ok, converted = pcall(torch.tensor, value)
+  if not ok then
+    error("numlua." .. name .. ": input is not numeric", 3)
+  end
+  if converted:dtype() == "bool" then return converted end
+  if converted:is_floating_point() then
+    if converted:numel() > 0 and
+        not converted:eq(converted:trunc()):all():item() then
+      error("numlua." .. name .. ": inputs must be integers", 3)
+    end
+    if converted:numel() > 0 then
+      local lowest, highest = converted:min():item(), converted:max():item()
+      if lowest < -2147483648 or highest > 2147483647 then
+        error("numlua." .. name .. ": integer inputs must fit int32", 3)
+      end
+    end
+    return converted:to("int32")
+  end
+  if BITWISE_BITS[converted:dtype()] == nil then
+    if converted:numel() > 0 then
+      local lowest, highest = converted:min():item(), converted:max():item()
+      if lowest < -2147483648 or highest > 2147483647 then
+        error("numlua." .. name .. ": integer inputs must fit int32", 3)
+      end
+    end
+    return converted:to("int32")
+  end
+  return converted
+end
+
 local function bitwise_dtype(left, right, name)
+  left = bitwise_table_value(left, name)
+  right = bitwise_table_value(right, name)
   local dtype
   if torch.is_tensor(left) and torch.is_tensor(right) then
     dtype = numlua.result_type(left, right)

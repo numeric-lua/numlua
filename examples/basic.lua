@@ -179,6 +179,7 @@ print("expand_dims shape: " .. table.concat(
 print("unique unsorted: " .. table.concat(
   numlua.unique({ 3, 1, 3 }, { sorted = false }):totable(), ", "))
 print("greater table: " .. tostring(numlua.greater({ 1, 3 }, 2):get(2)))
+print("bitwise_and table: " .. numlua.bitwise_and({ 6 }, { 3 }):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
