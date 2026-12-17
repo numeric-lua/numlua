@@ -1095,6 +1095,8 @@ numbers produces a 0-D tensor.
 | `numlua.subtract(a, b)` | elementwise subtraction |
 | `numlua.multiply(a, b)` | elementwise multiplication |
 | `numlua.divide(a, b)` | elementwise true division |
+| `numlua.equal(a, b)` / `numlua.not_equal(a, b)` | elementwise equality predicates |
+| `numlua.greater(a, b)` / `greater_equal` / `less` / `less_equal` | elementwise ordering predicates |
 | `numlua.kaiser(M, beta)` / `hanning(M)` / `hamming(M)` / `blackman(M)` / `bartlett(M)` | window functions |
 | `numlua.boxcar(M)` / `triang(M)` / `cosine(M)` / `blackmanharris(M)` / `barthann(M)` | additional window functions |
 | `numlua.parzen(M)` / `nuttall(M)` / `bohman(M)` / `flattop(M)` / `exponential(M[, center[, tau]])` | more window functions |

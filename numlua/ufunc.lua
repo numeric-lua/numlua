@@ -58,6 +58,12 @@ local BINARY_METHODS = {
   maximum = "maximum",
   minimum = "minimum",
   remainder = "remainder",
+  equal = "eq",
+  not_equal = "ne",
+  greater = "gt",
+  greater_equal = "ge",
+  less = "lt",
+  less_equal = "le",
 }
 
 local function binary(left, right, name)
