@@ -5773,6 +5773,7 @@ local UNIQUE_OPTIONS = {
   return_inverse = true,
   return_counts = true,
   axis = true,
+  sorted = true,
 }
 
 local function unique_row_key(value)
@@ -5821,18 +5822,24 @@ local function unique_axis(t, dim, options)
   for index = 1, count do row_values[index] = rows:select(1, index):totable() end
   local order = {}
   for index = 1, count do order[index] = index end
-  table.sort(order, function(left, right)
-    return unique_row_less(row_values[left], row_values[right])
-  end)
+  if options.sorted ~= false then
+    table.sort(order, function(left, right)
+      return unique_row_less(row_values[left], row_values[right])
+    end)
+  end
 
   local reps, keys, slots, firsts, counts = {}, {}, {}, {}, {}
   for _, original in ipairs(order) do
     local key = row_values[original]
     local slot
-    if #keys > 0 and unique_row_equal(keys[#keys], key,
-        options.equal_nan == true) then
-      slot = #keys
-    else
+    for candidate = 1, #keys do
+      if unique_row_equal(keys[candidate], key,
+          options.equal_nan == true) then
+        slot = candidate
+        break
+      end
+    end
+    if slot == nil then
       keys[#keys + 1] = key
       reps[#reps + 1] = original
       slot = #keys
@@ -5910,7 +5917,56 @@ function numlua.unique(t, options)
   local want_inverse = options.return_inverse == true
   local want_counts = options.return_counts == true
   local flat = t:reshape({ t:numel() })
-  local values, inverse, counts = flat:unique(
+  local values, inverse, counts
+  if options.sorted == false then
+    local items = flat:totable()
+    local keys, slots, firsts, count_list = {}, {}, {}, {}
+    for position = 1, #items do
+      local item = items[position]
+      local slot
+      for candidate = 1, #keys do
+        local a, b = keys[candidate], item
+        if a == b then
+          slot = candidate
+          break
+        end
+        if options.equal_nan and type(a) == "number" and a ~= a and
+            type(b) == "number" and b ~= b then
+          slot = candidate
+          break
+        end
+      end
+      if slot == nil then
+        keys[#keys + 1] = item
+        slot = #keys
+        firsts[slot] = position
+        count_list[slot] = 0
+      end
+      slots[position] = slot
+      count_list[slot] = count_list[slot] + 1
+    end
+    values = torch.tensor(keys, { dtype = t:dtype() })
+    inverse = torch.tensor(slots, { dtype = "int64" })
+    counts = want_counts and
+      torch.tensor(count_list, { dtype = "int64" }) or nil
+    if want_index then
+      local index = torch.tensor(firsts, { dtype = "int64" })
+      if not (want_inverse or want_counts) then return values, index end
+      local result = { values, index }
+      if want_inverse then result[#result + 1] = inverse end
+      if want_counts then result[#result + 1] = counts end
+      return unpack(result, 1, #result)
+    end
+    if want_inverse then
+      inverse = inverse:reshape(t:dim() == 0 and { 1 } or t:sizes())
+    end
+    if not (want_index or want_inverse or want_counts) then return values end
+    local result = { values }
+    if want_inverse then result[#result + 1] = inverse end
+    if want_counts then result[#result + 1] = counts end
+    return unpack(result, 1, #result)
+  end
+  values, inverse, counts = flat:unique(
     true, want_index or want_inverse or options.equal_nan, want_counts)
   if options.equal_nan and inverse ~= nil then
     local dtype = t:dtype()
@@ -5977,32 +6033,36 @@ function numlua.unique(t, options)
   return unpack(result, 1, #result)
 end
 
-function numlua.unique_values(t, axis, equal_nan)
+function numlua.unique_values(t, axis, equal_nan, sorted)
   t = shape_array_like(t, "unique_values")
-  return numlua.unique(t, { axis = axis, equal_nan = equal_nan })
+  return numlua.unique(t, {
+    axis = axis, equal_nan = equal_nan, sorted = sorted,
+  })
 end
 
-function numlua.unique_counts(t, axis, equal_nan)
+function numlua.unique_counts(t, axis, equal_nan, sorted)
   t = shape_array_like(t, "unique_counts")
   local values, counts = numlua.unique(t, {
     axis = axis, equal_nan = equal_nan, return_counts = true,
+    sorted = sorted,
   })
   return values, counts
 end
 
-function numlua.unique_inverse(t, axis, equal_nan)
+function numlua.unique_inverse(t, axis, equal_nan, sorted)
   t = shape_array_like(t, "unique_inverse")
   local values, inverse = numlua.unique(t, {
     axis = axis, equal_nan = equal_nan, return_inverse = true,
+    sorted = sorted,
   })
   return values, inverse
 end
 
-function numlua.unique_all(t, axis, equal_nan)
+function numlua.unique_all(t, axis, equal_nan, sorted)
   t = shape_array_like(t, "unique_all")
   return numlua.unique(t, {
     axis = axis, equal_nan = equal_nan, return_index = true,
-    return_inverse = true, return_counts = true,
+    return_inverse = true, return_counts = true, sorted = sorted,
   })
 end
 

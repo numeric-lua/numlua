@@ -287,6 +287,7 @@ local files = {
   "test_windows_general.lua",
   "test_require_aliases.lua",
   "test_expand_cheb_kind.lua",
+  "test_unique_unsorted.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

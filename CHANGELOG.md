@@ -19,10 +19,11 @@
 - Add gaussian/general_gaussian/general_cosine/general_hamming and euler_gamma.
 - Add asarray_chkfinite/require and linalg.cross/matmul/outer aliases.
 - Add expand_dims/chebwin, sort/argsort kind, and extended finfo fields.
+- Add `sorted=false` support to unique and unique_* wrappers.
 
 ### Tests
 
-- 1394 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1399 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -37,7 +38,8 @@
   `test_windows_extra.lua` covers parzen/nuttall/bohman/flattop/exponential;
   `test_windows_general.lua` covers gaussian/general windows;
   `test_require_aliases.lua` covers require/chkfinite and linalg aliases;
-  `test_expand_cheb_kind.lua` covers expand_dims/chebwin/kind/finfo.
+  `test_expand_cheb_kind.lua` covers expand_dims/chebwin/kind/finfo;
+  `test_unique_unsorted.lua` covers unique sorted=false.
 
 ## [0.30.0] — 2026-12-15
 

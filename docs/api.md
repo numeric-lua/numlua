@@ -1459,7 +1459,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.argsort(t[, axis[, descending[, stable]]])` | tensor/table/number; 1-based indices; at least 1-D input |
 | `numlua.msort(t)` | sort along the first axis |
 | `numlua.sort(t[, axis[, descending[, stable]]])` | tensor/table/number; sorted values; last axis by default |
-| `numlua.unique(t[, options])` | sorted unique values, flat or along an axis, with optional index/inverse/counts |
+| `numlua.unique(t[, options])` | unique values (sorted or `sorted=false`), optionally with index/inverse/counts |
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
 | `numlua.take(t, indices[, axis[, mode]])` | `indices` may be a number/table/tensor; flatten when `axis` is omitted; `mode` is `"raise"`/`"wrap"`/`"clip"` |
@@ -1604,8 +1604,9 @@ slot; `counts` gives each slice's multiplicity. Values keep the input dtype,
 index results are `int64`, and requested results follow NumPy's fixed order:
 `values[, index[, inverse[, counts]]]`. Unknown options, non-boolean flags, and
 invalid axes raise a `numlua.unique:` error. `equal_nan = true` collapses NaNs
-in the flat form and treats NaN-containing rows as equal along an axis; there is
-no unsorted mode.
+in the flat form and treats NaN-containing rows as equal along an axis.
+`sorted = false` preserves first-occurrence order while keeping the same
+index/inverse/count conventions.
 
 ```lua
 local a = numlua.array({ { 3, 1, 2 }, { 3, 2, 1 } })
@@ -1620,12 +1621,13 @@ local values, index, inverse, counts = numlua.unique(a, {
 -- counts  = {2, 2, 2}
 ```
 
-### `numlua.unique_values(t[, axis[, equal_nan]])`, `numlua.unique_counts(t[, axis[, equal_nan]])`, `numlua.unique_inverse(t[, axis[, equal_nan]])`, `numlua.unique_all(t[, axis[, equal_nan]])`
+### `numlua.unique_values(t[, axis[, equal_nan[, sorted]]])`, `numlua.unique_counts(t[, axis[, equal_nan[, sorted]]])`, `numlua.unique_inverse(t[, axis[, equal_nan[, sorted]]])`, `numlua.unique_all(t[, axis[, equal_nan[, sorted]]])`
 
 NumPy 2.0 convenience wrappers over `numlua.unique`. `unique_values` returns
 values; `unique_counts` returns `values, counts`; `unique_inverse` returns
 `values, inverse`; `unique_all` returns `values, index, inverse, counts`.
-The optional `axis` is 1-based.
+The optional `axis` is 1-based; `sorted = false` preserves first-occurrence
+order.
 
 ### `numlua.concat(tensors[, axis])`
 
