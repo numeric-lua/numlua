@@ -290,6 +290,7 @@ local files = {
   "test_unique_unsorted.lua",
   "test_comparison_ufuncs.lua",
   "test_bitwise_tables.lua",
+  "test_gcd_full.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

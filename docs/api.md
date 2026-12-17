@@ -1192,7 +1192,7 @@ numbers produces a 0-D tensor.
 | `numlua.fmin(a, b)` / `numlua.fmax(a, b)` | NaN-ignoring minimum/maximum |
 | `numlua.signbit(t)` | boolean sign-bit mask, including negative zero |
 | `numlua.divmod(a, b)` | returns floor quotient and matching remainder |
-| `numlua.gcd(a, b)` / `numlua.lcm(a, b)` | small-integer gcd/lcm |
+| `numlua.gcd(a, b)` / `numlua.lcm(a, b)` | integer/table/array-like gcd/lcm with broadcasting |
 
 ```lua
 local a = numlua.array({ 1, 2, 3 })
@@ -2823,8 +2823,8 @@ dtype, or backend constraints are forwarded as-is.
   keep floating input dtypes and promote non-floating input to `float32`;
   `ldexp` requires integer exponents; `frexp` returns an `int32` exponent.
   `fmin`/`fmax` preserve integer/bool dtypes, `signbit` returns `bool`,
-  `divmod` uses floor semantics, and `gcd`/`lcm` accept only
-  `int8`/`uint8`/`int16`.
+  `divmod` uses floor semantics, and `gcd`/`lcm` support signed/unsigned
+  integer dtypes through `int64` and promote mixed dtypes via `result_type`.
 - `histogram` edges are `float64`; `auto`/`fd`/`sturges`/`scott`/`rice`/`sqrt`
   bin estimators are supported, explicit edges must be strictly increasing, and
   `range` cannot be combined with explicit edges. `histogram2d` accepts

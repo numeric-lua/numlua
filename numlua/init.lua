@@ -1907,29 +1907,54 @@ function numlua.divmod(left, right)
     torch.tensor(remainder, { dtype = dtype }):reshape(a:sizes())
 end
 
-local function gcd_values(left, right, name)
-  for _, value in ipairs({ left, right }) do
-    if type(value) ~= "number" or value % 1 ~= 0 then
+local GCD_DTYPES = {
+  int8 = true, uint8 = true, int16 = true, int32 = true, int64 = true,
+}
+
+local function gcd_operand(value, name)
+  if torch.is_tensor(value) then
+    if not GCD_DTYPES[value:dtype()] then
+      error("numlua." .. name .. ": only integer dtypes are supported", 2)
+    end
+    return value
+  end
+  if type(value) == "number" then
+    if value ~= value or value % 1 ~= 0 or value == math.huge or
+        value == -math.huge then
       error("numlua." .. name .. ": operands must be integers", 2)
     end
+    if value >= -2147483648 and value <= 2147483647 then
+      return torch.tensor(value, { dtype = "int32" })
+    end
+    return torch.tensor(value, { dtype = "int64" })
   end
-  local a, b = math.abs(left), math.abs(right)
-  while b ~= 0 do a, b = b, a % b end
-  return a
+  if type(value) == "table" then
+    local converted = bitwise_table_value(value, name)
+    if converted:dtype() == "bool" then
+      error("numlua." .. name .. ": only integer dtypes are supported", 2)
+    end
+    return converted
+  end
+  error("numlua." .. name .. ": operands must be tensors, tables, or integers",
+    2)
 end
 
 local function gcd_lcm(left, right, name, lcm)
-  local dtype = numeric_result_dtype(left, right)
-  if dtype ~= "int8" and dtype ~= "uint8" and dtype ~= "int16" then
-    error("numlua." .. name .. ": only int8/uint8/int16 are supported", 2)
+  local a = gcd_operand(left, name)
+  local b = gcd_operand(right, name)
+  local dtype = numlua.result_type(a, b)
+  if not GCD_DTYPES[dtype] then
+    error("numlua." .. name .. ": only integer dtypes are supported", 2)
   end
-  return binary_numeric(left, right, name, function(a, b)
-    local divisor = gcd_values(a, b, name)
-    if not lcm then return wrap_integer(divisor, dtype) end
-    if divisor == 0 then return 0 end
-    local result = (math.abs(a) / divisor) * math.abs(b)
-    return wrap_integer(result, dtype)
-  end)
+  a, b = a:to(dtype), b:to(dtype)
+  a, b = numlua.broadcast_arrays(a, b)
+  local shape = a:sizes()
+  local flat_a = a:reshape({ a:numel() })
+  local flat_b = b:reshape({ b:numel() })
+  local result
+  if lcm then result = torch.lcm(flat_a, flat_b)
+  else result = torch.gcd(flat_a, flat_b) end
+  return result:reshape(shape)
 end
 
 function numlua.gcd(left, right)

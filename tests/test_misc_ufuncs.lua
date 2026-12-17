@@ -41,12 +41,12 @@ test("gcd/lcm operate on small integer dtypes", function()
   assert_tensor(numlua.lcm(numlua.array({ 12, 0 },
     { dtype = "int16" }), numlua.array({ 18, 5 },
     { dtype = "int16" })), { 36, 0 })
-  assert_error(function() numlua.gcd(numlua.array({ 1 },
-    { dtype = "int32" }), 1) end, "int8/uint8/int16")
+  assert_eq(numlua.gcd(numlua.array({ 1 }, { dtype = "int32" }), 1):item(),
+    1)
 end)
 
 test("fmin/fmax and divmod validate dtype boundaries", function()
   assert_error(function() numlua.divmod(numlua.array({ true },
     { dtype = "bool" }), true) end, "boolean")
-  assert_error(function() numlua.gcd(1.5, 2) end, "int8/uint8/int16")
+  assert_error(function() numlua.gcd(1.5, 2) end, "integers")
 end)
