@@ -2069,6 +2069,70 @@ function numlua.bartlett(M)
   return torch.tensor(values, { dtype = "float64" })
 end
 
+function numlua.boxcar(M)
+  M = window_length(M, "boxcar")
+  local values = {}
+  for index = 1, M do values[index] = 1 end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.triang(M)
+  M = window_length(M, "triang")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  for index = 1, M do
+    local n = index
+    if M % 2 == 0 then
+      local w = (2 * n - 1) / M
+      values[index] = 1 - math.abs(w - 1)
+    else
+      values[index] = 1 - math.abs((2 * n - 1 - M) / (M + 1))
+    end
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.cosine(M)
+  M = window_length(M, "cosine")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    values[index] = math.sin(math.pi * n / (M - 1))
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.blackmanharris(M)
+  M = window_length(M, "blackmanharris")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local a0, a1, a2, a3 = 0.35875, 0.48829, 0.14128, 0.01168
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    local angle = 2 * math.pi * n / (M - 1)
+    values[index] = a0 - a1 * math.cos(angle) + a2 * math.cos(2 * angle) -
+      a3 * math.cos(3 * angle)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.barthann(M)
+  M = window_length(M, "barthann")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  for index = 1, M do
+    local x = (index - 1) / (M - 1)
+    values[index] = 0.62 - 0.48 * math.abs(x - 0.5) -
+      0.38 * math.cos(2 * math.pi * x)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
 local SMALLEST_SUBNORMAL = 2 ^ -1074
 
 local function nextafter_scalar(x, y)
