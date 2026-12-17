@@ -15,10 +15,11 @@
 - Add financial ipmt/ppmt/irr/mirr/rate and correct npv discounting.
 - Add window functions kaiser/hanning/hamming/blackman/bartlett.
 - Add boxcar/triang/cosine/blackmanharris/barthann windows.
+- Add parzen/nuttall/bohman/flattop/exponential windows.
 
 ### Tests
 
-- 1374 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1379 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -29,7 +30,8 @@
   `test_atleast_nd_constants.lua` covers atleast_nd and constants;
   `test_financial_more.lua` covers ipmt/ppmt/irr/mirr/rate;
   `test_windows.lua` covers NumPy window functions;
-  `test_windows_more.lua` covers additional NumPy windows.
+  `test_windows_more.lua` covers additional NumPy windows;
+  `test_windows_extra.lua` covers parzen/nuttall/bohman/flattop/exponential.
 
 ## [0.30.0] — 2026-12-15
 

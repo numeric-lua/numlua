@@ -170,6 +170,7 @@ print("atleast_nd rank: " .. numlua.ndim(numlua.atleast_nd({ 1, 2 }, 3)))
 print("irr table: " .. numlua.irr({ -100, 60, 60 }):item())
 print("hanning center: " .. numlua.hanning(5):get(3))
 print("triang center: " .. numlua.triang(5):get(3))
+print("exponential center: " .. numlua.exponential(3):get(2))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

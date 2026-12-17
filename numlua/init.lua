@@ -2133,6 +2133,92 @@ function numlua.barthann(M)
   return torch.tensor(values, { dtype = "float64" })
 end
 
+function numlua.parzen(M)
+  M = window_length(M, "parzen")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  local half = M / 2
+  local center = (M - 1) / 2
+  for index = 1, M do
+    local offset = math.abs((index - 1) - center)
+    local value
+    if offset > M / 4 then
+      value = 2 * (1 - offset / half) ^ 3
+    else
+      local ratio = offset / half
+      value = 1 - 6 * ratio * ratio + 6 * ratio * ratio * ratio
+    end
+    values[index] = value
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+local function cosine_sum_window(M, coefficients, name)
+  M = window_length(M, name)
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    local angle = 2 * math.pi * n / (M - 1)
+    local value = 0
+    for term = 1, #coefficients do
+      local sign = ((term - 1) % 2 == 0) and 1 or -1
+      value = value + sign * coefficients[term] *
+        math.cos((term - 1) * angle)
+    end
+    values[index] = value
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.nuttall(M)
+  return cosine_sum_window(M,
+    { 0.355768, 0.487396, 0.144232, 0.012604 }, "nuttall")
+end
+
+function numlua.flattop(M)
+  return cosine_sum_window(M,
+    { 0.21557895, 0.41663158, 0.277263158, 0.083578947, 0.006947368 },
+    "flattop")
+end
+
+function numlua.bohman(M)
+  M = window_length(M, "bohman")
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  local half = (M - 1) / 2
+  for index = 1, M do
+    local x = math.abs((index - 1) - half) / half
+    values[index] = (1 - x) * math.cos(math.pi * x) +
+      math.sin(math.pi * x) / math.pi
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.exponential(M, center, tau)
+  M = window_length(M, "exponential")
+  tau = tau == nil and 1.0 or tau
+  if type(tau) ~= "number" or tau ~= tau or tau <= 0 or
+      tau == math.huge then
+    error("numlua.exponential: tau must be a positive finite number", 2)
+  end
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  if center == nil then center = (M - 1) / 2 end
+  if type(center) ~= "number" or center ~= center or
+      center == math.huge or center == -math.huge then
+    error("numlua.exponential: center must be a finite number or nil", 2)
+  end
+  local values = {}
+  for index = 1, M do
+    values[index] = math.exp(-math.abs((index - 1) - center) / tau)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
 local SMALLEST_SUBNORMAL = 2 ^ -1074
 
 local function nextafter_scalar(x, y)

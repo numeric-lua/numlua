@@ -283,6 +283,7 @@ local files = {
   "test_financial_more.lua",
   "test_windows.lua",
   "test_windows_more.lua",
+  "test_windows_extra.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

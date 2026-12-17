@@ -1097,6 +1097,7 @@ numbers produces a 0-D tensor.
 | `numlua.divide(a, b)` | elementwise true division |
 | `numlua.kaiser(M, beta)` / `hanning(M)` / `hamming(M)` / `blackman(M)` / `bartlett(M)` | window functions |
 | `numlua.boxcar(M)` / `triang(M)` / `cosine(M)` / `blackmanharris(M)` / `barthann(M)` | additional window functions |
+| `numlua.parzen(M)` / `nuttall(M)` / `bohman(M)` / `flattop(M)` / `exponential(M[, center[, tau]])` | more window functions |
 | `numlua.fv(rate, nper, pmt, pv[, when])` / `pv` / `pmt` / `nper` | financial value helpers |
 | `numlua.ipmt(rate, per, nper, pv[, fv[, when]])` / `numlua.ppmt` | interest/principal portions |
 | `numlua.irr(values[, guess])` / `numlua.mirr(values, fin, rein)` | IRR/MIRR cash-flow helpers |
