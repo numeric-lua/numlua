@@ -1098,6 +1098,7 @@ numbers produces a 0-D tensor.
 | `numlua.kaiser(M, beta)` / `hanning(M)` / `hamming(M)` / `blackman(M)` / `bartlett(M)` | window functions |
 | `numlua.boxcar(M)` / `triang(M)` / `cosine(M)` / `blackmanharris(M)` / `barthann(M)` | additional window functions |
 | `numlua.parzen(M)` / `nuttall(M)` / `bohman(M)` / `flattop(M)` / `exponential(M[, center[, tau]])` | more window functions |
+| `numlua.chebwin(M, at)` | Dolph-Chebyshev window |
 | `numlua.gaussian(M, std)` / `general_gaussian(M, p, sig)` / `general_cosine(M, a[, sym])` / `general_hamming(M, alpha[, sym])` | Gaussian and general cosine windows |
 | `numlua.fv(rate, nper, pmt, pv[, when])` / `pv` / `pmt` / `nper` | financial value helpers |
 | `numlua.ipmt(rate, per, nper, pv[, fv[, when]])` / `numlua.ppmt` | interest/principal portions |
@@ -1150,6 +1151,7 @@ numbers produces a 0-D tensor.
 | `numlua.permuted(t[, axes])` | alias of `transpose` |
 | `numlua.linalg.vecdot` / `linalg.trace` / `linalg.diagonal` / `linalg.matrix_transpose` | linalg aliases |
 | `numlua.atleast_nd(t, ndim[, copy])` | promote to at least `ndim` dimensions |
+| `numlua.expand_dims(t, axes)` | insert size-1 dimensions at 1-based axes |
 | `numlua.pi` / `numlua.e` / `numlua.euler_gamma` / `numlua.inf` / `numlua.nan` | NumPy numeric constants |
 | `numlua.rank` / `numlua.alen` | aliases of `ndim` / `size` |
 | `numlua.asscalar(t)` | extract a single-element array as a Lua value |
@@ -1571,7 +1573,9 @@ using the last axis by default like `np.sort`. `axis` may be negative. Passing
 `descending = true` is a numlua extension that matches
 `numlua.argsort(t, axis, true)`, and the result owns independent storage.
 `stable = true` preserves original tie order and materializes indices per
-slice; NumPy's `kind` argument is not implemented.
+slice. `kind` accepts `"quicksort"`, `"mergesort"`, `"heapsort"`, or
+`"stable"`; `"stable"`/`"mergesort"` enable the tie-preserving path, and a
+string in the `stable` slot is also interpreted as `kind`.
 Inputs below 1-D are rejected, matching `argsort`; use `numlua.ravel` first if a
 flat sort is wanted.
 

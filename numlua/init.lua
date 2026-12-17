@@ -2294,6 +2294,62 @@ function numlua.general_hamming(M, alpha, sym)
   return numlua.general_cosine(M, { alpha, alpha - 1 }, sym)
 end
 
+local function cosh_value(x)
+  return (math.exp(x) + math.exp(-x)) / 2
+end
+
+local function acosh_value(x)
+  return math.log(x + math.sqrt(x * x - 1))
+end
+
+local function chebyshev_poly(order, x)
+  if math.abs(x) <= 1 then
+    return math.cos(order * math.acos(x))
+  end
+  local magnitude = cosh_value(order * acosh_value(math.abs(x)))
+  if x > 0 or order % 2 == 0 then return magnitude end
+  return -magnitude
+end
+
+function numlua.chebwin(M, at)
+  M = window_length(M, "chebwin")
+  if type(at) ~= "number" or at ~= at or at == math.huge or
+      at == -math.huge then
+    error("numlua.chebwin: at must be a finite number", 2)
+  end
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  if at <= 0 then
+    local ones = {}
+    for index = 1, M do ones[index] = 1 end
+    return torch.tensor(ones, { dtype = "float64" })
+  end
+  local order = M - 1
+  local beta = cosh_value(acosh_value(10 ^ (at / 20)) / order)
+  local denominator = chebyshev_poly(order, beta)
+  local spectrum = {}
+  for index = 0, M - 1 do
+    local x = beta * math.cos(math.pi * index / M)
+    spectrum[index] = chebyshev_poly(order, x) / denominator
+  end
+  local values = {}
+  local peak = 0
+  for index = 0, M - 1 do
+    local sum = 0
+    for k = 0, M - 1 do
+      sum = sum + spectrum[k] *
+        math.cos(2 * math.pi * k * (index - order / 2) / M)
+    end
+    local value = sum / M
+    values[index + 1] = value
+    if math.abs(value) > peak then peak = math.abs(value) end
+  end
+  if peak ~= 0 then
+    for index = 1, M do values[index] = values[index] / peak end
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
 local SMALLEST_SUBNORMAL = 2 ^ -1074
 
 local function nextafter_scalar(x, y)
@@ -7356,10 +7412,14 @@ local FINFO_RANGES = {
   float32 = {
     eps = 2 ^ -23, tiny = 2 ^ -126,
     max = 3.4028234663852886e38,
+    machep = -23, negep = -24, minexp = -126, maxexp = 128,
+    precision = 6, resolution = 1e-6, nmant = 23,
   },
   float64 = {
     eps = 2 ^ -52, tiny = 2 ^ -1022,
     max = 1.7976931348623157e308,
+    machep = -52, negep = -53, minexp = -1022, maxexp = 1024,
+    precision = 15, resolution = 1e-15, nmant = 52,
   },
 }
 
@@ -7375,6 +7435,13 @@ function numlua.finfo(dtype)
     tiny = range.tiny,
     max = range.max,
     min = -range.max,
+    machep = range.machep,
+    negep = range.negep,
+    minexp = range.minexp,
+    maxexp = range.maxexp,
+    precision = range.precision,
+    resolution = range.resolution,
+    nmant = range.nmant,
   }
 end
 
@@ -7561,11 +7628,17 @@ function numlua.iinfo(rep)
 end
 
 local FLOAT_INFO = {
-  float16 = { bits = 16, eps = 2 ^ -10, tiny = 2 ^ -14, max = 65504 },
+  float16 = { bits = 16, eps = 2 ^ -10, tiny = 2 ^ -14, max = 65504,
+    machep = -10, negep = -11, minexp = -14, maxexp = 16,
+    precision = 3, resolution = 1e-3, nmant = 10 },
   float32 = { bits = 32, eps = 2 ^ -23, tiny = 2 ^ -126,
-    max = 3.4028234663852886e38 },
+    max = 3.4028234663852886e38,
+    machep = -23, negep = -24, minexp = -126, maxexp = 128,
+    precision = 6, resolution = 1e-6, nmant = 23 },
   float64 = { bits = 64, eps = 2 ^ -52, tiny = 2 ^ -1022,
-    max = 1.7976931348623157e308 },
+    max = 1.7976931348623157e308,
+    machep = -52, negep = -53, minexp = -1022, maxexp = 1024,
+    precision = 15, resolution = 1e-15, nmant = 52 },
 }
 
 function numlua.finfo(rep)
@@ -7577,6 +7650,9 @@ function numlua.finfo(rep)
   return {
     dtype = name, kind = "f", bits = info.bits, eps = info.eps,
     tiny = info.tiny, max = info.max, min = -info.max,
+    machep = info.machep, negep = info.negep, minexp = info.minexp,
+    maxexp = info.maxexp, precision = info.precision,
+    resolution = info.resolution, nmant = info.nmant,
   }
 end
 
@@ -8814,6 +8890,44 @@ function numlua.npv(rate, values)
     result[index] = total
   end
   return torch.tensor(result, { dtype = "float64" }):reshape(rates:sizes())
+end
+
+function numlua.expand_dims(t, axes)
+  t = shape_array_like(t, "expand_dims")
+  local raw = type(axes) == "table" and axes or { axes }
+  if #raw == 0 then
+    error("numlua.expand_dims expects at least one axis", 2)
+  end
+  local ndim = t:dim()
+  local target = ndim + #raw
+  local positions = {}
+  local seen = {}
+  for index = 1, #raw do
+    local axis = raw[index]
+    if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 then
+      error("numlua.expand_dims: axes must be integers", 2)
+    end
+    if axis < 0 then axis = axis + target + 1 end
+    if axis < 1 or axis > target or seen[axis] then
+      error("numlua.expand_dims: axes must be unique and in range", 2)
+    end
+    seen[axis] = true
+    positions[#positions + 1] = axis
+  end
+  table.sort(positions)
+  local shape = {}
+  local source = 1
+  local next_position = 1
+  for position = 1, target do
+    if positions[next_position] == position then
+      shape[position] = 1
+      next_position = next_position + 1
+    else
+      shape[position] = t:size(source)
+      source = source + 1
+    end
+  end
+  return t:reshape(shape)
 end
 
 function numlua.atleast_nd(t, ndim, copy)

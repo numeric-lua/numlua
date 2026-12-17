@@ -174,6 +174,8 @@ print("exponential center: " .. numlua.exponential(3):get(2))
 print("gaussian center: " .. numlua.gaussian(5, 1):get(3))
 print("require dtype: " .. numlua.dtype(
   numlua.require({ 1, 2 }, "float64")))
+print("expand_dims shape: " .. table.concat(
+  numlua.shape(numlua.expand_dims({ 1, 2 }, 1)), " x "))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
