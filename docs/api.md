@@ -1117,6 +1117,9 @@ numbers produces a 0-D tensor.
 | `numlua.r_(...)` / `numlua.c_(...)` | row/column concatenation helpers |
 | `numlua.vdot(a, b)` | top-level alias of `linalg.vdot` |
 | `numlua.asanyarray(value[, opts])` | alias of `asarray` |
+| `numlua.asarray_chkfinite(value[, dtype[, order]])` | convert and reject NaN/inf |
+| `numlua.require(value[, dtype[, requirements]])` | convert dtype/layout requirements |
+| `numlua.linalg.cross` / `matmul` / `outer` | linalg aliases |
 | `numlua.conjugate(t)` | alias of `conj` |
 | `numlua.true_divide(a, b)` | alias of `divide` |
 | `numlua.real_if_close(t[, tol])` | real-only identity conversion |

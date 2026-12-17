@@ -9023,11 +9023,50 @@ function numlua.c_(...)
   return numlua.column_stack({ ... })
 end
 
+function numlua.asarray_chkfinite(value, dtype, order)
+  local opts = { dtype = dtype, order = order }
+  local result = numlua.asarray(value, opts)
+  if result:is_floating_point() and
+      not result:isfinite():all():item() then
+    error("numlua.asarray_chkfinite: array must not contain infs or NaNs", 2)
+  end
+  return result
+end
+
+function numlua.require(value, dtype, requirements)
+  if requirements ~= nil then
+    if type(requirements) == "string" then requirements = { requirements } end
+    if type(requirements) ~= "table" then
+      error("numlua.require: requirements must be a string, table, or nil", 2)
+    end
+    for _, requirement in ipairs(requirements) do
+      if requirement == "F" or requirement == "W" then
+        error("numlua.require: Fortran/custom-strided layout is not supported",
+          2)
+      end
+      if requirement ~= "C" and requirement ~= "A" and requirement ~= "O" and
+          requirement ~= "E" then
+        error("numlua.require: unknown requirement '" ..
+          tostring(requirement) .. "'", 2)
+      end
+    end
+  end
+  local opts = {}
+  if dtype ~= nil then opts.dtype = dtype end
+  for _, requirement in ipairs(requirements or {}) do
+    if requirement == "C" then opts.order = "C" end
+  end
+  return numlua.asarray(value, opts)
+end
+
 numlua.asanyarray = numlua.asarray
 
 numlua.linalg = linalg
 numlua.vdot = numlua.linalg.vdot
 numlua.linalg.vecdot = numlua.vecdot
+numlua.linalg.cross = numlua.cross
+numlua.linalg.matmul = numlua.matmul
+numlua.linalg.outer = numlua.outer
 numlua.linalg.trace = numlua.trace
 numlua.linalg.diagonal = numlua.diagonal
 numlua.linalg.matrix_transpose = numlua.matrix_transpose

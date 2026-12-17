@@ -17,10 +17,11 @@
 - Add boxcar/triang/cosine/blackmanharris/barthann windows.
 - Add parzen/nuttall/bohman/flattop/exponential windows.
 - Add gaussian/general_gaussian/general_cosine/general_hamming and euler_gamma.
+- Add asarray_chkfinite/require and linalg.cross/matmul/outer aliases.
 
 ### Tests
 
-- 1384 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1389 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -33,7 +34,8 @@
   `test_windows.lua` covers NumPy window functions;
   `test_windows_more.lua` covers additional NumPy windows;
   `test_windows_extra.lua` covers parzen/nuttall/bohman/flattop/exponential;
-  `test_windows_general.lua` covers gaussian/general windows.
+  `test_windows_general.lua` covers gaussian/general windows;
+  `test_require_aliases.lua` covers require/chkfinite and linalg aliases.
 
 ## [0.30.0] — 2026-12-15
 
