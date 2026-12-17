@@ -2219,6 +2219,81 @@ function numlua.exponential(M, center, tau)
   return torch.tensor(values, { dtype = "float64" })
 end
 
+function numlua.gaussian(M, std)
+  M = window_length(M, "gaussian")
+  if type(std) ~= "number" or std ~= std or std <= 0 or std == math.huge then
+    error("numlua.gaussian: std must be a positive finite number", 2)
+  end
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  local center = (M - 1) / 2
+  for index = 1, M do
+    local offset = ((index - 1) - center) / std
+    values[index] = math.exp(-0.5 * offset * offset)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.general_gaussian(M, p, sig)
+  M = window_length(M, "general_gaussian")
+  if type(p) ~= "number" or p ~= p or p <= 0 or p == math.huge then
+    error("numlua.general_gaussian: p must be positive and finite", 2)
+  end
+  if type(sig) ~= "number" or sig ~= sig or sig <= 0 or sig == math.huge then
+    error("numlua.general_gaussian: sig must be positive and finite", 2)
+  end
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local values = {}
+  local center = (M - 1) / 2
+  for index = 1, M do
+    local offset = math.abs(((index - 1) - center) / sig)
+    values[index] = math.exp(-0.5 * offset ^ (2 * p))
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.general_cosine(M, a, sym)
+  M = window_length(M, "general_cosine")
+  if type(a) ~= "table" or #a == 0 then
+    error("numlua.general_cosine: a must be a non-empty coefficient table", 2)
+  end
+  if sym ~= nil and type(sym) ~= "boolean" then
+    error("numlua.general_cosine: sym must be a boolean or nil", 2)
+  end
+  if sym == nil then sym = true end
+  local coefficients = {}
+  for index = 1, #a do
+    local value = a[index]
+    if type(value) ~= "number" then
+      error("numlua.general_cosine: coefficients must be numeric", 2)
+    end
+    coefficients[index] = value
+  end
+  if M == 0 then return torch.tensor({}, { dtype = "float64" }) end
+  if M == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  local denominator = sym and (M - 1) or M
+  local values = {}
+  for index = 1, M do
+    local n = index - 1
+    local value = 0
+    for term = 1, #coefficients do
+      value = value + coefficients[term] *
+        math.cos(2 * math.pi * (term - 1) * n / denominator)
+    end
+    values[index] = value
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function numlua.general_hamming(M, alpha, sym)
+  if type(alpha) ~= "number" then
+    error("numlua.general_hamming: alpha must be a number", 2)
+  end
+  return numlua.general_cosine(M, { alpha, alpha - 1 }, sym)
+end
+
 local SMALLEST_SUBNORMAL = 2 ^ -1074
 
 local function nextafter_scalar(x, y)
@@ -8761,6 +8836,7 @@ end
 
 numlua.pi = math.pi
 numlua.e = math.exp(1)
+numlua.euler_gamma = 0.577215664901532860606512090082402431
 numlua.inf = math.huge
 numlua.nan = 0 / 0
 

@@ -284,6 +284,7 @@ local files = {
   "test_windows.lua",
   "test_windows_more.lua",
   "test_windows_extra.lua",
+  "test_windows_general.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

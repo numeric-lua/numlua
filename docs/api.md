@@ -1098,6 +1098,7 @@ numbers produces a 0-D tensor.
 | `numlua.kaiser(M, beta)` / `hanning(M)` / `hamming(M)` / `blackman(M)` / `bartlett(M)` | window functions |
 | `numlua.boxcar(M)` / `triang(M)` / `cosine(M)` / `blackmanharris(M)` / `barthann(M)` | additional window functions |
 | `numlua.parzen(M)` / `nuttall(M)` / `bohman(M)` / `flattop(M)` / `exponential(M[, center[, tau]])` | more window functions |
+| `numlua.gaussian(M, std)` / `general_gaussian(M, p, sig)` / `general_cosine(M, a[, sym])` / `general_hamming(M, alpha[, sym])` | Gaussian and general cosine windows |
 | `numlua.fv(rate, nper, pmt, pv[, when])` / `pv` / `pmt` / `nper` | financial value helpers |
 | `numlua.ipmt(rate, per, nper, pv[, fv[, when]])` / `numlua.ppmt` | interest/principal portions |
 | `numlua.irr(values[, guess])` / `numlua.mirr(values, fin, rein)` | IRR/MIRR cash-flow helpers |
@@ -1146,7 +1147,7 @@ numbers produces a 0-D tensor.
 | `numlua.permuted(t[, axes])` | alias of `transpose` |
 | `numlua.linalg.vecdot` / `linalg.trace` / `linalg.diagonal` / `linalg.matrix_transpose` | linalg aliases |
 | `numlua.atleast_nd(t, ndim[, copy])` | promote to at least `ndim` dimensions |
-| `numlua.pi` / `numlua.e` / `numlua.inf` / `numlua.nan` | NumPy numeric constants |
+| `numlua.pi` / `numlua.e` / `numlua.euler_gamma` / `numlua.inf` / `numlua.nan` | NumPy numeric constants |
 | `numlua.rank` / `numlua.alen` | aliases of `ndim` / `size` |
 | `numlua.asscalar(t)` | extract a single-element array as a Lua value |
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |
