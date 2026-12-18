@@ -294,6 +294,7 @@ local files = {
   "test_dtype_tables_round.lua",
   "test_quantile_methods_more.lua",
   "test_quantile_fft_helpers.lua",
+  "test_squeeze_axes.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

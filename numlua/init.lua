@@ -3149,13 +3149,81 @@ function numlua.ravel(t)
   return t:reshape({ t:numel() })
 end
 
+local function expand_axes(t, axes, name)
+  local raw = type(axes) == "table" and axes or { axes }
+  if #raw == 0 then
+    error("numlua." .. name .. " expects at least one axis", 2)
+  end
+  local ndim = t:dim()
+  local target = ndim + #raw
+  local positions = {}
+  local seen = {}
+  for index = 1, #raw do
+    local axis = raw[index]
+    if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 then
+      error("numlua." .. name .. ": axes must be integers", 2)
+    end
+    if axis < 0 then axis = axis + target + 1 end
+    if axis < 1 or axis > target or seen[axis] then
+      error("numlua." .. name .. ": axes must be unique and in range", 2)
+    end
+    seen[axis] = true
+    positions[#positions + 1] = axis
+  end
+  table.sort(positions)
+  local shape = {}
+  local source = 1
+  local next_position = 1
+  for position = 1, target do
+    if positions[next_position] == position then
+      shape[position] = 1
+      next_position = next_position + 1
+    else
+      shape[position] = t:size(source)
+      source = source + 1
+    end
+  end
+  return t:reshape(shape)
+end
+
 function numlua.squeeze(t, axis)
   t = shape_array_like(t, "squeeze")
   if axis == nil then
     return t:squeeze()
   end
-  check_axis(axis, "squeeze")
-  return t:squeeze(axis)
+  local raw = type(axis) == "table" and axis or { axis }
+  if #raw == 0 then
+    error("numlua.squeeze expects at least one axis", 2)
+  end
+  local dims, seen = {}, {}
+  local ndim = t:dim()
+  for index = 1, #raw do
+    local value = raw[index]
+    if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+        value == 0 then
+      error("numlua.squeeze: axis must be a non-zero integer", 2)
+    end
+    local dim = value > 0 and value or ndim + value + 1
+    if dim < 1 or dim > ndim then
+      error("numlua.squeeze: axis " .. tostring(value) ..
+        " is out of range", 2)
+    end
+    if seen[dim] then
+      error("numlua.squeeze: duplicate axis " .. tostring(value), 2)
+    end
+    if t:size(dim) ~= 1 then
+      error("numlua.squeeze: cannot select an axis to squeeze out which " ..
+        "has size not equal to one", 2)
+    end
+    seen[dim] = true
+    dims[#dims + 1] = dim
+  end
+  table.sort(dims, function(left, right) return left > right end)
+  local result = t
+  for _, dim in ipairs(dims) do
+    result = result:squeeze(dim)
+  end
+  return result
 end
 
 function numlua.unsqueeze(t, axis)
@@ -3163,8 +3231,7 @@ function numlua.unsqueeze(t, axis)
   if axis == nil then
     error("numlua.unsqueeze expects an axis", 2)
   end
-  check_axis(axis, "unsqueeze")
-  return t:unsqueeze(axis)
+  return expand_axes(t, axis, "unsqueeze")
 end
 
 -- ---------------------------------------------------------------------------
@@ -9088,40 +9155,7 @@ end
 
 function numlua.expand_dims(t, axes)
   t = shape_array_like(t, "expand_dims")
-  local raw = type(axes) == "table" and axes or { axes }
-  if #raw == 0 then
-    error("numlua.expand_dims expects at least one axis", 2)
-  end
-  local ndim = t:dim()
-  local target = ndim + #raw
-  local positions = {}
-  local seen = {}
-  for index = 1, #raw do
-    local axis = raw[index]
-    if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 then
-      error("numlua.expand_dims: axes must be integers", 2)
-    end
-    if axis < 0 then axis = axis + target + 1 end
-    if axis < 1 or axis > target or seen[axis] then
-      error("numlua.expand_dims: axes must be unique and in range", 2)
-    end
-    seen[axis] = true
-    positions[#positions + 1] = axis
-  end
-  table.sort(positions)
-  local shape = {}
-  local source = 1
-  local next_position = 1
-  for position = 1, target do
-    if positions[next_position] == position then
-      shape[position] = 1
-      next_position = next_position + 1
-    else
-      shape[position] = t:size(source)
-      source = source + 1
-    end
-  end
-  return t:reshape(shape)
+  return expand_axes(t, axes, "expand_dims")
 end
 
 function numlua.atleast_nd(t, ndim, copy)

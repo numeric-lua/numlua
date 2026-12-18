@@ -185,6 +185,8 @@ print("round decimals: " .. numlua.round({ 1.234 }, 2):get(1))
 print("hazen quantile: " .. numlua.quantile(
   { 1, 2, 3, 4 }, 0.25, nil, nil, "hazen"))
 print("fftfreq bin: " .. numlua.fft.fftfreq(4):get(2))
+print("squeeze shape: " .. table.concat(
+  numlua.shape(numlua.squeeze(numlua.zeros(1, 3, 1), { 1, 3 })), " x "))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

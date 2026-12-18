@@ -26,10 +26,11 @@
 - Infer table dtypes in promotion helpers and add round decimals.
 - Add additional quantile interpolation methods.
 - Add inverted_cdf/averaged_inverted_cdf/closest_observation and fft helpers.
+- Validate squeeze axes and accept axis tables in squeeze/unsqueeze.
 
 ### Tests
 
-- 1429 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1434 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -51,7 +52,8 @@
   `test_gcd_full.lua` covers full-dtype gcd/lcm;
   `test_dtype_tables_round.lua` covers table dtype inference and round decimals;
   `test_quantile_methods_more.lua` covers additional quantile methods;
-  `test_quantile_fft_helpers.lua` covers quantile/fft helper functions.
+  `test_quantile_fft_helpers.lua` covers quantile/fft helper functions;
+  `test_squeeze_axes.lua` covers squeeze/unsqueeze axis tables.
 
 ## [0.30.0] — 2026-12-15
 

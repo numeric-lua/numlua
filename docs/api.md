@@ -270,11 +270,15 @@ otherwise.
 ### `numlua.squeeze(t[, axis])`
 
 Accepts a tensor, table, or number. With no `axis`, removes all size-1
-dimensions. With `axis`, delegates one dimension to luatorch; an axis whose size is not 1 is left unchanged.
+dimensions. `axis` may be a number or table of 1-based axes; every selected
+axis must have size 1, duplicate/out-of-range axes are rejected with a
+`numlua.squeeze:` error, and negative axes count from the end.
 
 ### `numlua.unsqueeze(t, axis)`
 
-Inserts a size-1 dimension at the 1-based `axis`. Negative axes are accepted.
+Inserts size-1 dimensions at one or more 1-based axes (`axis` may be a number
+or table). Negative axes are accepted; duplicate/out-of-range axes are
+rejected with a `numlua.unsqueeze:` error.
 
 ### `numlua.swapaxes(t, axis1, axis2)`
 
@@ -2977,7 +2981,6 @@ dtype, or backend constraints are forwarded as-is.
   and inverse indices are 1-based.
 - `nonzero` and `argwhere` return 1-based coordinates in C order and reject
   0-D input; use `flatnonzero` for flat indices or a 0-D scalar.
-- `squeeze` follows luatorch's permissive behavior for non-unit axes.
 - `.npz` writing is stored by default and deflate through
   `savez_compressed`; reading and writing support stored, deflate, and ZIP64
   archives. Deflate
