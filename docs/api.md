@@ -710,13 +710,18 @@ Differentiate or integrate descending-degree coefficients. `order` is a
 non-negative integer (default `1`); `constant` is the integration constant
 (default `0`). Results are `float64` with exact leading zeros trimmed.
 
-### `numlua.polynomial.chebyshev.chebval(x, c)`, `chebadd`, `chebsub`, `chebmul`, `chebder`
+### `numlua.polynomial.chebyshev.chebval(x, c)`, `chebadd`, `chebsub`, `chebmul`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebtrim`
 
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
 results are `float64`). `chebval` evaluates with Clenshaw's algorithm and
 accepts scalar/table/tensor points; `chebadd`/`chebsub` align coefficient
 lists, `chebmul` applies `T_m*T_n = (T_{m+n} + T_|m-n|)/2`, and `chebder`
-differentiates `m` times (optional `scl` scales the result).
+differentiates `m` times (optional `scl` scales the result). `chebint`
+integrates `m` times with optional per-step constants `k`, lower bound `lbnd`,
+and scale `scl`; `chebdiv` returns quotient and remainder; `chebpow` raises a
+series to a non-negative integer power; `chebvander(x, deg)` returns the
+Chebyshev Vandermonde matrix; `chebtrim(c[, tol])` drops trailing coefficients
+within tolerance.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 

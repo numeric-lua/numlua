@@ -199,6 +199,9 @@ print("as_strided view: " .. table.concat(
     :reshape(-1):totable(), ","))
 print("chebval: " .. numlua.polynomial.chebyshev.chebval(2,
   { 1, 2, 3 }):item())
+print("chebint deriv: " .. table.concat(
+  numlua.polynomial.chebyshev.chebder(
+    numlua.polynomial.chebyshev.chebint({ 1, 2, 3 })):totable(), ","))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

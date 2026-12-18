@@ -298,6 +298,7 @@ local files = {
   "test_genfromtxt_options.lua",
   "test_stride_tricks.lua",
   "test_chebyshev.lua",
+  "test_chebyshev_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

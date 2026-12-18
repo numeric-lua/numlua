@@ -9564,6 +9564,180 @@ function cheb_api.chebval(x, coefficients)
   return b1:sub(point:mul(b2))
 end
 
+local function cheb_eval_scalar(coefficients, x)
+  local b1, b2 = 0, 0
+  for index = #coefficients, 1, -1 do
+    local value = 2 * x * b1 - b2 + coefficients[index]
+    b2, b1 = b1, value
+  end
+  return b1 - x * b2
+end
+
+local function cheb_integrate_once(coefficients)
+  local result = {}
+  for index = 1, #coefficients + 1 do result[index] = 0 end
+  for index = 1, #coefficients do
+    local degree = index - 1
+    local value = coefficients[index]
+    if degree == 0 then
+      result[2] = result[2] + value
+    elseif degree == 1 then
+      result[3] = result[3] + value / 4
+      result[1] = result[1] + value / 4
+    else
+      result[degree + 2] = result[degree + 2] +
+        value / (2 * (degree + 1))
+      result[degree] = result[degree] -
+        value / (2 * (degree - 1))
+    end
+  end
+  return result
+end
+
+function cheb_api.chebint(coefficients, m, k, lbnd, scl)
+  local c = cheb_values(coefficients, "chebint")
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error("numlua.polynomial.chebyshev.chebint: m must be a non-negative " ..
+      "integer", 2)
+  end
+  local constants = {}
+  if type(k) == "table" then
+    for index = 1, m do constants[index] = k[index] or 0 end
+  elseif k ~= nil then
+    if type(k) ~= "number" then
+      error("numlua.polynomial.chebyshev.chebint: k must be a number, " ..
+        "table, or nil", 2)
+    end
+    for index = 1, m do constants[index] = k end
+  else
+    for index = 1, m do constants[index] = 0 end
+  end
+  lbnd = lbnd == nil and 0 or lbnd
+  if type(lbnd) ~= "number" then
+    error("numlua.polynomial.chebyshev.chebint: lbnd must be a number", 2)
+  end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then
+    error("numlua.polynomial.chebyshev.chebint: scl must be a number", 2)
+  end
+  for step = 1, m do
+    c = cheb_integrate_once(c)
+    for index = 1, #c do c[index] = c[index] * scl end
+    local target = constants[step]
+    local current = cheb_eval_scalar(c, lbnd)
+    c[1] = c[1] + (target - current)
+  end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+local function cheb_trim_values(coefficients, tolerance)
+  tolerance = tolerance or 0
+  local last = #coefficients
+  while last > 1 and math.abs(coefficients[last]) <= tolerance do
+    last = last - 1
+  end
+  local result = {}
+  for index = 1, last do result[index] = coefficients[index] end
+  return result
+end
+
+function cheb_api.chebtrim(coefficients, tol)
+  local c = cheb_values(coefficients, "chebtrim")
+  tol = tol == nil and 0 or tol
+  if type(tol) ~= "number" or tol < 0 then
+    error("numlua.polynomial.chebyshev.chebtrim: tol must be non-negative", 2)
+  end
+  return torch.tensor(cheb_trim_values(c, tol), { dtype = "float64" })
+end
+
+local function cheb_mul_lists(a, b)
+  local result = {}
+  for index = 1, #a + #b - 1 do result[index] = 0 end
+  for i = 1, #a do
+    for j = 1, #b do
+      local term = a[i] * b[j] / 2
+      result[i + j - 1] = result[i + j - 1] + term
+      local distance = math.abs(i - j) + 1
+      result[distance] = result[distance] + term
+    end
+  end
+  return result
+end
+
+function cheb_api.chebdiv(left, right)
+  local a = cheb_trim_values(cheb_values(left, "chebdiv"), 1e-14)
+  local b = cheb_trim_values(cheb_values(right, "chebdiv"), 1e-14)
+  local max_abs = 0
+  for index = 1, #b do
+    max_abs = math.max(max_abs, math.abs(b[index]))
+  end
+  if max_abs == 0 then
+    error("numlua.polynomial.chebyshev.chebdiv: division by zero", 2)
+  end
+  if #b == 1 then
+    local quotient = {}
+    for index = 1, #a do quotient[index] = a[index] / b[1] end
+    return torch.tensor(quotient, { dtype = "float64" }),
+      torch.tensor({ 0 }, { dtype = "float64" })
+  end
+  local numerator = a
+  local quotient = {}
+  for index = 1, math.max(1, #a - #b + 1) do quotient[index] = 0 end
+  while #numerator >= #b do
+    numerator = cheb_trim_values(numerator, 1e-12)
+    if #numerator < #b then break end
+    local m, n = #numerator - 1, #b - 1
+    local qdeg = m - n
+    local factor = (qdeg == 0 and 1 or 2) *
+      numerator[#numerator] / b[#b]
+    quotient[qdeg + 1] = quotient[qdeg + 1] + factor
+    local term = {}
+    for index = 1, qdeg + 1 do term[index] = 0 end
+    term[qdeg + 1] = factor
+    local product = cheb_mul_lists(term, b)
+    for index = 1, #product do
+      numerator[index] = (numerator[index] or 0) - product[index]
+    end
+    numerator = cheb_trim_values(numerator, 1e-12)
+  end
+  local remainder = cheb_trim_values(numerator, 1e-12)
+  quotient = cheb_trim_values(quotient, 1e-12)
+  return torch.tensor(quotient, { dtype = "float64" }),
+    torch.tensor(remainder, { dtype = "float64" })
+end
+
+function cheb_api.chebpow(coefficients, maxpower)
+  local c = cheb_values(coefficients, "chebpow")
+  if type(maxpower) ~= "number" or maxpower ~= maxpower or
+      maxpower % 1 ~= 0 or maxpower < 0 then
+    error("numlua.polynomial.chebyshev.chebpow: maxpower must be a " ..
+      "non-negative integer", 2)
+  end
+  local result = { 1 }
+  for _ = 1, maxpower do result = cheb_mul_lists(result, c) end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function cheb_api.chebvander(x, degree)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.chebyshev.chebvander: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  local point = numlua.astype(shape_array_like(x, "chebvander"), "float64")
+  local scalar = point:dim() == 0
+  if scalar then point = point:reshape({ 1 }) end
+  local columns = { torch.ones_like(point) }
+  if degree >= 1 then columns[2] = point:clone() end
+  for index = 2, degree do
+    columns[index + 1] = point:mul(columns[index]):mul(2):sub(columns[index - 1])
+  end
+  local matrix = numlua.stack(columns, point:dim() + 1)
+  if scalar then return matrix:reshape({ degree + 1 }) end
+  return matrix
+end
+
 function cheb_api.chebadd(left, right)
   local a = cheb_values(left, "chebadd")
   local b = cheb_values(right, "chebadd")
