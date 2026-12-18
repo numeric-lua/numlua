@@ -9521,6 +9521,129 @@ function numlua.as_strided(t, sizes, strides, storage_offset)
   return t:as_strided(sizes, strides, storage_offset)
 end
 
+local cheb_api = {}
+
+local function cheb_values(value, name)
+  local prefix = "numlua.polynomial.chebyshev." .. name
+  if torch.is_tensor(value) then
+    if value:dim() ~= 1 then
+      error(prefix .. ": coefficients must be 1-D", 2)
+    end
+    if value:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    return value:to("float64"):totable()
+  end
+  if type(value) ~= "table" then
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+  end
+  local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+  if not ok then
+    error(prefix .. ": coefficients are not numeric", 2)
+  end
+  if converted:dim() ~= 1 then
+    error(prefix .. ": coefficients must be 1-D", 2)
+  end
+  if converted:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  return converted:totable()
+end
+
+function cheb_api.chebval(x, coefficients)
+  local c = cheb_values(coefficients, "chebval")
+  local point = shape_array_like(x, "chebval")
+  point = numlua.astype(point, "float64")
+  local b1 = torch.zeros_like(point)
+  local b2 = torch.zeros_like(point)
+  local two_x = point:mul(2)
+  for index = #c, 1, -1 do
+    local value = two_x:mul(b1):sub(b2):add(c[index])
+    b2, b1 = b1, value
+  end
+  return b1:sub(point:mul(b2))
+end
+
+function cheb_api.chebadd(left, right)
+  local a = cheb_values(left, "chebadd")
+  local b = cheb_values(right, "chebadd")
+  local count = math.max(#a, #b)
+  local result = {}
+  for index = 1, count do
+    result[index] = (a[index] or 0) + (b[index] or 0)
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function cheb_api.chebsub(left, right)
+  local a = cheb_values(left, "chebsub")
+  local b = cheb_values(right, "chebsub")
+  local count = math.max(#a, #b)
+  local result = {}
+  for index = 1, count do
+    result[index] = (a[index] or 0) - (b[index] or 0)
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function cheb_api.chebmul(left, right)
+  local a = cheb_values(left, "chebmul")
+  local b = cheb_values(right, "chebmul")
+  local result = {}
+  for index = 1, #a + #b - 1 do result[index] = 0 end
+  for i = 1, #a do
+    for j = 1, #b do
+      local term = a[i] * b[j] / 2
+      result[i + j - 1] = result[i + j - 1] + term
+      local distance = math.abs(i - j) + 1
+      result[distance] = result[distance] + term
+    end
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+local function cheb_derivative(c)
+  if #c <= 1 then return { 0 } end
+  local result = {}
+  for index = 1, #c - 1 do result[index] = 0 end
+  for index = 2, #c do
+    local degree = index - 1
+    local value = c[index]
+    if degree == 1 then
+      result[1] = result[1] + value
+    elseif degree % 2 == 1 then
+      result[1] = result[1] + degree * value
+      for target = 2, degree - 1, 2 do
+        result[target + 1] = result[target + 1] + 2 * degree * value
+      end
+    else
+      for target = 1, degree - 1, 2 do
+        result[target + 1] = result[target + 1] + 2 * degree * value
+      end
+    end
+  end
+  return result
+end
+
+function cheb_api.chebder(coefficients, m, scl)
+  local c = cheb_values(coefficients, "chebder")
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error("numlua.polynomial.chebyshev.chebder: m must be a non-negative " ..
+      "integer", 2)
+  end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then
+    error("numlua.polynomial.chebyshev.chebder: scl must be a number", 2)
+  end
+  for _ = 1, m do c = cheb_derivative(c) end
+  for index = 1, #c do c[index] = c[index] * scl end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+numlua.polynomial = numlua.polynomial or {}
+numlua.polynomial.chebyshev = cheb_api
+
 numlua.lib = numlua.lib or {}
 numlua.lib.stride_tricks = {
   as_strided = numlua.as_strided,

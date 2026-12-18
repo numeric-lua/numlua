@@ -30,10 +30,11 @@
 - Add genfromtxt compatibility options usemask/loose/case_sensitive/defaultfmt/
   excludelist.
 - Add numlua.lib.stride_tricks as_strided and aliases.
+- Add numlua.polynomial.chebyshev series helpers.
 
 ### Tests
 
-- 1444 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1449 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -58,7 +59,8 @@
   `test_quantile_fft_helpers.lua` covers quantile/fft helper functions;
   `test_squeeze_axes.lua` covers squeeze/unsqueeze axis tables;
   `test_genfromtxt_options.lua` covers new genfromtxt options;
-  `test_stride_tricks.lua` covers numlua.lib.stride_tricks.
+  `test_stride_tricks.lua` covers numlua.lib.stride_tricks;
+  `test_chebyshev.lua` covers Chebyshev series helpers.
 
 ## [0.30.0] — 2026-12-15
 

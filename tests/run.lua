@@ -297,6 +297,7 @@ local files = {
   "test_squeeze_axes.lua",
   "test_genfromtxt_options.lua",
   "test_stride_tricks.lua",
+  "test_chebyshev.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
