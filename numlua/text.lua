@@ -92,6 +92,11 @@ local GENFROMTXT_OPTIONS = {
   encoding = true,
   deletechars = true,
   replace_space = true,
+  usemask = true,
+  loose = true,
+  case_sensitive = true,
+  defaultfmt = true,
+  excludelist = true,
 }
 
 local SAVE_OPTIONS = {
@@ -959,6 +964,42 @@ function text.genfromtxt(path, options)
     error("numlua.genfromtxt: invalid_raise must be a boolean or nil", 2)
   end
   if invalid_raise == nil then invalid_raise = true end
+  local usemask = options.usemask
+  if usemask ~= nil and type(usemask) ~= "boolean" then
+    error("numlua.genfromtxt: usemask must be a boolean or nil", 2)
+  end
+  if usemask == true then
+    error("numlua.genfromtxt: masked-array output is not supported", 2)
+  end
+  local loose = options.loose
+  if loose ~= nil and type(loose) ~= "boolean" then
+    error("numlua.genfromtxt: loose must be a boolean or nil", 2)
+  end
+  loose = loose == true
+  local case_sensitive = options.case_sensitive
+  if case_sensitive ~= nil and type(case_sensitive) ~= "boolean" then
+    error("numlua.genfromtxt: case_sensitive must be a boolean or nil", 2)
+  end
+  if case_sensitive == nil then case_sensitive = true end
+  local defaultfmt = options.defaultfmt
+  if defaultfmt ~= nil and type(defaultfmt) ~= "string" then
+    error("numlua.genfromtxt: defaultfmt must be a string or nil", 2)
+  end
+  local excludelist = options.excludelist
+  local excluded = {}
+  if excludelist ~= nil then
+    if type(excludelist) ~= "table" then
+      error("numlua.genfromtxt: excludelist must be a table or nil", 2)
+    end
+    for index = 1, #excludelist do
+      local entry = excludelist[index]
+      if type(entry) ~= "string" then
+        error("numlua.genfromtxt: excludelist entries must be strings", 2)
+      end
+      excluded[entry] = true
+    end
+  end
+
   local names = options.names
   if names ~= nil and names ~= false and type(names) ~= "boolean" and
       type(names) ~= "table" then
@@ -1042,6 +1083,7 @@ function text.genfromtxt(path, options)
     end
     local value = dtype == "bool" and parse_bool(field) or parse_number(field)
     if value == nil then
+      if loose then return filling_by_column[column] end
       error(string.format(
         "numlua.genfromtxt: line %d: invalid number '%s' in column %d",
         line_number, field, column), 2)
@@ -1157,6 +1199,8 @@ function text.genfromtxt(path, options)
       if type(label) ~= "string" or label == "" then
         error("numlua.genfromtxt: names entries must be non-empty strings", 2)
       end
+      if not case_sensitive then label = label:upper() end
+      while excluded[label] do label = label .. "_" end
       if seen[label] then
         error("numlua.genfromtxt: duplicate column name '" .. label .. "'", 2)
       end

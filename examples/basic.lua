@@ -187,6 +187,13 @@ print("hazen quantile: " .. numlua.quantile(
 print("fftfreq bin: " .. numlua.fft.fftfreq(4):get(2))
 print("squeeze shape: " .. table.concat(
   numlua.shape(numlua.squeeze(numlua.zeros(1, 3, 1), { 1, 3 })), " x "))
+local text_path = os.tmpname()
+local text_handle = assert(io.open(text_path, "wb"))
+text_handle:write("1 2\n")
+text_handle:close()
+print("genfromtxt usemask false: " ..
+  numlua.genfromtxt(text_path, { usemask = false }):get(2))
+os.remove(text_path)
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

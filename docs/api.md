@@ -2585,6 +2585,11 @@ position and is never closed. Options:
 | `replace_space` | `"_"` | replacement for spaces in names |
 | `autostrip` | `false` | trim whitespace around parsed fields |
 | `encoding` | none | accepted for NumPy compatibility; bytes are read directly |
+| `usemask` | `false` | only `false` is accepted; `true` raises a masked-array error |
+| `loose` | `false` | when `true`, malformed non-missing fields use filling values |
+| `case_sensitive` | `true` | when `false`, sanitized names are uppercased |
+| `defaultfmt` | none | validated for compatibility; no effect without structured field names |
+| `excludelist` | none | table of names that receive a `_` suffix until unique |
 
 `missing_values` may be a string (commas split multiple markers), a number, a
 list of markers applied to every column, or a table mapping **1-based physical
@@ -2602,14 +2607,17 @@ map a sentinel itself, and a configured missing marker is only consulted when
 no converter handles that physical column. `usecols` is applied for output,
 but `converters`, `missing_values`, and `filling_values` refer to physical input
 columns. A field that is neither converted nor missing must still parse as a
-number; `genfromtxt` does not silently replace unrelated malformed fields.
+number; with `loose = false` (the facade default) malformed fields raise, while
+`loose = true` substitutes the configured filling value.
 `names = true` consumes the first non-comment row as the header; a name table
 must have one unique non-empty string per output column. Header labels have
 default punctuation removed and spaces replaced through
-`deletechars`/`replace_space`. Named output is a Lua table of 1-D tensors and
-cannot be combined with `unpack` or `ndmin=2`. `numlua.ndfromtxt` and
-`numlua.recfromtxt` are aliases for `numlua.genfromtxt`. Structured dtypes, string columns, and
-masked-array output are not supported; text I/O remains numeric/bool-only.
+`deletechars`/`replace_space`; `case_sensitive = false` uppercases them and
+`excludelist` appends underscores to excluded names. Named output is a Lua table
+of 1-D tensors and cannot be combined with `unpack` or `ndmin=2`.
+`numlua.ndfromtxt` and `numlua.recfromtxt` are aliases for `numlua.genfromtxt`.
+Structured dtypes, string columns, and masked-array output are not supported;
+`usemask = true` raises an error; text I/O remains numeric/bool-only.
 `max_rows = 0` returns an empty tensor, and `max_rows` together with
 `skip_footer` is rejected.
 
@@ -2966,13 +2974,15 @@ dtype, or backend constraints are forwarded as-is.
   exactly representable double range; use `.npy` when exact large integers
   matter.
 - `genfromtxt` keeps the numeric/bool-only text scope: no structured dtypes,
-  string columns, masked-array output, `usemask`, `loose`, or `skiprows` alias.
-  `names` returns a Lua table of 1-D columns and cannot be combined with
-  `unpack`/`ndmin=2`. Missing/filling/converters use 1-based physical column
-  numbers (NumPy uses 0-based keys), default dtype is `float32`, and a
-  malformed field that is neither converted nor missing is an error unless
-  `invalid_raise = false` skips the row. `max_rows` and `skip_footer` cannot be
-  combined.
+  string columns, or masked-array output (`usemask = true` raises). `loose`
+  defaults to `false` (strict) instead of NumPy's `true`; `defaultfmt` is
+  validated but unused without structured names. `names` returns a Lua table of
+  1-D columns and cannot be combined with `unpack`/`ndmin=2`.
+  Missing/filling/converters use 1-based physical column numbers (NumPy uses
+  0-based keys), default dtype is `float32`, and a malformed field that is
+  neither converted nor missing is an error unless `loose = true` uses the
+  filling value or `invalid_raise = false` skips the row. `max_rows` and
+  `skip_footer` cannot be combined.
 - `argsort` and `sort` accept a `descending` flag that is a numlua extension;
   NumPy has no descending argument. The flag must be a boolean or `nil`.
   `sort` defaults to the last axis and rejects 0-D input, like `argsort`.
