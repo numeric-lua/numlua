@@ -9550,10 +9550,23 @@ local function cheb_values(value, name)
   return converted:totable()
 end
 
+local function cheb_point(value, name)
+  if torch.is_tensor(value) then
+    return numlua.astype(value, "float64")
+  end
+  if type(value) == "number" then
+    return torch.tensor(value, { dtype = "float64" })
+  end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if ok then return converted end
+  end
+  return numlua.astype(shape_array_like(value, name), "float64")
+end
+
 function cheb_api.chebval(x, coefficients)
   local c = cheb_values(coefficients, "chebval")
-  local point = shape_array_like(x, "chebval")
-  point = numlua.astype(point, "float64")
+  local point = cheb_point(x, "chebval")
   local b1 = torch.zeros_like(point)
   local b2 = torch.zeros_like(point)
   local two_x = point:mul(2)
@@ -9725,7 +9738,7 @@ function cheb_api.chebvander(x, degree)
     error("numlua.polynomial.chebyshev.chebvander: deg must be a " ..
       "non-negative integer", 2)
   end
-  local point = numlua.astype(shape_array_like(x, "chebvander"), "float64")
+  local point = cheb_point(x, "chebvander")
   local scalar = point:dim() == 0
   if scalar then point = point:reshape({ 1 }) end
   local columns = { torch.ones_like(point) }
@@ -9841,8 +9854,8 @@ local function cheb_coefficient_tensor(value, name, dims)
 end
 
 local function cheb_prepare_points(left, right, name)
-  left = numlua.astype(shape_array_like(left, name), "float64")
-  right = numlua.astype(shape_array_like(right, name), "float64")
+  left = cheb_point(left, name)
+  right = cheb_point(right, name)
   left, right = numlua.broadcast_arrays(left, right)
   return left, right
 end
@@ -9871,9 +9884,9 @@ end
 
 function cheb_api.chebval3d(x, y, z, coefficients)
   local c = cheb_coefficient_tensor(coefficients, "chebval3d", 3)
-  local xb = numlua.astype(shape_array_like(x, "chebval3d"), "float64")
-  local yb = numlua.astype(shape_array_like(y, "chebval3d"), "float64")
-  local zb = numlua.astype(shape_array_like(z, "chebval3d"), "float64")
+  local xb = cheb_point(x, "chebval3d")
+  local yb = cheb_point(y, "chebval3d")
+  local zb = cheb_point(z, "chebval3d")
   xb, yb = numlua.broadcast_arrays(xb, yb)
   xb, zb = numlua.broadcast_arrays(xb, zb)
   local scalar = xb:dim() == 0
@@ -9901,7 +9914,7 @@ function cheb_api.chebval3d(x, y, z, coefficients)
 end
 
 local function cheb_grid_axis(value, name)
-  local axis = numlua.astype(shape_array_like(value, name), "float64")
+  local axis = cheb_point(value, name)
   if axis:dim() == 0 then axis = axis:reshape({ 1 }) end
   if axis:dim() ~= 1 then
     error("numlua.polynomial.chebyshev." .. name ..
@@ -9964,11 +9977,11 @@ function cheb_api.chebfit(x, y, degree)
     error("numlua.polynomial.chebyshev.chebfit: deg must be a " ..
       "non-negative integer", 2)
   end
-  local point = numlua.astype(shape_array_like(x, "chebfit"), "float64")
+  local point = cheb_point(x, "chebfit")
   if point:dim() ~= 1 then
     error("numlua.polynomial.chebyshev.chebfit: x must be 1-D", 2)
   end
-  local values = numlua.astype(shape_array_like(y, "chebfit"), "float64")
+  local values = cheb_point(y, "chebfit")
   if values:dim() ~= 1 and values:dim() ~= 2 then
     error("numlua.polynomial.chebyshev.chebfit: y must be 1-D or 2-D", 2)
   end
@@ -9978,6 +9991,103 @@ function cheb_api.chebfit(x, y, degree)
   local matrix = cheb_api.chebvander(point, degree)
   return numlua.linalg.lstsq(matrix, values)
 end
+
+local function cheb_to_power_coefficients(c)
+  local result = {}
+  local previous_previous = { 1 }
+  local previous = { 0, 1 }
+  for index = 1, #c do
+    local degree = index - 1
+    local term
+    if degree == 0 then
+      term = { 1 }
+    elseif degree == 1 then
+      term = { 0, 1 }
+    else
+      term = {}
+      for position = 1, #previous + 1 do term[position] = 0 end
+      for position = 1, #previous do
+        term[position + 1] = term[position + 1] + 2 * previous[position]
+      end
+      for position = 1, #previous_previous do
+        term[position] = term[position] - previous_previous[position]
+      end
+      previous_previous, previous = previous, term
+    end
+    for position = 1, #term do
+      result[position] = (result[position] or 0) + c[index] * term[position]
+    end
+  end
+  return result
+end
+
+function cheb_api.chebroots(coefficients)
+  local c = cheb_values(coefficients, "chebroots")
+  local ascending = cheb_to_power_coefficients(c)
+  local descending = {}
+  for index = #ascending, 1, -1 do
+    descending[#descending + 1] = ascending[index]
+  end
+  return numlua.roots(descending)
+end
+
+function cheb_api.chebweight(x)
+  local point = cheb_point(x, "chebweight")
+  return torch.ones_like(point):div(
+    torch.ones_like(point):sub(point:mul(point)):sqrt())
+end
+
+function cheb_api.chebgauss(degree)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 1 then
+    error("numlua.polynomial.chebyshev.chebgauss: deg must be a positive " ..
+      "integer", 2)
+  end
+  local nodes, weights = {}, {}
+  local weight = math.pi / degree
+  for index = 1, degree do
+    nodes[index] = math.cos((2 * index - 1) * math.pi / (2 * degree))
+    weights[index] = weight
+  end
+  return torch.tensor(nodes, { dtype = "float64" }),
+    torch.tensor(weights, { dtype = "float64" })
+end
+
+function cheb_api.chebinterpolate(func, degree, args)
+  if type(func) ~= "function" then
+    error("numlua.polynomial.chebyshev.chebinterpolate expects a function",
+      2)
+  end
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.chebyshev.chebinterpolate: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  local points = {}
+  if degree == 0 then
+    points[1] = 1
+  else
+    for index = 0, degree do
+      points[index + 1] = math.cos(math.pi * index / degree)
+    end
+  end
+  local x = torch.tensor(points, { dtype = "float64" })
+  local values
+  if args == nil then
+    values = func(x)
+  elseif type(args) == "table" then
+    values = func(x, unpack(args))
+  else
+    values = func(x, args)
+  end
+  values = cheb_point(values, "chebinterpolate")
+  return cheb_api.chebfit(x, values, degree)
+end
+
+cheb_api.chebdomain = torch.tensor({ -1, 1 }, { dtype = "float64" })
+cheb_api.chebzero = torch.tensor({ 0 }, { dtype = "float64" })
+cheb_api.chebone = torch.tensor({ 1 }, { dtype = "float64" })
+cheb_api.chebx = torch.tensor({ 0, 1 }, { dtype = "float64" })
 
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.chebyshev = cheb_api
