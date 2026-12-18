@@ -566,8 +566,10 @@ NaN-aware quantiles. `q` is a number in `[0, 1]` or a non-empty table; NaN
 values are removed per slice and an all-NaN slice yields NaN. A scalar q with
 no axis returns a 0-D tensor; with an axis the reduced dimension follows the
 usual `keepdims` rules. A q table stacks results along the first result axis.
-`method` is `"linear"` (default), `"lower"`, `"higher"`, `"midpoint"`, or
-`"nearest"`. `nanpercentile` accepts `0..100` and the same trailing method.
+`method` is `"linear"` (default), `"lower"`, `"higher"`, `"midpoint"`,
+`"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`, `"weibull"`,
+`"median_unbiased"`, or `"normal_unbiased"`. `nanpercentile` accepts `0..100`
+and the same trailing method.
 
 ### `numlua.nan_to_num(t[, nan[, posinf[, neginf]]])`
 
@@ -722,7 +724,9 @@ number in `[0, 1]` or a non-empty table of probabilities; a table returns a
 tensor with the quantile axis first. With no axis the input is flattened and a
 Lua number is returned. With an axis the reduced axis is removed unless
 `keepdims` is true. `method` is `"linear"` (default), `"lower"`, `"higher"`,
-`"midpoint"`, or `"nearest"`; `percentile` accepts the same trailing method.
+`"midpoint"`, `"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`,
+`"weibull"`, `"median_unbiased"`, or `"normal_unbiased"`; `percentile`
+accepts the same trailing method.
 
 ### `numlua.iqr(t[, axis[, keepdims]])`
 
