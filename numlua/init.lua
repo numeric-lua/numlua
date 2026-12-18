@@ -4144,12 +4144,27 @@ end
 
 local QUANTILE_METHODS = {
   linear = true, lower = true, higher = true, midpoint = true,
-  nearest = true,
+  nearest = true, interpolated_inverted_cdf = true, hazen = true,
+  weibull = true, median_unbiased = true, normal_unbiased = true,
 }
 
 local function quantile_of_sorted(sorted, q, method)
   local count = sorted:numel()
-  local position = q * (count - 1) + 1
+  local position
+  if method == "interpolated_inverted_cdf" then
+    position = q * count
+  elseif method == "hazen" then
+    position = q * count + 0.5
+  elseif method == "weibull" then
+    position = q * (count + 1)
+  elseif method == "median_unbiased" then
+    position = q * (count + 1 / 3) + 1 / 3
+  elseif method == "normal_unbiased" then
+    position = q * (count + 1 / 4) + 3 / 8
+  else
+    position = q * (count - 1) + 1
+  end
+  position = math.min(count, math.max(1, position))
   local lower = math.floor(position)
   local upper = math.min(count, lower + 1)
   local fraction = position - lower
@@ -4287,7 +4302,21 @@ end
 local function quantile_scalar(sorted, q, axis, keepdims, method)
   local n = axis == nil and sorted:numel() or sorted:size(axis)
   if n == 0 then error("numlua.quantile: empty input", 2) end
-  local position = q * (n - 1) + 1
+  local position
+  if method == "interpolated_inverted_cdf" then
+    position = q * n
+  elseif method == "hazen" then
+    position = q * n + 0.5
+  elseif method == "weibull" then
+    position = q * (n + 1)
+  elseif method == "median_unbiased" then
+    position = q * (n + 1 / 3) + 1 / 3
+  elseif method == "normal_unbiased" then
+    position = q * (n + 1 / 4) + 3 / 8
+  else
+    position = q * (n - 1) + 1
+  end
+  position = math.min(n, math.max(1, position))
   local lower = math.floor(position)
   local upper = math.min(n, lower + 1)
   local fraction = position - lower
