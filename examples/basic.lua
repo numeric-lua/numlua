@@ -194,6 +194,9 @@ text_handle:close()
 print("genfromtxt usemask false: " ..
   numlua.genfromtxt(text_path, { usemask = false }):get(2))
 os.remove(text_path)
+print("as_strided view: " .. table.concat(
+  numlua.lib.stride_tricks.as_strided({ 1, 2, 3, 4 }, { 2, 2 }, { 2, 1 })
+    :reshape(-1):totable(), ","))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

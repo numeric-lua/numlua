@@ -1465,6 +1465,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.broadcast_to(t, shape)` | broadcast view of a tensor/table/number; NumPy-compatible right alignment |
 | `numlua.broadcast_arrays(...)` | returns multiple broadcast views |
 | `numlua.broadcast_shapes(...)` | pure right-aligned shape arithmetic; returns a Lua table |
+| `numlua.lib.stride_tricks.as_strided(t, sizes, strides[, offset])` | raw strided view with unsafe bounds (NumPy-style) |
 | `numlua.tile(t, reps)` | tensor/table/number; repeat whole blocks (materialized); `reps` is a number or table |
 | `numlua.repeat_(t, repeats[, axis])` | tensor/table/number; repeat elements (materialized); `numlua["repeat"]` is the same function |
 | `numlua.flip(t[, axis])` | tensor/table/number; reverse one axis, a table of axes, or all axes when omitted (materialized) |
@@ -1669,6 +1670,15 @@ Accepts a tensor, table, or number.
 
 Returns a Lua table of slices along `axis` (default first axis), removing that
 dimension from each slice.
+
+### `numlua.lib.stride_tricks.as_strided(t, shape, strides[, storage_offset])`
+
+Creates a raw strided view over a tensor/table/number using element-count
+`shape` and `strides` tables of equal length; `storage_offset` is 0-based and
+defaults to the input offset. Bounds are not checked, matching NumPy's
+`stride_tricks.as_strided` contract. The same module exposes
+`sliding_window_view`, `broadcast_to`, `broadcast_arrays`, and
+`broadcast_shapes` aliases.
 
 ### `numlua.sliding_window_view(t, window[, axis])`
 

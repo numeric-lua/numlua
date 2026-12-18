@@ -9492,6 +9492,44 @@ function fft_api.rfftfreq(n, d)
   return torch.tensor(values, { dtype = "float64" })
 end
 
+function numlua.as_strided(t, sizes, strides, storage_offset)
+  local name = "numlua.lib.stride_tricks.as_strided"
+  t = shape_array_like(t, "as_strided")
+  if type(sizes) ~= "table" then
+    error(name .. ": sizes must be a table", 2)
+  end
+  if type(strides) ~= "table" then
+    error(name .. ": strides must be a table", 2)
+  end
+  if #sizes ~= #strides then
+    error(name .. ": sizes and strides must have the same length", 2)
+  end
+  for index = 1, #sizes do
+    local size, stride = sizes[index], strides[index]
+    if type(size) ~= "number" or size ~= size or size < 0 or
+        size % 1 ~= 0 then
+      error(name .. ": sizes must be non-negative integers", 2)
+    end
+    if type(stride) ~= "number" or stride ~= stride or stride % 1 ~= 0 then
+      error(name .. ": strides must be integers", 2)
+    end
+  end
+  if storage_offset ~= nil and (type(storage_offset) ~= "number" or
+      storage_offset ~= storage_offset or storage_offset % 1 ~= 0) then
+    error(name .. ": storage_offset must be an integer or nil", 2)
+  end
+  return t:as_strided(sizes, strides, storage_offset)
+end
+
+numlua.lib = numlua.lib or {}
+numlua.lib.stride_tricks = {
+  as_strided = numlua.as_strided,
+  sliding_window_view = numlua.sliding_window_view,
+  broadcast_to = numlua.broadcast_to,
+  broadcast_arrays = numlua.broadcast_arrays,
+  broadcast_shapes = numlua.broadcast_shapes,
+}
+
 numlua.fft = fft_api
 
 numlua.linalg = linalg
