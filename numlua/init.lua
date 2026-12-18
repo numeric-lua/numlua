@@ -9815,6 +9815,170 @@ function cheb_api.chebder(coefficients, m, scl)
   return torch.tensor(c, { dtype = "float64" })
 end
 
+local function cheb_coefficient_tensor(value, name, dims)
+  local prefix = "numlua.polynomial.chebyshev." .. name
+  local converted
+  if torch.is_tensor(value) then
+    converted = value
+  elseif type(value) == "table" then
+    local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then
+      error(prefix .. ": coefficients are not numeric", 2)
+    end
+    converted = result
+  else
+    error(prefix .. ": coefficients must be a tensor or table", 2)
+  end
+  if converted:dim() ~= dims then
+    error(prefix .. ": coefficients must be " .. dims .. "-D", 2)
+  end
+  for axis = 1, dims do
+    if converted:size(axis) == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+  end
+  return converted:to("float64")
+end
+
+local function cheb_prepare_points(left, right, name)
+  left = numlua.astype(shape_array_like(left, name), "float64")
+  right = numlua.astype(shape_array_like(right, name), "float64")
+  left, right = numlua.broadcast_arrays(left, right)
+  return left, right
+end
+
+function cheb_api.chebval2d(x, y, coefficients)
+  local c = cheb_coefficient_tensor(coefficients, "chebval2d", 2)
+  local xb, yb = cheb_prepare_points(x, y, "chebval2d")
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local vx = cheb_api.chebvander(flat_x, c:size(1) - 1)
+  local vy = cheb_api.chebvander(flat_y, c:size(2) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local coefficient = c:get(i, j)
+      if coefficient ~= 0 then
+        result = result:add(column_x:mul(vy:select(2, j)):mul(coefficient))
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
+function cheb_api.chebval3d(x, y, z, coefficients)
+  local c = cheb_coefficient_tensor(coefficients, "chebval3d", 3)
+  local xb = numlua.astype(shape_array_like(x, "chebval3d"), "float64")
+  local yb = numlua.astype(shape_array_like(y, "chebval3d"), "float64")
+  local zb = numlua.astype(shape_array_like(z, "chebval3d"), "float64")
+  xb, yb = numlua.broadcast_arrays(xb, yb)
+  xb, zb = numlua.broadcast_arrays(xb, zb)
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local flat_z = scalar and zb:reshape({ 1 }) or zb:reshape({ zb:numel() })
+  local vx = cheb_api.chebvander(flat_x, c:size(1) - 1)
+  local vy = cheb_api.chebvander(flat_y, c:size(2) - 1)
+  local vz = cheb_api.chebvander(flat_z, c:size(3) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local partial = column_x:mul(vy:select(2, j))
+      for k = 1, c:size(3) do
+        local coefficient = c:get(i, j, k)
+        if coefficient ~= 0 then
+          result = result:add(partial:mul(vz:select(2, k)):mul(coefficient))
+        end
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
+local function cheb_grid_axis(value, name)
+  local axis = numlua.astype(shape_array_like(value, name), "float64")
+  if axis:dim() == 0 then axis = axis:reshape({ 1 }) end
+  if axis:dim() ~= 1 then
+    error("numlua.polynomial.chebyshev." .. name ..
+      ": grid axes must be 1-D", 2)
+  end
+  return axis
+end
+
+function cheb_api.chebgrid2d(x, y, coefficients)
+  local c = cheb_coefficient_tensor(coefficients, "chebgrid2d", 2)
+  local ax = cheb_grid_axis(x, "chebgrid2d")
+  local ay = cheb_grid_axis(y, "chebgrid2d")
+  local vx = cheb_api.chebvander(ax, c:size(1) - 1)
+  local vy = cheb_api.chebvander(ay, c:size(2) - 1)
+  local result = torch.zeros({ ax:size(1), ay:size(1) },
+    { dtype = "float64" })
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i):reshape({ ax:size(1), 1 })
+    for j = 1, c:size(2) do
+      local coefficient = c:get(i, j)
+      if coefficient ~= 0 then
+        local column_y = vy:select(2, j):reshape({ 1, ay:size(1) })
+        result = result:add(column_x:mul(column_y):mul(coefficient))
+      end
+    end
+  end
+  return result
+end
+
+function cheb_api.chebgrid3d(x, y, z, coefficients)
+  local c = cheb_coefficient_tensor(coefficients, "chebgrid3d", 3)
+  local ax = cheb_grid_axis(x, "chebgrid3d")
+  local ay = cheb_grid_axis(y, "chebgrid3d")
+  local az = cheb_grid_axis(z, "chebgrid3d")
+  local vx = cheb_api.chebvander(ax, c:size(1) - 1)
+  local vy = cheb_api.chebvander(ay, c:size(2) - 1)
+  local vz = cheb_api.chebvander(az, c:size(3) - 1)
+  local result = torch.zeros({ ax:size(1), ay:size(1), az:size(1) },
+    { dtype = "float64" })
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i):reshape({ ax:size(1), 1, 1 })
+    for j = 1, c:size(2) do
+      local partial = column_x:mul(
+        vy:select(2, j):reshape({ 1, ay:size(1), 1 }))
+      for k = 1, c:size(3) do
+        local coefficient = c:get(i, j, k)
+        if coefficient ~= 0 then
+          local column_z = vz:select(2, k):reshape({ 1, 1, az:size(1) })
+          result = result:add(partial:mul(column_z):mul(coefficient))
+        end
+      end
+    end
+  end
+  return result
+end
+
+function cheb_api.chebfit(x, y, degree)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.chebyshev.chebfit: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  local point = numlua.astype(shape_array_like(x, "chebfit"), "float64")
+  if point:dim() ~= 1 then
+    error("numlua.polynomial.chebyshev.chebfit: x must be 1-D", 2)
+  end
+  local values = numlua.astype(shape_array_like(y, "chebfit"), "float64")
+  if values:dim() ~= 1 and values:dim() ~= 2 then
+    error("numlua.polynomial.chebyshev.chebfit: y must be 1-D or 2-D", 2)
+  end
+  if values:size(1) ~= point:size(1) then
+    error("numlua.polynomial.chebyshev.chebfit: x and y lengths differ", 2)
+  end
+  local matrix = cheb_api.chebvander(point, degree)
+  return numlua.linalg.lstsq(matrix, values)
+end
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.chebyshev = cheb_api
 

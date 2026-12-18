@@ -32,10 +32,11 @@
 - Add numlua.lib.stride_tricks as_strided and aliases.
 - Add numlua.polynomial.chebyshev series helpers.
 - Add Chebyshev chebint/chebdiv/chebpow/chebvander/chebtrim.
+- Add Chebyshev 2-D/3-D/grid evaluation and least-squares fitting.
 
 ### Tests
 
-- 1454 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1459 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -62,7 +63,8 @@
   `test_genfromtxt_options.lua` covers new genfromtxt options;
   `test_stride_tricks.lua` covers numlua.lib.stride_tricks;
   `test_chebyshev.lua` covers Chebyshev series helpers;
-  `test_chebyshev_more.lua` covers Chebyshev integration/division/vander.
+  `test_chebyshev_more.lua` covers Chebyshev integration/division/vander;
+  `test_chebyshev_nd_fit.lua` covers Chebyshev 2-D/3-D/grid/fit.
 
 ## [0.30.0] — 2026-12-15
 

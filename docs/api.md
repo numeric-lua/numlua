@@ -710,7 +710,7 @@ Differentiate or integrate descending-degree coefficients. `order` is a
 non-negative integer (default `1`); `constant` is the integration constant
 (default `0`). Results are `float64` with exact leading zeros trimmed.
 
-### `numlua.polynomial.chebyshev.chebval(x, c)`, `chebadd`, `chebsub`, `chebmul`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebtrim`
+### `numlua.polynomial.chebyshev.chebval(x, c)`, `chebval2d`, `chebval3d`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebtrim`
 
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
 results are `float64`). `chebval` evaluates with Clenshaw's algorithm and
@@ -720,8 +720,11 @@ differentiates `m` times (optional `scl` scales the result). `chebint`
 integrates `m` times with optional per-step constants `k`, lower bound `lbnd`,
 and scale `scl`; `chebdiv` returns quotient and remainder; `chebpow` raises a
 series to a non-negative integer power; `chebvander(x, deg)` returns the
-Chebyshev Vandermonde matrix; `chebtrim(c[, tol])` drops trailing coefficients
-within tolerance.
+Chebyshev Vandermonde matrix; `chebtrim(c[, tol])` drops trailing coefficients within tolerance.
+`chebval2d`/`chebval3d` evaluate pairwise multidimensional series with
+broadcast point arrays, `chebgrid2d`/`chebgrid3d` evaluate tensor-product grids
+from 1-D axes, and `chebfit(x, y, deg)` returns the Chebyshev least-squares
+coefficients.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 
