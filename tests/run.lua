@@ -293,6 +293,7 @@ local files = {
   "test_gcd_full.lua",
   "test_dtype_tables_round.lua",
   "test_quantile_methods_more.lua",
+  "test_quantile_fft_helpers.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

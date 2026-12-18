@@ -568,8 +568,9 @@ no axis returns a 0-D tensor; with an axis the reduced dimension follows the
 usual `keepdims` rules. A q table stacks results along the first result axis.
 `method` is `"linear"` (default), `"lower"`, `"higher"`, `"midpoint"`,
 `"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`, `"weibull"`,
-`"median_unbiased"`, or `"normal_unbiased"`. `nanpercentile` accepts `0..100`
-and the same trailing method.
+`"median_unbiased"`, `"normal_unbiased"`, `"inverted_cdf"`,
+`"averaged_inverted_cdf"`, or `"closest_observation"`. `nanpercentile`
+accepts `0..100` and the same trailing method.
 
 ### `numlua.nan_to_num(t[, nan[, posinf[, neginf]]])`
 
@@ -717,6 +718,14 @@ Returns the median. With no axis this is a Lua number; with an axis it returns
 a tensor with the reduced axis removed unless `keepdims` is true (when
 supported by the underlying luatorch median path).
 
+### `numlua.fft.fftshift(t[, axes])`, `numlua.fft.ifftshift(t[, axes])`, `numlua.fft.fftfreq(n[, d])`, `numlua.fft.rfftfreq(n[, d])`
+
+Real-valued FFT helpers. `fftshift`/`ifftshift` roll selected 1-based axes by
+half their length (all axes by default) and accept tensors, tables, or numbers.
+`fftfreq` returns the `n` DFT sample frequencies and `rfftfreq` returns the
+`n // 2 + 1` non-negative frequencies, both as `float64` tensors with spacing
+`d` (default `1.0`).
+
 ### `numlua.quantile(t, q[, axis[, keepdims[, method]]])`
 
 Returns the `q`-quantile using the selected interpolation method. `q` may be a
@@ -725,8 +734,9 @@ tensor with the quantile axis first. With no axis the input is flattened and a
 Lua number is returned. With an axis the reduced axis is removed unless
 `keepdims` is true. `method` is `"linear"` (default), `"lower"`, `"higher"`,
 `"midpoint"`, `"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`,
-`"weibull"`, `"median_unbiased"`, or `"normal_unbiased"`; `percentile`
-accepts the same trailing method.
+`"weibull"`, `"median_unbiased"`, `"normal_unbiased"`, `"inverted_cdf"`,
+`"averaged_inverted_cdf"`, or `"closest_observation"`; `percentile` accepts
+the same trailing method.
 
 ### `numlua.iqr(t[, axis[, keepdims]])`
 
@@ -1107,6 +1117,7 @@ numbers produces a 0-D tensor.
 | `numlua.parzen(M)` / `nuttall(M)` / `bohman(M)` / `flattop(M)` / `exponential(M[, center[, tau]])` | more window functions |
 | `numlua.chebwin(M, at)` | Dolph-Chebyshev window |
 | `numlua.gaussian(M, std)` / `general_gaussian(M, p, sig)` / `general_cosine(M, a[, sym])` / `general_hamming(M, alpha[, sym])` | Gaussian and general cosine windows |
+| `numlua.fft.fftshift` / `ifftshift` / `fftfreq` / `rfftfreq` | real FFT helper operations |
 | `numlua.fv(rate, nper, pmt, pv[, when])` / `pv` / `pmt` / `nper` | financial value helpers |
 | `numlua.ipmt(rate, per, nper, pv[, fv[, when]])` / `numlua.ppmt` | interest/principal portions |
 | `numlua.irr(values[, guess])` / `numlua.mirr(values, fin, rein)` | IRR/MIRR cash-flow helpers |

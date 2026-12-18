@@ -4146,10 +4146,29 @@ local QUANTILE_METHODS = {
   linear = true, lower = true, higher = true, midpoint = true,
   nearest = true, interpolated_inverted_cdf = true, hazen = true,
   weibull = true, median_unbiased = true, normal_unbiased = true,
+  inverted_cdf = true, averaged_inverted_cdf = true,
+  closest_observation = true,
 }
 
 local function quantile_of_sorted(sorted, q, method)
   local count = sorted:numel()
+  if method == "inverted_cdf" then
+    local index = math.min(count, math.max(1, math.ceil(q * count)))
+    return sorted:get(index)
+  elseif method == "averaged_inverted_cdf" then
+    local m = q * count
+    if m < 1 then return sorted:get(1) end
+    if m >= count then return sorted:get(count) end
+    local j = math.floor(m)
+    if m == j then
+      return (sorted:get(j) + sorted:get(j + 1)) / 2
+    end
+    return sorted:get(j + 1)
+  elseif method == "closest_observation" then
+    local index = math.min(count,
+      math.max(1, math.floor(q * count + 0.5)))
+    return sorted:get(index)
+  end
   local position
   if method == "interpolated_inverted_cdf" then
     position = q * count
@@ -4302,38 +4321,61 @@ end
 local function quantile_scalar(sorted, q, axis, keepdims, method)
   local n = axis == nil and sorted:numel() or sorted:size(axis)
   if n == 0 then error("numlua.quantile: empty input", 2) end
-  local position
-  if method == "interpolated_inverted_cdf" then
-    position = q * n
-  elseif method == "hazen" then
-    position = q * n + 0.5
-  elseif method == "weibull" then
-    position = q * (n + 1)
-  elseif method == "median_unbiased" then
-    position = q * (n + 1 / 3) + 1 / 3
-  elseif method == "normal_unbiased" then
-    position = q * (n + 1 / 4) + 3 / 8
-  else
-    position = q * (n - 1) + 1
-  end
-  position = math.min(n, math.max(1, position))
-  local lower = math.floor(position)
-  local upper = math.min(n, lower + 1)
-  local fraction = position - lower
-  if method == "lower" then
+  local lower, upper, fraction
+  if method == "inverted_cdf" then
+    lower = math.min(n, math.max(1, math.ceil(q * n)))
     upper, fraction = lower, 0
-  elseif method == "higher" then
-    if fraction > 0 then lower = upper end
-    upper, fraction = lower, 0
-  elseif method == "midpoint" then
-    if fraction > 0 then
-      fraction = 0.5
+  elseif method == "averaged_inverted_cdf" then
+    local m = q * n
+    if m < 1 then
+      lower, upper, fraction = 1, 1, 0
+    elseif m >= n then
+      lower, upper, fraction = n, n, 0
     else
-      upper, fraction = lower, 0
+      local j = math.floor(m)
+      if m == j then
+        lower, upper, fraction = j, j + 1, 0.5
+      else
+        lower, upper, fraction = j + 1, j + 1, 0
+      end
     end
-  elseif method == "nearest" then
-    local nearest = math.min(n, math.max(1, math.floor(position + 0.5)))
-    lower, upper, fraction = nearest, nearest, 0
+  elseif method == "closest_observation" then
+    lower = math.min(n, math.max(1, math.floor(q * n + 0.5)))
+    upper, fraction = lower, 0
+  else
+    local position
+    if method == "interpolated_inverted_cdf" then
+      position = q * n
+    elseif method == "hazen" then
+      position = q * n + 0.5
+    elseif method == "weibull" then
+      position = q * (n + 1)
+    elseif method == "median_unbiased" then
+      position = q * (n + 1 / 3) + 1 / 3
+    elseif method == "normal_unbiased" then
+      position = q * (n + 1 / 4) + 3 / 8
+    else
+      position = q * (n - 1) + 1
+    end
+    position = math.min(n, math.max(1, position))
+    lower = math.floor(position)
+    upper = math.min(n, lower + 1)
+    fraction = position - lower
+    if method == "lower" then
+      upper, fraction = lower, 0
+    elseif method == "higher" then
+      if fraction > 0 then lower = upper end
+      upper, fraction = lower, 0
+    elseif method == "midpoint" then
+      if fraction > 0 then
+        fraction = 0.5
+      else
+        upper, fraction = lower, 0
+      end
+    elseif method == "nearest" then
+      local nearest = math.min(n, math.max(1, math.floor(position + 0.5)))
+      lower, upper, fraction = nearest, nearest, 0
+    end
   end
   if axis == nil then
     local a = sorted:get(lower)
@@ -9333,6 +9375,90 @@ function numlua.require(value, dtype, requirements)
 end
 
 numlua.asanyarray = numlua.asarray
+
+local fft_api = {}
+
+local function fft_axes(t, axes, name)
+  local ndim = t:dim()
+  if axes == nil then
+    local result = {}
+    for index = 1, ndim do result[index] = index end
+    return result
+  end
+  if type(axes) == "number" then axes = { axes } end
+  if type(axes) ~= "table" then
+    error("numlua.fft." .. name .. ": axes must be a number, table, or nil", 2)
+  end
+  local result, seen = {}, {}
+  for index = 1, #axes do
+    local value = axes[index]
+    if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+        value == 0 then
+      error("numlua.fft." .. name .. ": axes must be non-zero integers", 2)
+    end
+    local dim = value > 0 and value or ndim + value + 1
+    if dim < 1 or dim > ndim or seen[dim] then
+      error("numlua.fft." .. name .. ": axes must be unique and in range", 2)
+    end
+    seen[dim] = true
+    result[#result + 1] = dim
+  end
+  return result
+end
+
+local function fft_shift(t, axes, inverse, name)
+  t = shape_array_like(t, name)
+  local selected = fft_axes(t, axes, name)
+  local result = t
+  for _, dim in ipairs(selected) do
+    local shift = math.floor(result:size(dim) / 2)
+    if inverse then shift = -shift end
+    result = numlua.roll(result, shift, dim)
+  end
+  return result
+end
+
+function fft_api.fftshift(t, axes)
+  return fft_shift(t, axes, false, "fftshift")
+end
+
+function fft_api.ifftshift(t, axes)
+  return fft_shift(t, axes, true, "ifftshift")
+end
+
+local function frequency_length(n, d, name)
+  if type(n) ~= "number" or n ~= n or n % 1 ~= 0 or n < 1 then
+    error("numlua.fft." .. name .. ": n must be a positive integer", 2)
+  end
+  if type(d) ~= "number" or d ~= d or d <= 0 or d == math.huge then
+    error("numlua.fft." .. name .. ": d must be positive and finite", 2)
+  end
+  return n
+end
+
+function fft_api.fftfreq(n, d)
+  d = d == nil and 1.0 or d
+  frequency_length(n, d, "fftfreq")
+  local values = {}
+  for index = 1, n do
+    local k = index - 1
+    local value = k < math.floor((n + 1) / 2) and k or k - n
+    values[index] = value / (n * d)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+function fft_api.rfftfreq(n, d)
+  d = d == nil and 1.0 or d
+  frequency_length(n, d, "rfftfreq")
+  local values = {}
+  for k = 0, math.floor(n / 2) do
+    values[#values + 1] = k / (n * d)
+  end
+  return torch.tensor(values, { dtype = "float64" })
+end
+
+numlua.fft = fft_api
 
 numlua.linalg = linalg
 numlua.vdot = numlua.linalg.vdot
