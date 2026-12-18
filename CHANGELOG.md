@@ -23,10 +23,11 @@
 - Add elementwise comparison ufuncs.
 - Accept integer tables in bitwise operations.
 - Extend gcd/lcm to all integer dtypes, tables, and broadcasting.
+- Infer table dtypes in promotion helpers and add round decimals.
 
 ### Tests
 
-- 1414 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1419 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -45,7 +46,8 @@
   `test_unique_unsorted.lua` covers unique sorted=false;
   `test_comparison_ufuncs.lua` covers comparison predicate ufuncs;
   `test_bitwise_tables.lua` covers bitwise table inputs;
-  `test_gcd_full.lua` covers full-dtype gcd/lcm.
+  `test_gcd_full.lua` covers full-dtype gcd/lcm;
+  `test_dtype_tables_round.lua` covers table dtype inference and round decimals.
 
 ## [0.30.0] — 2026-12-15
 

@@ -1161,7 +1161,7 @@ numbers produces a 0-D tensor.
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |
 | `numlua.product` / `numlua.cumproduct` | aliases of `prod` / `cumprod` |
 | `numlua.round_` | alias of `round` |
-| `numlua.round(t)` | round half to even, following ATen |
+| `numlua.round(t[, decimals])` | round half to even; decimals delegates to `around` |
 | `numlua.reciprocal(t)` | multiplicative inverse |
 | `numlua.isinf(t)` / `numlua.isfinite(t)` | boolean infinity/finiteness masks |
 | `numlua.isposinf(t)` / `numlua.isneginf(t)` | boolean signed-infinity masks |
@@ -2010,8 +2010,10 @@ numlua.can_cast("int8", "int64") -- true
 ```
 
 This is a deliberately small safe-promotion table, documented in the README;
-it is not full NumPy type-promotion parity. `can_cast(from, to[, casting])`
-accepts `"no"`, `"equiv"`, `"safe"` (default), `"same_kind"`, or `"unsafe"`.
+it is not full NumPy type-promotion parity. `result_type`, `common_type`,
+`find_common_type`, and `can_cast` also infer dtypes from numeric Lua tables.
+`can_cast(from, to[, casting])` accepts `"no"`, `"equiv"`, `"safe"` (default),
+`"same_kind"`, or `"unsafe"`.
 
 ### `numlua.issubdtype(arg1, arg2)`, `numlua.issubclass_`
 
@@ -2025,7 +2027,7 @@ Compares a concrete dtype/tensor against another concrete dtype or a group:
 dtype name to a dtype name. `obj2sctype` returns a dtype name for a tensor,
 dtype string, or dtype id, or `default`/`nil` when invalid. `sctype2char`
 returns the facade's type character for a dtype. `common_type` promotes all
-supplied tensors/dtypes with `result_type`.
+supplied tensors/tables/dtypes with `result_type`.
 
 ### `numlua.issctype(rep)`, `numlua.issubsctype(arg1, arg2)`, `numlua.maximum_sctype(rep)`
 

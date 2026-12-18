@@ -7416,6 +7416,10 @@ local DTYPE_RANK = {
 
 local function dtype_name(value, name)
   if torch.is_tensor(value) then return value:dtype() end
+  if type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if ok then return converted:dtype() end
+  end
   if type(value) == "string" then
     if DTYPE_RANK[value] == nil then
       error("numlua." .. name .. ": unknown dtype '" .. value .. "'", 2)
@@ -7505,7 +7509,7 @@ function numlua.common_type(...)
 end
 
 function numlua.issctype(rep)
-  if torch.is_tensor(rep) then return false end
+  if torch.is_tensor(rep) or type(rep) == "table" then return false end
   local ok = pcall(dtype_name, rep, "issctype")
   return ok
 end
@@ -9201,6 +9205,13 @@ function numlua.rate(nper, pmt_value, pv_value, fv_value, when, guess)
       end
       return 0 / 0
     end)
+end
+
+local ufunc_round = numlua.round
+
+function numlua.round(t, decimals)
+  if decimals == nil then return ufunc_round(t) end
+  return numlua.around(t, decimals)
 end
 
 numlua.conjugate = numlua.conj
