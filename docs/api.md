@@ -740,11 +740,15 @@ order (`chebpts2` requires `npts >= 2`), `chebmulx` multiplies by `x`,
 `chebfromroots` builds a series from real roots. Basis constants `chebdomain`,
 `chebzero`, `chebone`, and `chebx` are exposed as `float64` tensors.
 
-### `numlua.polynomial.legendre.legval(x, c)`, `legval2d`, `legval3d`, `legvalnd`, `leggrid2d`, `leggrid3d`, `legadd`, `legsub`, `legmulx`, `legvander`, `legvander2d`, `legvander3d`, `legder`, `legint`, `legline`, `legtrim`, `legweight`, `leggauss`, `legfit`, `leg2poly`, `poly2leg`, `legfromroots`, `legroots`, `legcompanion`
+### `numlua.polynomial.legendre.legval(x, c[, tensor])`, `legval2d`, `legval3d`, `legvalnd`, `leggrid2d`, `leggrid3d`, `legadd`, `legsub`, `legmul`, `legdiv`, `legpow`, `legmulx`, `legvander`, `legvander2d`, `legvander3d`, `legder`, `legint`, `legline`, `legtrim`, `legweight`, `leggauss`, `legfit`, `leg2poly`, `poly2leg`, `legfromroots`, `legroots`, `legcompanion`
 
 Ascending-degree Legendre series helpers (`c` is a 1-D tensor or table, results
-are `float64`). `legval` evaluates via the Legendre recurrence at scalar, table,
-or tensor points; `legadd`/`legsub` align coefficient lists; `legmulx` applies
+are `float64`). `legval` evaluates via the Legendre recurrence at scalar, table, or tensor
+points and supports multidimensional coefficient arrays with `tensor=true`
+(default) or `tensor=false`; `legadd`/`legsub` align coefficient lists;
+`legmul`/`legdiv` convert through the monomial basis for multiplication and
+quotient/remainder; `legpow` raises to a non-negative integer power with
+`maxpower` (default 16); `legmulx` applies
 `x P_n = ((n+1)P_{n+1} + n P_{n-1})/(2n+1)`; `legvander(x, deg)` returns the
 Legendre Vandermonde matrix. `legder`/`legint` differentiate and integrate
 `m` times (with optional scale and integration constants/lower bound),
