@@ -301,6 +301,7 @@ local files = {
   "test_chebyshev_more.lua",
   "test_chebyshev_nd_fit.lua",
   "test_chebyshev_extra.lua",
+  "test_chebyshev_basis.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
