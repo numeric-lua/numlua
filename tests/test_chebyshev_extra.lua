@@ -37,6 +37,8 @@ test("chebinterpolate recovers a degree-2 series", function()
     return numlua.array(values, { dtype = "float64" })
   end
   assert_near(cheb.chebinterpolate(f, 2):totable(), { 1, 2, 3 }, 1e-9)
+  local cubic = cheb.chebinterpolate(function(x) return x:pow(3) end, 2)
+  assert_near(cubic:totable(), { 0, 0.75, 0 }, 1e-9)
 end)
 
 test("chebbasis constants", function()

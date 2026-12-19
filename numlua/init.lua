@@ -9839,16 +9839,28 @@ local function cheb_coefficient_tensor(value, name, dims)
       error(prefix .. ": coefficients are not numeric", 2)
     end
     converted = result
+  elseif type(value) == "number" then
+    converted = torch.tensor(value, { dtype = "float64" })
   else
-    error(prefix .. ": coefficients must be a tensor or table", 2)
+    error(prefix .. ": coefficients must be a tensor, table, or number", 2)
   end
-  if converted:dim() ~= dims then
-    error(prefix .. ": coefficients must be " .. dims .. "-D", 2)
+  if converted:dim() > dims then
+    error(prefix .. ": coefficients must have at most " .. dims ..
+      " dimensions", 2)
   end
-  for axis = 1, dims do
+  if converted:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  for axis = 1, converted:dim() do
     if converted:size(axis) == 0 then
       error(prefix .. ": coefficients must not be empty", 2)
     end
+  end
+  if converted:dim() < dims then
+    local shape = {}
+    for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+    for axis = converted:dim() + 1, dims do shape[axis] = 1 end
+    converted = converted:reshape(shape)
   end
   return converted:to("float64")
 end
@@ -10063,15 +10075,8 @@ function cheb_api.chebinterpolate(func, degree, args)
     error("numlua.polynomial.chebyshev.chebinterpolate: deg must be a " ..
       "non-negative integer", 2)
   end
-  local points = {}
-  if degree == 0 then
-    points[1] = 1
-  else
-    for index = 0, degree do
-      points[index + 1] = math.cos(math.pi * index / degree)
-    end
-  end
-  local x = torch.tensor(points, { dtype = "float64" })
+  local order = degree + 1
+  local x = cheb_api.chebpts1(order)
   local values
   if args == nil then
     values = func(x)
@@ -10081,7 +10086,19 @@ function cheb_api.chebinterpolate(func, degree, args)
     values = func(x, args)
   end
   values = cheb_point(values, "chebinterpolate")
-  return cheb_api.chebfit(x, values, degree)
+  if values:numel() ~= order then
+    error("numlua.polynomial.chebyshev.chebinterpolate: function must " ..
+      "return one value per point", 2)
+  end
+  values = values:reshape({ order })
+  local matrix = cheb_api.chebvander(x, degree)
+  local coefficients = matrix:transpose(1, 2):matmul(values)
+  coefficients = coefficients:clone()
+  coefficients:set(1, coefficients:get(1) / order)
+  for index = 2, order do
+    coefficients:set(index, coefficients:get(index) / (0.5 * order))
+  end
+  return coefficients
 end
 
 local function cheb_mulx_values(c)
@@ -10189,6 +10206,80 @@ function cheb_api.chebcompanion(coefficients)
       (c[row] / denominator) * (scl[row] / scl[n]) * 0.5
   end
   return torch.tensor(matrix, { dtype = "float64" })
+end
+
+local function cheb_vander_nd(points, degrees, name)
+  local prefix = "numlua.polynomial.chebyshev." .. name
+  if type(degrees) ~= "table" or #degrees ~= #points then
+    error(prefix .. ": deg must be a table with " .. #points .. " entries",
+      2)
+  end
+  local converted_points = {}
+  local shape
+  local flat_points = {}
+  for index = 1, #points do
+    local point = cheb_point(points[index], name)
+    if point:dim() == 0 then point = point:reshape({ 1 }) end
+    if shape == nil then
+      shape = point:sizes()
+    elseif point:dim() ~= #shape then
+      error(prefix .. ": points must have the same shape", 2)
+    else
+      for axis = 1, #shape do
+        if point:size(axis) ~= shape[axis] then
+          error(prefix .. ": points must have the same shape", 2)
+        end
+      end
+    end
+    local degree = degrees[index]
+    if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+        degree < 0 then
+      error(prefix .. ": deg entries must be non-negative integers", 2)
+    end
+    converted_points[index] = point
+    flat_points[index] = point
+  end
+  local count = 1
+  for axis = 1, #shape do count = count * shape[axis] end
+  local vanders = {}
+  for index = 1, #points do
+    local flat = flat_points[index]:reshape({ count })
+    local v = cheb_api.chebvander(flat, degrees[index])
+    vanders[index] = v:reshape({ count, degrees[index] + 1 })
+  end
+  local columns = {}
+  if #points == 2 then
+    for i = 1, degrees[1] + 1 do
+      local column_i = vanders[1]:select(2, i)
+      for j = 1, degrees[2] + 1 do
+        columns[#columns + 1] = column_i:mul(vanders[2]:select(2, j))
+      end
+    end
+  else
+    for i = 1, degrees[1] + 1 do
+      local column_i = vanders[1]:select(2, i)
+      for j = 1, degrees[2] + 1 do
+        local partial = column_i:mul(vanders[2]:select(2, j))
+        for k = 1, degrees[3] + 1 do
+          columns[#columns + 1] = partial:mul(vanders[3]:select(2, k))
+        end
+      end
+    end
+  end
+  local order = #columns
+  local matrix = numlua.stack(columns, 2):reshape({ count, order })
+  local output_shape = {}
+  for axis = 1, #shape do output_shape[axis] = shape[axis] end
+  output_shape[#output_shape + 1] = order
+  return matrix:reshape(output_shape)
+end
+
+function cheb_api.chebvander2d(x, y, degrees)
+  return cheb_vander_nd({ x, y }, degrees, "chebvander2d")
+end
+
+function cheb_api.chebvander3d(x, y, z, degrees)
+  return cheb_vander_nd({ x, y, z }, degrees, "chebvander3d")
 end
 
 function cheb_api.cheb2poly(coefficients)
