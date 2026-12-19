@@ -207,6 +207,8 @@ print("chebgrid2d corner: " .. numlua.polynomial.chebyshev.chebgrid2d(
 local gauss_nodes = numlua.polynomial.chebyshev.chebgauss(2)
 print("chebgauss node: " .. gauss_nodes:get(1))
 print("chebpts1(2) first: " .. numlua.polynomial.chebyshev.chebpts1(2):get(1))
+print("cheb2poly const: " .. numlua.polynomial.chebyshev.cheb2poly(
+  { 0, 1, 2, 3 }):get(1))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

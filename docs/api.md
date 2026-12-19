@@ -710,7 +710,7 @@ Differentiate or integrate descending-degree coefficients. `order` is a
 non-negative integer (default `1`); `constant` is the integration constant
 (default `0`). Results are `float64` with exact leading zeros trimmed.
 
-### `numlua.polynomial.chebyshev.chebval(x, c)`, `chebval2d`, `chebval3d`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`
+### `numlua.polynomial.chebyshev.chebval(x, c)`, `chebval2d`, `chebval3d`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
 
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
 results are `float64`). `chebval` evaluates with Clenshaw's algorithm and
@@ -727,11 +727,13 @@ from 1-D axes, and `chebfit(x, y, deg)` returns the Chebyshev least-squares
 coefficients. `chebroots` converts to the monomial basis and uses the
 real-root solver; `chebweight` returns `1/sqrt(1-x^2)`; `chebgauss(deg)` returns
 Gauss-Chebyshev nodes/weights; `chebinterpolate(func, deg[, args])` fits at
-Chebyshev-Lobatto points. `chebpts1`/`chebpts2` return first/second-kind
-Chebyshev points, `chebmulx` multiplies by `x`, `chebline(off, scl)` returns the
-linear series `off + scl*x`, and `chebcompanion` returns the Chebyshev-basis
-companion matrix. Basis constants `chebdomain`, `chebzero`, `chebone`, and
-`chebx` are exposed as `float64` tensors.
+Chebyshev-Lobatto points. `chebpts1`/`chebpts2` return first/second-kind Chebyshev points in ascending
+order (`chebpts2` requires `npts >= 2`), `chebmulx` multiplies by `x`,
+`chebline(off, scl)` returns the linear series `off + scl*x`,
+`chebcompanion` returns NumPy's scaled symmetric companion matrix,
+`cheb2poly`/`poly2cheb` convert to/from ascending power-basis coefficients, and
+`chebfromroots` builds a series from real roots. Basis constants `chebdomain`,
+`chebzero`, `chebone`, and `chebx` are exposed as `float64` tensors.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 

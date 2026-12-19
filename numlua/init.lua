@@ -10084,8 +10084,8 @@ function cheb_api.chebinterpolate(func, degree, args)
   return cheb_api.chebfit(x, values, degree)
 end
 
-function cheb_api.chebmulx(coefficients)
-  local c = cheb_values(coefficients, "chebmulx")
+local function cheb_mulx_values(c)
+  if #c == 1 and c[1] == 0 then return { 0 } end
   local result = {}
   for index = 1, #c + 1 do result[index] = 0 end
   for index = 1, #c do
@@ -10097,7 +10097,12 @@ function cheb_api.chebmulx(coefficients)
       result[index - 1] = result[index - 1] + c[index] / 2
     end
   end
-  return torch.tensor(result, { dtype = "float64" })
+  return result
+end
+
+function cheb_api.chebmulx(coefficients)
+  local c = cheb_values(coefficients, "chebmulx")
+  return torch.tensor(cheb_mulx_values(c), { dtype = "float64" })
 end
 
 function cheb_api.chebline(offset, scale)
@@ -10122,7 +10127,8 @@ function cheb_api.chebpts1(npts)
     points[1] = 0
   else
     for index = 1, npts do
-      points[index] = math.cos((2 * index - 1) * math.pi / (2 * npts))
+      local angle = (2 * index - npts - 1) * math.pi / (2 * npts)
+      points[index] = math.sin(angle)
     end
   end
   return torch.tensor(points, { dtype = "float64" })
@@ -10130,17 +10136,19 @@ end
 
 function cheb_api.chebpts2(npts)
   if type(npts) ~= "number" or npts ~= npts or npts % 1 ~= 0 or npts < 1 then
-    error("numlua.polynomial.chebyshev.chebpts2: npts must be a positive " ..
-      "integer", 2)
+    error("numlua.polynomial.chebyshev.chebpts2: npts must be an integer " ..
+      ">= 2", 2)
   end
-  if npts == 1 then return torch.tensor({ 1 }, { dtype = "float64" }) end
+  if npts < 2 then
+    error("numlua.polynomial.chebyshev.chebpts2: npts must be >= 2", 2)
+  end
   local points = {}
   for index = 0, npts - 1 do
-    local numerator = 2 * index - (npts - 1)
-    if numerator == 0 then
+    local angle = -math.pi + math.pi * index / (npts - 1)
+    if 2 * index == npts - 1 then
       points[index + 1] = 0
     else
-      points[index + 1] = math.cos(math.pi * index / (npts - 1))
+      points[index + 1] = math.cos(angle)
     end
   end
   return torch.tensor(points, { dtype = "float64" })
@@ -10148,35 +10156,89 @@ end
 
 function cheb_api.chebcompanion(coefficients)
   local c = cheb_trim_values(cheb_values(coefficients, "chebcompanion"), 0)
-  local n = #c - 1
-  if n <= 0 then return torch.tensor({ { 0 } }, { dtype = "float64" }) end
-  if n == 1 then
+  if #c < 2 then
+    error("numlua.polynomial.chebyshev.chebcompanion: series must have " ..
+      "maximum degree of at least 1", 2)
+  end
+  if #c == 2 then
     if c[2] == 0 then
       error("numlua.polynomial.chebyshev.chebcompanion: division by zero", 2)
     end
     return torch.tensor({ { -c[1] / c[2] } }, { dtype = "float64" })
   end
+  local n = #c - 1
   local matrix = {}
   for row = 1, n do
     matrix[row] = {}
     for column = 1, n do matrix[row][column] = 0 end
   end
-  matrix[2][1] = 1
-  for degree = 1, n - 2 do
-    local column = degree + 1
-    matrix[degree + 2][column] = matrix[degree + 2][column] + 0.5
-    matrix[degree][column] = matrix[degree][column] + 0.5
+  local root_half = math.sqrt(0.5)
+  for offset = 1, n - 1 do
+    local value = offset == 1 and root_half or 0.5
+    matrix[offset][offset + 1] = value
+    matrix[offset + 1][offset] = value
   end
-  if c[n + 1] == 0 then
+  local scl = { 1 }
+  for index = 2, n do scl[index] = root_half end
+  local denominator = c[n + 1]
+  if denominator == 0 then
     error("numlua.polynomial.chebyshev.chebcompanion: division by zero", 2)
   end
-  local last = n
-  for degree = 0, n - 1 do
-    matrix[degree + 1][last] = matrix[degree + 1][last] -
-      0.5 * c[degree + 1] / c[n + 1]
+  for row = 1, n do
+    matrix[row][n] = matrix[row][n] -
+      (c[row] / denominator) * (scl[row] / scl[n]) * 0.5
   end
-  matrix[n - 1][last] = matrix[n - 1][last] + 0.5
   return torch.tensor(matrix, { dtype = "float64" })
+end
+
+function cheb_api.cheb2poly(coefficients)
+  local c = cheb_trim_values(cheb_values(coefficients, "cheb2poly"), 0)
+  local values = {}
+  for index = 1, #c do values[index] = c[index] end
+  return torch.tensor(cheb_to_power_coefficients(values),
+    { dtype = "float64" })
+end
+
+function cheb_api.poly2cheb(coefficients)
+  local c = cheb_trim_values(cheb_values(coefficients, "poly2cheb"), 0)
+  local result = { 0 }
+  for index = #c, 1, -1 do
+    result = cheb_mulx_values(result)
+    result[1] = result[1] + c[index]
+  end
+  return torch.tensor(cheb_trim_values(result, 1e-14),
+    { dtype = "float64" })
+end
+
+function cheb_api.chebfromroots(roots)
+  local values
+  if torch.is_tensor(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.chebyshev.chebfromroots: roots must be 1-D",
+        2)
+    end
+    values = roots:to("float64"):totable()
+  elseif type(roots) == "table" then
+    local ok, converted = pcall(torch.tensor, roots, { dtype = "float64" })
+    if not ok then
+      error("numlua.polynomial.chebyshev.chebfromroots: roots are not " ..
+        "numeric", 2)
+    end
+    if converted:dim() ~= 1 then
+      error("numlua.polynomial.chebyshev.chebfromroots: roots must be 1-D",
+        2)
+    end
+    values = converted:totable()
+  else
+    error("numlua.polynomial.chebyshev.chebfromroots: roots must be a " ..
+      "1-D tensor or table", 2)
+  end
+  local result = { 1 }
+  for index = 1, #values do
+    result = cheb_mul_lists(result, { -values[index], 1 })
+  end
+  return torch.tensor(cheb_trim_values(result, 1e-14),
+    { dtype = "float64" })
 end
 
 cheb_api.chebdomain = torch.tensor({ -1, 1 }, { dtype = "float64" })
