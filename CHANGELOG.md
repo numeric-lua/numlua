@@ -40,10 +40,11 @@
 - Add Chebyshev 2-D/3-D Vandermonde, pad lower-rank coefficients, and match
   first-kind interpolation.
 - Add chebvalnd, multidimensional chebval, chebpow limit, weighted chebfit.
+- Add basic Legendre series helpers.
 
 ### Tests
 
-- 1483 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1488 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -76,7 +77,8 @@
   `test_chebyshev_basis.lua` covers Chebyshev points/line/mulx/companion;
   `test_chebyshev_convert.lua` covers cheb2poly/poly2cheb/chebfromroots;
   `test_chebyshev_vander_nd.lua` covers 2-D/3-D Vandermonde and padding;
-  `test_chebyshev_nd_power_fit.lua` covers chebvalnd/ND val/pow/fit.
+  `test_chebyshev_nd_power_fit.lua` covers chebvalnd/ND val/pow/fit;
+  `test_legendre.lua` covers basic Legendre helpers.
 
 ## [0.30.0] — 2026-12-15
 

@@ -214,6 +214,8 @@ print("chebvander2d shape: " .. table.concat(
     { 1, 2 }, { 3, 4 }, { 1, 1 })), " x "))
 print("chebvalnd value: " .. numlua.polynomial.chebyshev.chebvalnd(
   { 1, 1 }, { { 1, 2 }, { 3, 4 } }):item())
+print("legval: " .. numlua.polynomial.legendre.legval(
+  2, { 1, 2, 3 }):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

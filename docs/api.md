@@ -740,6 +740,14 @@ order (`chebpts2` requires `npts >= 2`), `chebmulx` multiplies by `x`,
 `chebfromroots` builds a series from real roots. Basis constants `chebdomain`,
 `chebzero`, `chebone`, and `chebx` are exposed as `float64` tensors.
 
+### `numlua.polynomial.legendre.legval(x, c)`, `legadd`, `legsub`, `legmulx`, `legvander`
+
+Ascending-degree Legendre series helpers (`c` is a 1-D tensor or table, results
+are `float64`). `legval` evaluates via the Legendre recurrence at scalar, table,
+or tensor points; `legadd`/`legsub` align coefficient lists; `legmulx` applies
+`x P_n = ((n+1)P_{n+1} + n P_{n-1})/(2n+1)`; `legvander(x, deg)` returns the
+Legendre Vandermonde matrix.
+
 ### `numlua.argmax(t[, axis[, keepdims]])`
 
 Returns an `int64` tensor of 1-based indices. If `axis` is omitted, the result

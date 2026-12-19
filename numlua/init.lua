@@ -10484,6 +10484,122 @@ cheb_api.chebzero = torch.tensor({ 0 }, { dtype = "float64" })
 cheb_api.chebone = torch.tensor({ 1 }, { dtype = "float64" })
 cheb_api.chebx = torch.tensor({ 0, 1 }, { dtype = "float64" })
 
+local leg_api = {}
+
+local function leg_values(value, name)
+  local prefix = "numlua.polynomial.legendre." .. name
+  if torch.is_tensor(value) then
+    if value:dim() ~= 1 then
+      error(prefix .. ": coefficients must be 1-D", 2)
+    end
+    if value:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    return value:to("float64"):totable()
+  end
+  if type(value) ~= "table" then
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+  end
+  local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+  if not ok then
+    error(prefix .. ": coefficients are not numeric", 2)
+  end
+  if converted:dim() ~= 1 then
+    error(prefix .. ": coefficients must be 1-D", 2)
+  end
+  if converted:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  return converted:totable()
+end
+
+function leg_api.legval(x, coefficients)
+  local c = leg_values(coefficients, "legval")
+  local point = cheb_point(x, "legval")
+  local p0 = torch.ones_like(point)
+  local result = p0:mul(c[1])
+  if #c >= 2 then
+    local p1 = point:clone()
+    result = result:add(p1:mul(c[2]))
+    for degree = 1, #c - 2 do
+      local next = point:mul(p1):mul(2 * degree + 1):sub(p0:mul(degree))
+        :div(degree + 1)
+      result = result:add(next:mul(c[degree + 2]))
+      p0, p1 = p1, next
+    end
+  end
+  return result
+end
+
+function leg_api.legadd(left, right)
+  local a = leg_values(left, "legadd")
+  local b = leg_values(right, "legadd")
+  local count = math.max(#a, #b)
+  local result = {}
+  for index = 1, count do
+    result[index] = (a[index] or 0) + (b[index] or 0)
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function leg_api.legsub(left, right)
+  local a = leg_values(left, "legsub")
+  local b = leg_values(right, "legsub")
+  local count = math.max(#a, #b)
+  local result = {}
+  for index = 1, count do
+    result[index] = (a[index] or 0) - (b[index] or 0)
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function leg_api.legmulx(coefficients)
+  local c = leg_values(coefficients, "legmulx")
+  if #c == 1 and c[1] == 0 then
+    return torch.tensor({ 0 }, { dtype = "float64" })
+  end
+  local result = {}
+  for index = 1, #c + 1 do result[index] = 0 end
+  for index = 1, #c do
+    local degree = index - 1
+    local coefficient = c[index]
+    if degree == 0 then
+      result[2] = result[2] + coefficient
+    else
+      local denominator = 2 * degree + 1
+      result[degree + 2] = result[degree + 2] +
+        coefficient * (degree + 1) / denominator
+      result[degree] = result[degree] +
+        coefficient * degree / denominator
+    end
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function leg_api.legvander(x, degree)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.legendre.legvander: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  local point = cheb_point(x, "legvander")
+  local scalar = point:dim() == 0
+  if scalar then point = point:reshape({ 1 }) end
+  local columns = { torch.ones_like(point) }
+  if degree >= 1 then columns[2] = point:clone() end
+  for index = 1, degree - 1 do
+    local next = point:mul(columns[index + 1]):mul(2 * index + 1)
+      :sub(columns[index]:mul(index)):div(index + 1)
+    columns[index + 2] = next
+  end
+  local matrix = numlua.stack(columns, point:dim() + 1)
+  if scalar then return matrix:reshape({ degree + 1 }) end
+  return matrix
+end
+
+numlua.polynomial = numlua.polynomial or {}
+numlua.polynomial.legendre = leg_api
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.chebyshev = cheb_api
 
