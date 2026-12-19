@@ -10556,11 +10556,8 @@ function leg_api.legsub(left, right)
   return torch.tensor(result, { dtype = "float64" })
 end
 
-function leg_api.legmulx(coefficients)
-  local c = leg_values(coefficients, "legmulx")
-  if #c == 1 and c[1] == 0 then
-    return torch.tensor({ 0 }, { dtype = "float64" })
-  end
+local function leg_mulx_values(c)
+  if #c == 1 and c[1] == 0 then return { 0 } end
   local result = {}
   for index = 1, #c + 1 do result[index] = 0 end
   for index = 1, #c do
@@ -10576,7 +10573,21 @@ function leg_api.legmulx(coefficients)
         coefficient * degree / denominator
     end
   end
-  return torch.tensor(result, { dtype = "float64" })
+  return result
+end
+
+function leg_api.legmulx(coefficients)
+  local c = leg_values(coefficients, "legmulx")
+  return torch.tensor(leg_mulx_values(c), { dtype = "float64" })
+end
+
+local function leg_trim_values(c, tolerance)
+  tolerance = tolerance or 0
+  local last = #c
+  while last > 1 and math.abs(c[last]) <= tolerance do last = last - 1 end
+  local result = {}
+  for index = 1, last do result[index] = c[index] end
+  return result
 end
 
 function leg_api.legvander(x, degree)
@@ -10598,6 +10609,144 @@ function leg_api.legvander(x, degree)
   local matrix = numlua.stack(columns, point:dim() + 1)
   if scalar then return matrix:reshape({ degree + 1 }) end
   return matrix
+end
+
+function leg_api.legweight(x)
+  local point = cheb_point(x, "legweight")
+  return torch.ones_like(point)
+end
+
+function leg_api.leggauss(degree)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 1 then
+    error("numlua.polynomial.legendre.leggauss: deg must be a positive " ..
+      "integer", 2)
+  end
+  local function evaluate(n, x)
+    local previous, current = 1, x
+    if n == 1 then return current, previous end
+    for index = 2, n do
+      local next = ((2 * index - 1) * x * current -
+        (index - 1) * previous) / index
+      previous, current = current, next
+    end
+    return current, previous
+  end
+  local nodes, weights = {}, {}
+  local half = (degree + 1) / 2
+  for index = 1, math.floor((degree + 1) / 2) do
+    local x = math.cos(math.pi * (index - 0.25) / (degree + 0.5))
+    for _ = 1, 100 do
+      local pn, pnm1 = evaluate(degree, x)
+      local derivative = degree * (x * pn - pnm1) / (x * x - 1)
+      local delta = pn / derivative
+      x = x - delta
+      if math.abs(delta) < 1e-15 then break end
+    end
+    local pn, pnm1 = evaluate(degree, x)
+    local derivative = degree * (x * pn - pnm1) / (x * x - 1)
+    local weight = 2 / ((1 - x * x) * derivative * derivative)
+    nodes[index] = -x
+    weights[index] = weight
+    local mirror = degree - index + 1
+    if mirror ~= index then
+      nodes[mirror] = x
+      weights[mirror] = weight
+    end
+  end
+  return torch.tensor(nodes, { dtype = "float64" }),
+    torch.tensor(weights, { dtype = "float64" })
+end
+
+function leg_api.legfit(x, y, degree, options)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.legendre.legfit: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.polynomial.legendre.legfit: options must be a table " ..
+      "or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "w" and key ~= "rcond" then
+      error("numlua.polynomial.legendre.legfit: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  local point = cheb_point(x, "legfit")
+  if point:dim() ~= 1 then
+    error("numlua.polynomial.legendre.legfit: x must be 1-D", 2)
+  end
+  local values = cheb_point(y, "legfit")
+  if values:dim() ~= 1 and values:dim() ~= 2 then
+    error("numlua.polynomial.legendre.legfit: y must be 1-D or 2-D", 2)
+  end
+  if values:size(1) ~= point:size(1) then
+    error("numlua.polynomial.legendre.legfit: x and y lengths differ", 2)
+  end
+  local matrix = leg_api.legvander(point, degree)
+  if options.w ~= nil then
+    local weights = cheb_point(options.w, "legfit")
+    if weights:dim() ~= 1 or weights:size(1) ~= point:size(1) then
+      error("numlua.polynomial.legendre.legfit: w must be 1-D with the " ..
+        "same length as x", 2)
+    end
+    matrix = matrix:mul(weights:reshape({ point:size(1), 1 }))
+    if values:dim() == 1 then
+      values = values:mul(weights)
+    else
+      values = values:mul(weights:reshape({ point:size(1), 1 }))
+    end
+  end
+  if options.rcond ~= nil then
+    return numlua.linalg.lstsq(matrix, values, options.rcond)
+  end
+  return numlua.linalg.lstsq(matrix, values)
+end
+
+function leg_api.poly2leg(coefficients)
+  local c = leg_trim_values(leg_values(coefficients, "poly2leg"), 0)
+  local result = { 0 }
+  for index = #c, 1, -1 do
+    result = leg_mulx_values(result)
+    result[1] = result[1] + c[index]
+  end
+  return torch.tensor(leg_trim_values(result, 1e-14),
+    { dtype = "float64" })
+end
+
+function leg_api.leg2poly(coefficients)
+  local c = leg_trim_values(leg_values(coefficients, "leg2poly"), 0)
+  local previous_previous = { 1 }
+  local previous = { 0, 1 }
+  local result = {}
+  for index = 1, #c do
+    local degree = index - 1
+    local polynomial
+    if degree == 0 then
+      polynomial = { 1 }
+    elseif degree == 1 then
+      polynomial = { 0, 1 }
+    else
+      polynomial = {}
+      for position = 1, #previous + 1 do polynomial[position] = 0 end
+      for position = 1, #previous do
+        polynomial[position + 1] = polynomial[position + 1] +
+          (2 * degree - 1) * previous[position] / degree
+      end
+      for position = 1, #previous_previous do
+        polynomial[position] = polynomial[position] -
+          (degree - 1) * previous_previous[position] / degree
+      end
+      previous_previous, previous = previous, polynomial
+    end
+    for position = 1, #polynomial do
+      result[position] = (result[position] or 0) + c[index] * polynomial[position]
+    end
+  end
+  return torch.tensor(result, { dtype = "float64" })
 end
 
 local function leg_eval_scalar(coefficients, x)
@@ -10722,11 +10871,7 @@ function leg_api.legtrim(coefficients, tol)
   if type(tol) ~= "number" or tol < 0 then
     error("numlua.polynomial.legendre.legtrim: tol must be non-negative", 2)
   end
-  local last = #c
-  while last > 1 and math.abs(c[last]) <= tol do last = last - 1 end
-  local result = {}
-  for index = 1, last do result[index] = c[index] end
-  return torch.tensor(result, { dtype = "float64" })
+  return torch.tensor(leg_trim_values(c, tol), { dtype = "float64" })
 end
 
 leg_api.legdomain = torch.tensor({ -1, 1 }, { dtype = "float64" })
