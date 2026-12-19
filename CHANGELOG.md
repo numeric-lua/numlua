@@ -43,10 +43,11 @@
 - Add basic Legendre series helpers.
 - Add Legendre derivative/integral/line/trim/constants; fix chebline zero slope.
 - Add Legendre weight/Gauss quadrature/fit/basis conversions.
+- Add Legendre fromroots/roots/companion and 2-D/3-D evaluation.
 
 ### Tests
 
-- 1498 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1503 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -82,7 +83,8 @@
   `test_chebyshev_nd_power_fit.lua` covers chebvalnd/ND val/pow/fit;
   `test_legendre.lua` covers basic Legendre helpers;
   `test_legendre_more.lua` covers Legendre calculus/line/trim/constants;
-  `test_legendre_more2.lua` covers Legendre weight/Gauss/fit/conversions.
+  `test_legendre_more2.lua` covers Legendre weight/Gauss/fit/conversions;
+  `test_legendre_nd_companion.lua` covers Legendre roots/companion/ND val.
 
 ## [0.30.0] — 2026-12-15
 

@@ -10749,6 +10749,193 @@ function leg_api.leg2poly(coefficients)
   return torch.tensor(result, { dtype = "float64" })
 end
 
+do
+function leg_api.legfromroots(roots)
+  local values
+  if torch.is_tensor(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.legendre.legfromroots: roots must be 1-D",
+        2)
+    end
+    values = roots:to("float64"):totable()
+  elseif type(roots) == "table" then
+    local ok, converted = pcall(torch.tensor, roots, { dtype = "float64" })
+    if not ok then
+      error("numlua.polynomial.legendre.legfromroots: roots are not numeric",
+        2)
+    end
+    if converted:dim() ~= 1 then
+      error("numlua.polynomial.legendre.legfromroots: roots must be 1-D",
+        2)
+    end
+    values = converted:totable()
+  else
+    error("numlua.polynomial.legendre.legfromroots: roots must be a " ..
+      "1-D tensor or table", 2)
+  end
+  local polynomial = { 1 }
+  for index = 1, #values do
+    local factor = { -values[index], 1 }
+    local product = {}
+    for position = 1, #polynomial + 1 do product[position] = 0 end
+    for i = 1, #polynomial do
+      for j = 1, #factor do
+        product[i + j - 1] = product[i + j - 1] +
+          polynomial[i] * factor[j]
+      end
+    end
+    polynomial = product
+  end
+  return leg_api.poly2leg(polynomial)
+end
+
+function leg_api.legroots(coefficients)
+  local c = leg_trim_values(leg_values(coefficients, "legroots"), 0)
+  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
+  local ascending = leg_api.leg2poly(c):totable()
+  local descending = {}
+  for index = #ascending, 1, -1 do
+    descending[#descending + 1] = ascending[index]
+  end
+  return numlua.roots(descending)
+end
+
+function leg_api.legcompanion(coefficients)
+  local c = leg_trim_values(leg_values(coefficients, "legcompanion"), 0)
+  if #c < 2 then
+    error("numlua.polynomial.legendre.legcompanion: series must have " ..
+      "maximum degree of at least 1", 2)
+  end
+  if #c == 2 then
+    if c[2] == 0 then
+      error("numlua.polynomial.legendre.legcompanion: division by zero", 2)
+    end
+    return torch.tensor({ { -c[1] / c[2] } }, { dtype = "float64" })
+  end
+  local n = #c - 1
+  local matrix = {}
+  for row = 1, n do
+    matrix[row] = {}
+    for column = 1, n do matrix[row][column] = 0 end
+  end
+  local scl = {}
+  for index = 1, n do scl[index] = 1 / math.sqrt(2 * index - 1) end
+  for offset = 1, n - 1 do
+    local value = offset * scl[offset] * scl[offset + 1]
+    matrix[offset][offset + 1] = value
+    matrix[offset + 1][offset] = value
+  end
+  local denominator = c[n + 1]
+  if denominator == 0 then
+    error("numlua.polynomial.legendre.legcompanion: division by zero", 2)
+  end
+  local scale = n / (2 * n - 1)
+  for row = 1, n do
+    matrix[row][n] = matrix[row][n] -
+      (c[row] / denominator) * (scl[row] / scl[n]) * scale
+  end
+  return torch.tensor(matrix, { dtype = "float64" })
+end
+
+local function leg_coefficient_tensor(value, name, dims)
+  local prefix = "numlua.polynomial.legendre." .. name
+  local converted
+  if torch.is_tensor(value) then
+    converted = value
+  elseif type(value) == "table" then
+    local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then
+      error(prefix .. ": coefficients are not numeric", 2)
+    end
+    converted = result
+  elseif type(value) == "number" then
+    converted = torch.tensor(value, { dtype = "float64" })
+  else
+    error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+  end
+  if converted:dim() > dims then
+    error(prefix .. ": coefficients must have at most " .. dims ..
+      " dimensions", 2)
+  end
+  if converted:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  for axis = 1, converted:dim() do
+    if converted:size(axis) == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+  end
+  if converted:dim() < dims then
+    local shape = {}
+    for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+    for axis = converted:dim() + 1, dims do shape[axis] = 1 end
+    converted = converted:reshape(shape)
+  end
+  return converted:to("float64")
+end
+
+local function leg_prepare_points(left, right, name)
+  left = cheb_point(left, name)
+  right = cheb_point(right, name)
+  left, right = numlua.broadcast_arrays(left, right)
+  return left, right
+end
+
+function leg_api.legval2d(x, y, coefficients)
+  local c = leg_coefficient_tensor(coefficients, "legval2d", 2)
+  local xb, yb = leg_prepare_points(x, y, "legval2d")
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local vx = leg_api.legvander(flat_x, c:size(1) - 1)
+  local vy = leg_api.legvander(flat_y, c:size(2) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local coefficient = c:get(i, j)
+      if coefficient ~= 0 then
+        result = result:add(column_x:mul(vy:select(2, j)):mul(coefficient))
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
+function leg_api.legval3d(x, y, z, coefficients)
+  local c = leg_coefficient_tensor(coefficients, "legval3d", 3)
+  local xb = cheb_point(x, "legval3d")
+  local yb = cheb_point(y, "legval3d")
+  local zb = cheb_point(z, "legval3d")
+  xb, yb = numlua.broadcast_arrays(xb, yb)
+  xb, zb = numlua.broadcast_arrays(xb, zb)
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local flat_z = scalar and zb:reshape({ 1 }) or zb:reshape({ zb:numel() })
+  local vx = leg_api.legvander(flat_x, c:size(1) - 1)
+  local vy = leg_api.legvander(flat_y, c:size(2) - 1)
+  local vz = leg_api.legvander(flat_z, c:size(3) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local partial = column_x:mul(vy:select(2, j))
+      for k = 1, c:size(3) do
+        local coefficient = c:get(i, j, k)
+        if coefficient ~= 0 then
+          result = result:add(partial:mul(vz:select(2, k)):mul(coefficient))
+        end
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
+end
+
 local function leg_eval_scalar(coefficients, x)
   local p0, result = 1, coefficients[1]
   if #coefficients >= 2 then

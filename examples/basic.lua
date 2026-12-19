@@ -220,6 +220,8 @@ print("legder: " .. numlua.polynomial.legendre.legder(
   { 1, 2, 3 }):get(2))
 local leg_nodes, leg_weights = numlua.polynomial.legendre.leggauss(2)
 print("leggauss weight: " .. leg_weights:get(1))
+print("legval2d: " .. numlua.polynomial.legendre.legval2d(
+  1, 1, { { 1, 2 }, { 3, 4 } }):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
