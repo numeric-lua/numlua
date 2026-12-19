@@ -9564,14 +9564,65 @@ local function cheb_point(value, name)
   return numlua.astype(shape_array_like(value, name), "float64")
 end
 
-function cheb_api.chebval(x, coefficients)
-  local c = cheb_values(coefficients, "chebval")
+local function cheb_coefficient_array(value, name)
+  local prefix = "numlua.polynomial.chebyshev." .. name
+  local converted
+  if torch.is_tensor(value) then
+    converted = value
+  elseif type(value) == "table" then
+    local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then
+      error(prefix .. ": coefficients are not numeric", 2)
+    end
+    converted = result
+  elseif type(value) == "number" then
+    converted = torch.tensor(value, { dtype = "float64" })
+  else
+    error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+  end
+  if converted:dim() == 0 then converted = converted:reshape({ 1 }) end
+  if converted:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  for axis = 1, converted:dim() do
+    if converted:size(axis) == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+  end
+  return converted:to("float64")
+end
+
+function cheb_api.chebval(x, coefficients, tensor)
+  local c = cheb_coefficient_array(coefficients, "chebval")
+  if tensor ~= nil and type(tensor) ~= "boolean" then
+    error("numlua.polynomial.chebyshev.chebval: tensor must be a boolean " ..
+      "or nil", 2)
+  end
+  if tensor == nil then tensor = true end
   local point = cheb_point(x, "chebval")
-  local b1 = torch.zeros_like(point)
-  local b2 = torch.zeros_like(point)
   local two_x = point:mul(2)
-  for index = #c, 1, -1 do
-    local value = two_x:mul(b1):sub(b2):add(c[index])
+  if c:dim() == 1 then
+    local b1 = torch.zeros_like(point)
+    local b2 = torch.zeros_like(point)
+    for index = c:size(1), 1, -1 do
+      local value = two_x:mul(b1):sub(b2):add(c:get(index))
+      b2, b1 = b1, value
+    end
+    return b1:sub(point:mul(b2))
+  end
+  local work = c
+  if tensor and point:dim() > 0 then
+    local shape = {}
+    for axis = 1, c:dim() do shape[axis] = c:size(axis) end
+    for axis = 1, point:dim() do shape[#shape + 1] = 1 end
+    work = c:reshape(shape)
+  end
+  local base = work:select(1, 1)
+  local b1 = torch.zeros_like(base)
+  local b2 = torch.zeros_like(base)
+  for index = work:size(1), 1, -1 do
+    local coefficient = work:select(1, index)
+    local value = two_x:mul(b1):sub(b2):add(coefficient)
     b2, b1 = b1, value
   end
   return b1:sub(point:mul(b2))
@@ -9720,15 +9771,24 @@ function cheb_api.chebdiv(left, right)
     torch.tensor(remainder, { dtype = "float64" })
 end
 
-function cheb_api.chebpow(coefficients, maxpower)
+function cheb_api.chebpow(coefficients, power, maxpower)
   local c = cheb_values(coefficients, "chebpow")
+  if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+      power < 0 then
+    error("numlua.polynomial.chebyshev.chebpow: power must be a " ..
+      "non-negative integer", 2)
+  end
+  if maxpower == nil then maxpower = 16 end
   if type(maxpower) ~= "number" or maxpower ~= maxpower or
       maxpower % 1 ~= 0 or maxpower < 0 then
     error("numlua.polynomial.chebyshev.chebpow: maxpower must be a " ..
-      "non-negative integer", 2)
+      "non-negative integer or nil", 2)
+  end
+  if power > maxpower then
+    error("numlua.polynomial.chebyshev.chebpow: power is too large", 2)
   end
   local result = { 1 }
-  for _ = 1, maxpower do result = cheb_mul_lists(result, c) end
+  for _ = 1, power do result = cheb_mul_lists(result, c) end
   return torch.tensor(result, { dtype = "float64" })
 end
 
@@ -9983,11 +10043,22 @@ function cheb_api.chebgrid3d(x, y, z, coefficients)
   return result
 end
 
-function cheb_api.chebfit(x, y, degree)
+function cheb_api.chebfit(x, y, degree, options)
   if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
       degree < 0 then
     error("numlua.polynomial.chebyshev.chebfit: deg must be a " ..
       "non-negative integer", 2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.polynomial.chebyshev.chebfit: options must be a table " ..
+      "or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "w" and key ~= "rcond" then
+      error("numlua.polynomial.chebyshev.chebfit: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
   end
   local point = cheb_point(x, "chebfit")
   if point:dim() ~= 1 then
@@ -10001,6 +10072,22 @@ function cheb_api.chebfit(x, y, degree)
     error("numlua.polynomial.chebyshev.chebfit: x and y lengths differ", 2)
   end
   local matrix = cheb_api.chebvander(point, degree)
+  if options.w ~= nil then
+    local weights = cheb_point(options.w, "chebfit")
+    if weights:dim() ~= 1 or weights:size(1) ~= point:size(1) then
+      error("numlua.polynomial.chebyshev.chebfit: w must be 1-D with the " ..
+        "same length as x", 2)
+    end
+    matrix = matrix:mul(weights:reshape({ point:size(1), 1 }))
+    if values:dim() == 1 then
+      values = values:mul(weights)
+    else
+      values = values:mul(weights:reshape({ point:size(1), 1 }))
+    end
+  end
+  if options.rcond ~= nil then
+    return numlua.linalg.lstsq(matrix, values, options.rcond)
+  end
   return numlua.linalg.lstsq(matrix, values)
 end
 
@@ -10206,6 +10293,66 @@ function cheb_api.chebcompanion(coefficients)
       (c[row] / denominator) * (scl[row] / scl[n]) * 0.5
   end
   return torch.tensor(matrix, { dtype = "float64" })
+end
+
+function cheb_api.chebvalnd(points, coefficients)
+  if type(points) ~= "table" or #points == 0 then
+    error("numlua.polynomial.chebyshev.chebvalnd expects a non-empty " ..
+      "table of points", 2)
+  end
+  local dimensions = #points
+  local c = cheb_coefficient_tensor(coefficients, "chebvalnd", dimensions)
+  local converted, shape = {}, nil
+  local all_scalar = true
+  for index = 1, dimensions do
+    local point = cheb_point(points[index], "chebvalnd")
+    if point:dim() == 0 then
+      point = point:reshape({ 1 })
+    else
+      all_scalar = false
+    end
+    if shape == nil then
+      shape = point:sizes()
+    else
+      if point:dim() ~= #shape then
+        error("numlua.polynomial.chebyshev.chebvalnd: points must have " ..
+          "the same shape", 2)
+      end
+      for axis = 1, #shape do
+        if point:size(axis) ~= shape[axis] then
+          error("numlua.polynomial.chebyshev.chebvalnd: points must have " ..
+            "the same shape", 2)
+        end
+      end
+    end
+    converted[index] = point
+  end
+  local count = 1
+  for axis = 1, #shape do count = count * shape[axis] end
+  local vanders = {}
+  for index = 1, dimensions do
+    local flat = converted[index]:reshape({ count })
+    vanders[index] = cheb_api.chebvander(flat, c:size(index) - 1)
+  end
+  local result = torch.zeros_like(vanders[1]:select(2, 1))
+  local indices = {}
+  local function visit(axis, weight)
+    if axis > dimensions then
+      local coefficient = c:get(unpack(indices, 1, dimensions))
+      if coefficient ~= 0 then
+        result = result:add(weight:mul(coefficient))
+      end
+      return
+    end
+    local vand = vanders[axis]
+    for index = 1, c:size(axis) do
+      indices[axis] = index
+      visit(axis + 1, weight:mul(vand:select(2, index)))
+    end
+  end
+  visit(1, torch.ones_like(vanders[1]:select(2, 1)))
+  if all_scalar then return result:select(1, 1) end
+  return result:reshape(shape)
 end
 
 local function cheb_vander_nd(points, degrees, name)

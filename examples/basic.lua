@@ -212,6 +212,8 @@ print("cheb2poly const: " .. numlua.polynomial.chebyshev.cheb2poly(
 print("chebvander2d shape: " .. table.concat(
   numlua.shape(numlua.polynomial.chebyshev.chebvander2d(
     { 1, 2 }, { 3, 4 }, { 1, 1 })), " x "))
+print("chebvalnd value: " .. numlua.polynomial.chebyshev.chebvalnd(
+  { 1, 1 }, { { 1, 2 }, { 3, 4 } }):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

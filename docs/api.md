@@ -710,22 +710,25 @@ Differentiate or integrate descending-degree coefficients. `order` is a
 non-negative integer (default `1`); `constant` is the integration constant
 (default `0`). Results are `float64` with exact leading zeros trimmed.
 
-### `numlua.polynomial.chebyshev.chebval(x, c)`, `chebval2d`, `chebval3d`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
+### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
 
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
-results are `float64`). `chebval` evaluates with Clenshaw's algorithm and
-accepts scalar/table/tensor points; `chebadd`/`chebsub` align coefficient
-lists, `chebmul` applies `T_m*T_n = (T_{m+n} + T_|m-n|)/2`, and `chebder`
-differentiates `m` times (optional `scl` scales the result). `chebint`
+results are `float64`). `chebval` evaluates with Clenshaw's algorithm, accepts scalar/table/tensor
+points, and supports multidimensional coefficient arrays with `tensor = true`
+(default) or `tensor = false`; `chebvalnd` evaluates generic N-D series from a
+table of point arrays. `chebadd`/`chebsub` align coefficient lists, `chebmul`
+applies `T_m*T_n = (T_{m+n} + T_|m-n|)/2`, and `chebder` differentiates `m`
+times (optional `scl` scales the result). `chebint`
 integrates `m` times with optional per-step constants `k`, lower bound `lbnd`,
-and scale `scl`; `chebdiv` returns quotient and remainder; `chebpow` raises a
-series to a non-negative integer power; `chebvander(x, deg)` returns the
+and scale `scl`; `chebdiv` returns quotient and remainder; `chebpow` raises a series to a non-negative integer power with optional
+`maxpower` limit (default 16); `chebvander(x, deg)` returns the
 Chebyshev Vandermonde matrix; `chebtrim(c[, tol])` drops trailing coefficients within tolerance.
 `chebval2d`/`chebval3d` evaluate pairwise multidimensional series with
 broadcast point arrays (lower-rank coefficient arrays are padded with trailing
 singleton dimensions), `chebgrid2d`/`chebgrid3d` evaluate tensor-product grids
-from 1-D axes, and `chebfit(x, y, deg)` returns the Chebyshev least-squares
-coefficients. `chebvander2d`/`chebvander3d` return flattened tensor-product
+from 1-D axes, and `chebfit(x, y, deg[, options])` returns the Chebyshev
+least-squares coefficients (`options.w` weights and `options.rcond` are
+supported). `chebvander2d`/`chebvander3d` return flattened tensor-product
 pseudo-Vandermonde columns ordered with the last degree varying fastest. `chebroots` converts to the monomial basis and uses the
 real-root solver; `chebweight` returns `1/sqrt(1-x^2)`; `chebgauss(deg)` returns
 Gauss-Chebyshev nodes/weights; `chebinterpolate(func, deg[, args])` interpolates at first-kind Chebyshev
