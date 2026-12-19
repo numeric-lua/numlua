@@ -309,6 +309,7 @@ local files = {
   "test_legendre_more.lua",
   "test_legendre_more2.lua",
   "test_legendre_nd_companion.lua",
+  "test_legendre_nd_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

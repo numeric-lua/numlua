@@ -10936,6 +10936,236 @@ end
 
 end
 
+do
+local function leg_coefficient_tensor(value, name, dims)
+  local prefix = "numlua.polynomial.legendre." .. name
+  local converted
+  if torch.is_tensor(value) then
+    converted = value
+  elseif type(value) == "table" then
+    local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then
+      error(prefix .. ": coefficients are not numeric", 2)
+    end
+    converted = result
+  elseif type(value) == "number" then
+    converted = torch.tensor(value, { dtype = "float64" })
+  else
+    error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+  end
+  if converted:dim() > dims then
+    error(prefix .. ": coefficients must have at most " .. dims ..
+      " dimensions", 2)
+  end
+  if converted:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  for axis = 1, converted:dim() do
+    if converted:size(axis) == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+  end
+  if converted:dim() < dims then
+    local shape = {}
+    for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+    for axis = converted:dim() + 1, dims do shape[axis] = 1 end
+    converted = converted:reshape(shape)
+  end
+  return converted:to("float64")
+end
+
+function leg_api.legvalnd(points, coefficients)
+  if type(points) ~= "table" or #points == 0 then
+    error("numlua.polynomial.legendre.legvalnd expects a non-empty " ..
+      "table of points", 2)
+  end
+  local dimensions = #points
+  local c = leg_coefficient_tensor(coefficients, "legvalnd", dimensions)
+  local converted, shape = {}, nil
+  local all_scalar = true
+  for index = 1, dimensions do
+    local point = cheb_point(points[index], "legvalnd")
+    if point:dim() == 0 then
+      point = point:reshape({ 1 })
+    else
+      all_scalar = false
+    end
+    if shape == nil then
+      shape = point:sizes()
+    else
+      if point:dim() ~= #shape then
+        error("numlua.polynomial.legendre.legvalnd: points must have " ..
+          "the same shape", 2)
+      end
+      for axis = 1, #shape do
+        if point:size(axis) ~= shape[axis] then
+          error("numlua.polynomial.legendre.legvalnd: points must have " ..
+            "the same shape", 2)
+        end
+      end
+    end
+    converted[index] = point
+  end
+  local count = 1
+  for axis = 1, #shape do count = count * shape[axis] end
+  local vanders = {}
+  for index = 1, dimensions do
+    local flat = converted[index]:reshape({ count })
+    vanders[index] = leg_api.legvander(flat, c:size(index) - 1)
+  end
+  local result = torch.zeros_like(vanders[1]:select(2, 1))
+  local indices = {}
+  local function visit(axis, weight)
+    if axis > dimensions then
+      local coefficient = c:get(unpack(indices, 1, dimensions))
+      if coefficient ~= 0 then
+        result = result:add(weight:mul(coefficient))
+      end
+      return
+    end
+    local vand = vanders[axis]
+    for index = 1, c:size(axis) do
+      indices[axis] = index
+      visit(axis + 1, weight:mul(vand:select(2, index)))
+    end
+  end
+  visit(1, torch.ones_like(vanders[1]:select(2, 1)))
+  if all_scalar then return result:select(1, 1) end
+  return result:reshape(shape)
+end
+
+local function leg_vander_nd(points, degrees, name)
+  local prefix = "numlua.polynomial.legendre." .. name
+  if type(degrees) ~= "table" or #degrees ~= #points then
+    error(prefix .. ": deg must be a table with " .. #points .. " entries",
+      2)
+  end
+  local converted_points = {}
+  local shape
+  for index = 1, #points do
+    local point = cheb_point(points[index], name)
+    if point:dim() == 0 then point = point:reshape({ 1 }) end
+    if shape == nil then
+      shape = point:sizes()
+    else
+      if point:dim() ~= #shape then
+        error(prefix .. ": points must have the same shape", 2)
+      end
+      for axis = 1, #shape do
+        if point:size(axis) ~= shape[axis] then
+          error(prefix .. ": points must have the same shape", 2)
+        end
+      end
+    end
+    local degree = degrees[index]
+    if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+        degree < 0 then
+      error(prefix .. ": deg entries must be non-negative integers", 2)
+    end
+    converted_points[index] = point
+  end
+  local count = 1
+  for axis = 1, #shape do count = count * shape[axis] end
+  local vanders = {}
+  for index = 1, #points do
+    local flat = converted_points[index]:reshape({ count })
+    local v = leg_api.legvander(flat, degrees[index])
+    vanders[index] = v:reshape({ count, degrees[index] + 1 })
+  end
+  local columns = {}
+  if #points == 2 then
+    for i = 1, degrees[1] + 1 do
+      local column_i = vanders[1]:select(2, i)
+      for j = 1, degrees[2] + 1 do
+        columns[#columns + 1] = column_i:mul(vanders[2]:select(2, j))
+      end
+    end
+  else
+    for i = 1, degrees[1] + 1 do
+      local column_i = vanders[1]:select(2, i)
+      for j = 1, degrees[2] + 1 do
+        local partial = column_i:mul(vanders[2]:select(2, j))
+        for k = 1, degrees[3] + 1 do
+          columns[#columns + 1] = partial:mul(vanders[3]:select(2, k))
+        end
+      end
+    end
+  end
+  local order = #columns
+  local matrix = numlua.stack(columns, 2):reshape({ count, order })
+  local output_shape = {}
+  for axis = 1, #shape do output_shape[axis] = shape[axis] end
+  output_shape[#output_shape + 1] = order
+  return matrix:reshape(output_shape)
+end
+
+function leg_api.legvander2d(x, y, degrees)
+  return leg_vander_nd({ x, y }, degrees, "legvander2d")
+end
+
+function leg_api.legvander3d(x, y, z, degrees)
+  return leg_vander_nd({ x, y, z }, degrees, "legvander3d")
+end
+
+local function leg_grid_axis(value, name)
+  local axis = cheb_point(value, name)
+  if axis:dim() == 0 then axis = axis:reshape({ 1 }) end
+  if axis:dim() ~= 1 then
+    error("numlua.polynomial.legendre." .. name ..
+      ": grid axes must be 1-D", 2)
+  end
+  return axis
+end
+
+function leg_api.leggrid2d(x, y, coefficients)
+  local c = leg_coefficient_tensor(coefficients, "leggrid2d", 2)
+  local ax = leg_grid_axis(x, "leggrid2d")
+  local ay = leg_grid_axis(y, "leggrid2d")
+  local vx = leg_api.legvander(ax, c:size(1) - 1)
+  local vy = leg_api.legvander(ay, c:size(2) - 1)
+  local result = torch.zeros({ ax:size(1), ay:size(1) },
+    { dtype = "float64" })
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i):reshape({ ax:size(1), 1 })
+    for j = 1, c:size(2) do
+      local coefficient = c:get(i, j)
+      if coefficient ~= 0 then
+        local column_y = vy:select(2, j):reshape({ 1, ay:size(1) })
+        result = result:add(column_x:mul(column_y):mul(coefficient))
+      end
+    end
+  end
+  return result
+end
+
+function leg_api.leggrid3d(x, y, z, coefficients)
+  local c = leg_coefficient_tensor(coefficients, "leggrid3d", 3)
+  local ax = leg_grid_axis(x, "leggrid3d")
+  local ay = leg_grid_axis(y, "leggrid3d")
+  local az = leg_grid_axis(z, "leggrid3d")
+  local vx = leg_api.legvander(ax, c:size(1) - 1)
+  local vy = leg_api.legvander(ay, c:size(2) - 1)
+  local vz = leg_api.legvander(az, c:size(3) - 1)
+  local result = torch.zeros({ ax:size(1), ay:size(1), az:size(1) },
+    { dtype = "float64" })
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i):reshape({ ax:size(1), 1, 1 })
+    for j = 1, c:size(2) do
+      local partial = column_x:mul(
+        vy:select(2, j):reshape({ 1, ay:size(1), 1 }))
+      for k = 1, c:size(3) do
+        local coefficient = c:get(i, j, k)
+        if coefficient ~= 0 then
+          local column_z = vz:select(2, k):reshape({ 1, 1, az:size(1) })
+          result = result:add(partial:mul(column_z):mul(coefficient))
+        end
+      end
+    end
+  end
+  return result
+end
+end
+
 local function leg_eval_scalar(coefficients, x)
   local p0, result = 1, coefficients[1]
   if #coefficients >= 2 then

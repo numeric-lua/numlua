@@ -740,7 +740,7 @@ order (`chebpts2` requires `npts >= 2`), `chebmulx` multiplies by `x`,
 `chebfromroots` builds a series from real roots. Basis constants `chebdomain`,
 `chebzero`, `chebone`, and `chebx` are exposed as `float64` tensors.
 
-### `numlua.polynomial.legendre.legval(x, c)`, `legval2d`, `legval3d`, `legadd`, `legsub`, `legmulx`, `legvander`, `legder`, `legint`, `legline`, `legtrim`, `legweight`, `leggauss`, `legfit`, `leg2poly`, `poly2leg`, `legfromroots`, `legroots`, `legcompanion`
+### `numlua.polynomial.legendre.legval(x, c)`, `legval2d`, `legval3d`, `legvalnd`, `leggrid2d`, `leggrid3d`, `legadd`, `legsub`, `legmulx`, `legvander`, `legvander2d`, `legvander3d`, `legder`, `legint`, `legline`, `legtrim`, `legweight`, `leggauss`, `legfit`, `leg2poly`, `poly2leg`, `legfromroots`, `legroots`, `legcompanion`
 
 Ascending-degree Legendre series helpers (`c` is a 1-D tensor or table, results
 are `float64`). `legval` evaluates via the Legendre recurrence at scalar, table,
@@ -753,10 +753,12 @@ and `legtrim(c[, tol])` removes trailing coefficients within tolerance.
 `legweight` returns ones, `leggauss(deg)` returns Gauss-Legendre nodes/weights,
 `legfit(x, y, deg[, options])` fits with optional `w`/`rcond`,
 `leg2poly`/`poly2leg` convert to/from ascending power coefficients,
-`legval2d`/`legval3d` evaluate multidimensional series with coefficient padding,
-`legfromroots` builds a series from real roots, `legroots` returns real roots
-via the monomial basis, and `legcompanion` returns NumPy's scaled companion
-matrix. Basis constants `legdomain`, `legzero`, `legone`, and `legx` are
+`legval2d`/`legval3d`/`legvalnd` evaluate multidimensional series with
+coefficient padding, `leggrid2d`/`leggrid3d` evaluate tensor-product grids, and
+`legvander2d`/`legvander3d` return flattened tensor-product Vandermonde
+columns. `legfromroots` builds a series from real roots, `legroots` returns real
+roots via the monomial basis, and `legcompanion` returns NumPy's scaled
+companion matrix. Basis constants `legdomain`, `legzero`, `legone`, and `legx` are
 `float64` tensors.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
