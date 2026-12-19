@@ -41,10 +41,11 @@
   first-kind interpolation.
 - Add chebvalnd, multidimensional chebval, chebpow limit, weighted chebfit.
 - Add basic Legendre series helpers.
+- Add Legendre derivative/integral/line/trim/constants; fix chebline zero slope.
 
 ### Tests
 
-- 1488 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1493 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -78,7 +79,8 @@
   `test_chebyshev_convert.lua` covers cheb2poly/poly2cheb/chebfromroots;
   `test_chebyshev_vander_nd.lua` covers 2-D/3-D Vandermonde and padding;
   `test_chebyshev_nd_power_fit.lua` covers chebvalnd/ND val/pow/fit;
-  `test_legendre.lua` covers basic Legendre helpers.
+  `test_legendre.lua` covers basic Legendre helpers;
+  `test_legendre_more.lua` covers Legendre calculus/line/trim/constants.
 
 ## [0.30.0] — 2026-12-15
 

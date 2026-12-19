@@ -10218,6 +10218,9 @@ function cheb_api.chebline(offset, scale)
       scale == -math.huge then
     error("numlua.polynomial.chebyshev.chebline: scl must be finite", 2)
   end
+  if scale == 0 then
+    return torch.tensor({ offset }, { dtype = "float64" })
+  end
   return torch.tensor({ offset, scale }, { dtype = "float64" })
 end
 
@@ -10596,6 +10599,140 @@ function leg_api.legvander(x, degree)
   if scalar then return matrix:reshape({ degree + 1 }) end
   return matrix
 end
+
+local function leg_eval_scalar(coefficients, x)
+  local p0, result = 1, coefficients[1]
+  if #coefficients >= 2 then
+    local p1 = x
+    result = result + coefficients[2] * p1
+    for degree = 1, #coefficients - 2 do
+      local next = ((2 * degree + 1) * x * p1 - degree * p0) /
+        (degree + 1)
+      result = result + coefficients[degree + 2] * next
+      p0, p1 = p1, next
+    end
+  end
+  return result
+end
+
+function leg_api.legder(coefficients, m, scl)
+  local c = leg_values(coefficients, "legder")
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error("numlua.polynomial.legendre.legder: m must be a non-negative " ..
+      "integer", 2)
+  end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then
+    error("numlua.polynomial.legendre.legder: scl must be a number", 2)
+  end
+  for _ = 1, m do
+    if #c <= 1 then
+      c = { 0 }
+    else
+      local result = {}
+      for index = 1, #c - 1 do result[index] = 0 end
+      for index = 2, #c do
+        local degree = index - 1
+        local coefficient = c[index]
+        for target = degree - 1, 0, -2 do
+          result[target + 1] = result[target + 1] +
+            coefficient * (2 * target + 1)
+        end
+      end
+      c = result
+    end
+    for index = 1, #c do c[index] = c[index] * scl end
+  end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+local function leg_integrate_once(coefficients)
+  local result = {}
+  for index = 1, #coefficients + 1 do result[index] = 0 end
+  for index = 1, #coefficients do
+    local degree = index - 1
+    local coefficient = coefficients[index]
+    if degree == 0 then
+      result[2] = result[2] + coefficient
+    else
+      local denominator = 2 * degree + 1
+      result[degree + 2] = result[degree + 2] + coefficient / denominator
+      result[degree] = result[degree] - coefficient / denominator
+    end
+  end
+  return result
+end
+
+function leg_api.legint(coefficients, m, k, lbnd, scl)
+  local c = leg_values(coefficients, "legint")
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error("numlua.polynomial.legendre.legint: m must be a non-negative " ..
+      "integer", 2)
+  end
+  local constants = {}
+  if type(k) == "table" then
+    for index = 1, m do constants[index] = k[index] or 0 end
+  elseif k ~= nil then
+    if type(k) ~= "number" then
+      error("numlua.polynomial.legendre.legint: k must be a number, " ..
+        "table, or nil", 2)
+    end
+    for index = 1, m do constants[index] = k end
+  else
+    for index = 1, m do constants[index] = 0 end
+  end
+  lbnd = lbnd == nil and 0 or lbnd
+  if type(lbnd) ~= "number" then
+    error("numlua.polynomial.legendre.legint: lbnd must be a number", 2)
+  end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then
+    error("numlua.polynomial.legendre.legint: scl must be a number", 2)
+  end
+  for step = 1, m do
+    c = leg_integrate_once(c)
+    for index = 1, #c do c[index] = c[index] * scl end
+    local target = constants[step]
+    local current = leg_eval_scalar(c, lbnd)
+    c[1] = c[1] + (target - current)
+  end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+function leg_api.legline(offset, scale)
+  if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
+      offset == -math.huge then
+    error("numlua.polynomial.legendre.legline: off must be finite", 2)
+  end
+  if type(scale) ~= "number" or scale ~= scale or scale == math.huge or
+      scale == -math.huge then
+    error("numlua.polynomial.legendre.legline: scl must be finite", 2)
+  end
+  if scale == 0 then
+    return torch.tensor({ offset }, { dtype = "float64" })
+  end
+  return torch.tensor({ offset, scale }, { dtype = "float64" })
+end
+
+function leg_api.legtrim(coefficients, tol)
+  local c = leg_values(coefficients, "legtrim")
+  tol = tol == nil and 0 or tol
+  if type(tol) ~= "number" or tol < 0 then
+    error("numlua.polynomial.legendre.legtrim: tol must be non-negative", 2)
+  end
+  local last = #c
+  while last > 1 and math.abs(c[last]) <= tol do last = last - 1 end
+  local result = {}
+  for index = 1, last do result[index] = c[index] end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+leg_api.legdomain = torch.tensor({ -1, 1 }, { dtype = "float64" })
+leg_api.legzero = torch.tensor({ 0 }, { dtype = "float64" })
+leg_api.legone = torch.tensor({ 1 }, { dtype = "float64" })
+leg_api.legx = torch.tensor({ 0, 1 }, { dtype = "float64" })
 
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
