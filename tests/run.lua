@@ -315,6 +315,7 @@ local files = {
   "test_hermite_more.lua",
   "test_hermite_arithmetic.lua",
   "test_hermite_nd_companion.lua",
+  "test_hermite_nd_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

@@ -765,13 +765,15 @@ roots via the monomial basis, and `legcompanion` returns NumPy's scaled
 companion matrix. Basis constants `legdomain`, `legzero`, `legone`, and `legx` are
 `float64` tensors.
 
-### `numlua.polynomial.hermite.hermval(x, c)`, `hermval2d`, `hermval3d`, `hermadd`, `hermsub`, `hermmul`, `hermdiv`, `hermpow`, `hermmulx`, `hermvander`, `hermder`, `hermint`, `hermline`, `hermtrim`, `herm2poly`, `poly2herm`, `hermfromroots`, `hermroots`, `hermcompanion`
+### `numlua.polynomial.hermite.hermval(x, c)`, `hermval2d`, `hermval3d`, `hermvalnd`, `hermgrid2d`, `hermgrid3d`, `hermadd`, `hermsub`, `hermmul`, `hermdiv`, `hermpow`, `hermmulx`, `hermvander`, `hermvander2d`, `hermvander3d`, `hermder`, `hermint`, `hermline`, `hermtrim`, `herm2poly`, `poly2herm`, `hermfromroots`, `hermroots`, `hermcompanion`
 
 Ascending-degree physicists' Hermite series helpers using recurrence
 `H_{n+1} = 2x H_n - 2n H_{n-1}` (`H_0 = 1`, `H_1 = 2x`).
 `hermval` evaluates at scalar/table/tensor points and
-`hermval2d`/`hermval3d` evaluate multidimensional series with coefficient
-padding; `hermadd`/`hermsub` align coefficient lists; `hermmul`/`hermdiv` convert through the monomial basis for
+`hermval2d`/`hermval3d`/`hermvalnd` evaluate multidimensional series with
+coefficient padding; `hermgrid2d`/`hermgrid3d` evaluate tensor-product grids;
+`hermvander2d`/`hermvander3d` return flattened tensor-product Vandermonde
+columns; `hermadd`/`hermsub` align coefficient lists; `hermmul`/`hermdiv` convert through the monomial basis for
 multiplication and quotient/remainder; `hermpow` raises to a non-negative
 integer power with `maxpower` (default 16); `hermmulx` applies
 `x H_n = H_{n+1}/2 + n H_{n-1}`; `hermvander(x, deg)` returns the Hermite

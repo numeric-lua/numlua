@@ -50,10 +50,11 @@
 - Add Hermite derivative/integral/line/trim/constants.
 - Add Hermite multiply/divide/power and basis conversions.
 - Add Hermite fromroots/roots/companion and 2-D/3-D evaluation.
+- Add Hermite valnd, grid2d/grid3d, and vander2d/vander3d.
 
 ### Tests
 
-- 1533 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1538 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -96,7 +97,8 @@
   `test_hermite.lua` covers basic Hermite helpers;
   `test_hermite_more.lua` covers Hermite calculus/line/trim/constants;
   `test_hermite_arithmetic.lua` covers Hermite mul/div/pow/conversions;
-  `test_hermite_nd_companion.lua` covers Hermite roots/companion/ND val.
+  `test_hermite_nd_companion.lua` covers Hermite roots/companion/ND val;
+  `test_hermite_nd_more.lua` covers Hermite valnd/grid/vander ND.
 
 ## [0.30.0] — 2026-12-15
 
