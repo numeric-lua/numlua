@@ -46,10 +46,11 @@
 - Add Legendre fromroots/roots/companion and 2-D/3-D evaluation.
 - Add Legendre valnd, grid2d/grid3d, and vander2d/vander3d.
 - Add Legendre mul/div/pow and multidimensional legval.
+- Add basic Hermite series helpers.
 
 ### Tests
 
-- 1513 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1518 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -88,7 +89,8 @@
   `test_legendre_more2.lua` covers Legendre weight/Gauss/fit/conversions;
   `test_legendre_nd_companion.lua` covers Legendre roots/companion/ND val;
   `test_legendre_nd_more.lua` covers Legendre valnd/grid/vander ND;
-  `test_legendre_arithmetic.lua` covers Legendre mul/div/pow/ND val.
+  `test_legendre_arithmetic.lua` covers Legendre mul/div/pow/ND val;
+  `test_hermite.lua` covers basic Hermite helpers.
 
 ## [0.30.0] — 2026-12-15
 
