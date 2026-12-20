@@ -230,6 +230,8 @@ print("hermval: " .. numlua.polynomial.hermite.hermval(
   2, { 1, 2, 3 }):item())
 print("hermder: " .. numlua.polynomial.hermite.hermder(
   { 1, 2, 3 }):get(2))
+print("poly2herm: " .. table.concat(
+  numlua.polynomial.hermite.poly2herm({ 1, 2, 3 }):totable(), ","))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
