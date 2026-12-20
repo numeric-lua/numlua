@@ -12663,6 +12663,136 @@ function numlua.polynomial.laguerre.lagvander(x, degree)
   return matrix
 end
 
+function numlua.polynomial.laguerre.lagtrim(coefficients, tol)
+  local prefix = "numlua.polynomial.laguerre.lagtrim"
+  local c
+  if torch.is_tensor(coefficients) then
+    if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if coefficients:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = coefficients:to("float64"):totable()
+  elseif type(coefficients) == "table" then
+    local ok, converted = pcall(torch.tensor, coefficients, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = converted:totable()
+  else
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+  end
+  tol = tol == nil and 0 or tol
+  if type(tol) ~= "number" or tol < 0 then
+    error(prefix .. ": tol must be non-negative", 2)
+  end
+  local last = #c
+  while last > 1 and math.abs(c[last]) <= tol do last = last - 1 end
+  local result = {}
+  for index = 1, last do result[index] = c[index] end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function numlua.polynomial.laguerre.lagder(coefficients, m, scl)
+  local prefix = "numlua.polynomial.laguerre.lagder"
+  local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error(prefix .. ": m must be a non-negative integer", 2)
+  end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then error(prefix .. ": scl must be a number", 2) end
+  for _ = 1, m do
+    if #c <= 1 then
+      c = { 0 }
+    else
+      local result = {}
+      for index = 1, #c - 1 do result[index] = 0 end
+      for index = 2, #c do
+        local coefficient = c[index]
+        for target = 1, index - 1 do
+          result[target] = result[target] - coefficient
+        end
+      end
+      c = result
+    end
+    for index = 1, #c do c[index] = c[index] * scl end
+  end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+function numlua.polynomial.laguerre.lagint(coefficients, m, k, lbnd, scl)
+  local prefix = "numlua.polynomial.laguerre.lagint"
+  local function evaluate(c, x)
+    local p0, result = 1, c[1]
+    if #c >= 2 then
+      local p1 = 1 - x
+      result = result + c[2] * p1
+      for degree = 1, #c - 2 do
+        local next = (2 * degree + 1 - x) * p1 - degree * p0
+        next = next / (degree + 1)
+        result = result + c[degree + 2] * next
+        p0, p1 = p1, next
+      end
+    end
+    return result
+  end
+  local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error(prefix .. ": m must be a non-negative integer", 2)
+  end
+  local constants = {}
+  if type(k) == "table" then
+    for index = 1, m do constants[index] = k[index] or 0 end
+  elseif k ~= nil then
+    if type(k) ~= "number" then
+      error(prefix .. ": k must be a number, table, or nil", 2)
+    end
+    for index = 1, m do constants[index] = k end
+  else
+    for index = 1, m do constants[index] = 0 end
+  end
+  lbnd = lbnd == nil and 0 or lbnd
+  if type(lbnd) ~= "number" then error(prefix .. ": lbnd must be a number", 2) end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then error(prefix .. ": scl must be a number", 2) end
+  for step = 1, m do
+    local length = #c
+    local result = {}
+    for index = 1, length + 1 do result[index] = 0 end
+    local suffix = 0
+    for degree = length - 1, 0, -1 do
+      local value = -c[degree + 1] - suffix
+      result[degree + 2] = value
+      suffix = suffix + value
+    end
+    c = result
+    for index = 1, #c do c[index] = c[index] * scl end
+    local target = constants[step]
+    local current = evaluate(c, lbnd)
+    c[1] = c[1] + (target - current)
+  end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+function numlua.polynomial.laguerre.lagline(offset, scale)
+  if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
+      offset == -math.huge then
+    error("numlua.polynomial.laguerre.lagline: off must be finite", 2)
+  end
+  if type(scale) ~= "number" or scale ~= scale or scale == math.huge or
+      scale == -math.huge then
+    error("numlua.polynomial.laguerre.lagline: scl must be finite", 2)
+  end
+  if scale == 0 then
+    return torch.tensor({ offset }, { dtype = "float64" })
+  end
+  return torch.tensor({ offset + scale, -scale }, { dtype = "float64" })
+end
+
+numlua.polynomial.laguerre.lagdomain = torch.tensor({ 0, 1 }, { dtype = "float64" })
+numlua.polynomial.laguerre.lagzero = torch.tensor({ 0 }, { dtype = "float64" })
+numlua.polynomial.laguerre.lagone = torch.tensor({ 1 }, { dtype = "float64" })
+numlua.polynomial.laguerre.lagx = torch.tensor({ 1, -1 }, { dtype = "float64" })
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 

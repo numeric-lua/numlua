@@ -53,10 +53,11 @@
 - Add Hermite valnd, grid2d/grid3d, and vander2d/vander3d.
 - Add Hermite weight/Gauss quadrature/fit and multidimensional hermval.
 - Add basic Laguerre series helpers.
+- Add Laguerre derivative/integral/line/trim/constants.
 
 ### Tests
 
-- 1548 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1553 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -102,7 +103,8 @@
   `test_hermite_nd_companion.lua` covers Hermite roots/companion/ND val;
   `test_hermite_nd_more.lua` covers Hermite valnd/grid/vander ND;
   `test_hermite_nd_power_fit.lua` covers Hermite weight/Gauss/fit/ND val;
-  `test_laguerre.lua` covers basic Laguerre helpers.
+  `test_laguerre.lua` covers basic Laguerre helpers;
+  `test_laguerre_more.lua` covers Laguerre calculus/line/trim/constants.
 
 ## [0.30.0] — 2026-12-15
 
