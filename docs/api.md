@@ -790,17 +790,20 @@ via the monomial basis, and `hermcompanion` returns NumPy's scaled companion
 matrix. Basis constants `hermdomain`, `hermzero`, `hermone`, and
 `hermx` are `float64` tensors. Results are `float64`.
 
-### `numlua.polynomial.laguerre.lagval(x, c)`, `lagadd`, `lagsub`, `lagmulx`, `lagvander`, `lagder`, `lagint`, `lagline`, `lagtrim`
+### `numlua.polynomial.laguerre.lagval(x, c)`, `lagadd`, `lagsub`, `lagmul`, `lagdiv`, `lagpow`, `lagmulx`, `lagvander`, `lagder`, `lagint`, `lagline`, `lagtrim`, `lag2poly`, `poly2lag`
 
 Ascending-degree Laguerre series helpers using recurrence
 `(n+1)L_{n+1} = (2n+1-x)L_n - nL_{n-1}` (`L_0=1`, `L_1=1-x`). `lagval`
 evaluates at scalar/table/tensor points; `lagadd`/`lagsub` align coefficient
-lists; `lagmulx` applies
+lists; `lagmul`/`lagdiv` convert through the monomial basis for multiplication
+and quotient/remainder; `lagpow` raises to a non-negative integer power with
+`maxpower` (default 16); `lagmulx` applies
 `xL_n = (2n+1)L_n - nL_{n-1} - (n+1)L_{n+1}`; `lagvander(x, deg)` returns the
 Laguerre Vandermonde matrix; `lagder`/`lagint` differentiate and integrate `m`
 times with optional scale and integration constants/lower bound;
 `lagline(off, scl)` returns the linear series (omitting the slope when zero);
-and `lagtrim(c[, tol])` removes trailing coefficients within tolerance. Basis
+and `lagtrim(c[, tol])` removes trailing coefficients within tolerance;
+`lag2poly`/`poly2lag` convert to/from ascending power coefficients. Basis
 constants `lagdomain`, `lagzero`, `lagone`, and `lagx` are `float64` tensors.
 Results are `float64`.
 
