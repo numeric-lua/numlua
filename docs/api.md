@@ -765,14 +765,18 @@ roots via the monomial basis, and `legcompanion` returns NumPy's scaled
 companion matrix. Basis constants `legdomain`, `legzero`, `legone`, and `legx` are
 `float64` tensors.
 
-### `numlua.polynomial.hermite.hermval(x, c)`, `hermadd`, `hermsub`, `hermmulx`, `hermvander`
+### `numlua.polynomial.hermite.hermval(x, c)`, `hermadd`, `hermsub`, `hermmulx`, `hermvander`, `hermder`, `hermint`, `hermline`, `hermtrim`
 
 Ascending-degree physicists' Hermite series helpers using recurrence
 `H_{n+1} = 2x H_n - 2n H_{n-1}` (`H_0 = 1`, `H_1 = 2x`).
 `hermval` evaluates at scalar/table/tensor points; `hermadd`/`hermsub` align
-coefficient lists; `hermmulx` applies `x H_n = H_{n+1}/2 + n H_{n-1}`; and
-`hermvander(x, deg)` returns the Hermite Vandermonde matrix. Results are
-`float64`.
+coefficient lists; `hermmulx` applies `x H_n = H_{n+1}/2 + n H_{n-1}`;
+`hermvander(x, deg)` returns the Hermite Vandermonde matrix; `hermder`/`hermint`
+differentiate and integrate `m` times with optional scale and integration
+constants/lower bound; `hermline(off, scl)` returns `off + scl*x` in the Hermite
+basis (omitting the slope when zero); and `hermtrim(c[, tol])` removes trailing
+coefficients within tolerance. Basis constants `hermdomain`, `hermzero`,
+`hermone`, and `hermx` are `float64` tensors. Results are `float64`.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 

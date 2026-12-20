@@ -11588,6 +11588,167 @@ function numlua.polynomial.hermite.hermvander(x, degree)
   return matrix
 end
 
+function numlua.polynomial.hermite.hermder(coefficients, m, scl)
+  local prefix = "numlua.polynomial.hermite.hermder"
+  local function values(value)
+    if torch.is_tensor(value) then
+      if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+      if value:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+      return value:to("float64"):totable()
+    end
+    if type(value) ~= "table" then
+      error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+    end
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    return converted:totable()
+  end
+  local c = values(coefficients)
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error(prefix .. ": m must be a non-negative integer", 2)
+  end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then
+    error(prefix .. ": scl must be a number", 2)
+  end
+  for _ = 1, m do
+    if #c <= 1 then
+      c = { 0 }
+    else
+      local result = {}
+      for index = 1, #c - 1 do result[index] = 0 end
+      for index = 2, #c do
+        local degree = index - 1
+        result[index - 1] = result[index - 1] + c[index] * 2 * degree
+      end
+      c = result
+    end
+    for index = 1, #c do c[index] = c[index] * scl end
+  end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+function numlua.polynomial.hermite.hermint(coefficients, m, k, lbnd, scl)
+  local prefix = "numlua.polynomial.hermite.hermint"
+  local function values(value)
+    if torch.is_tensor(value) then
+      if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+      if value:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+      return value:to("float64"):totable()
+    end
+    if type(value) ~= "table" then
+      error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+    end
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    return converted:totable()
+  end
+  local function evaluate(c, x)
+    local p0, result = 1, c[1]
+    if #c >= 2 then
+      local p1 = 2 * x
+      result = result + c[2] * p1
+      for degree = 1, #c - 2 do
+        local next = 2 * x * p1 - 2 * degree * p0
+        result = result + c[degree + 2] * next
+        p0, p1 = p1, next
+      end
+    end
+    return result
+  end
+  local c = values(coefficients)
+  m = m == nil and 1 or m
+  if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+    error(prefix .. ": m must be a non-negative integer", 2)
+  end
+  local constants = {}
+  if type(k) == "table" then
+    for index = 1, m do constants[index] = k[index] or 0 end
+  elseif k ~= nil then
+    if type(k) ~= "number" then
+      error(prefix .. ": k must be a number, table, or nil", 2)
+    end
+    for index = 1, m do constants[index] = k end
+  else
+    for index = 1, m do constants[index] = 0 end
+  end
+  lbnd = lbnd == nil and 0 or lbnd
+  if type(lbnd) ~= "number" then
+    error(prefix .. ": lbnd must be a number", 2)
+  end
+  scl = scl == nil and 1 or scl
+  if type(scl) ~= "number" then
+    error(prefix .. ": scl must be a number", 2)
+  end
+  for step = 1, m do
+    local result = {}
+    for index = 1, #c + 1 do result[index] = 0 end
+    for index = 1, #c do
+      local degree = index - 1
+      result[degree + 2] = result[degree + 2] +
+        c[index] / (2 * (degree + 1))
+    end
+    c = result
+    for index = 1, #c do c[index] = c[index] * scl end
+    local target = constants[step]
+    local current = evaluate(c, lbnd)
+    c[1] = c[1] + (target - current)
+  end
+  return torch.tensor(c, { dtype = "float64" })
+end
+
+function numlua.polynomial.hermite.hermline(offset, scale)
+  if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
+      offset == -math.huge then
+    error("numlua.polynomial.hermite.hermline: off must be finite", 2)
+  end
+  if type(scale) ~= "number" or scale ~= scale or scale == math.huge or
+      scale == -math.huge then
+    error("numlua.polynomial.hermite.hermline: scl must be finite", 2)
+  end
+  if scale == 0 then
+    return torch.tensor({ offset }, { dtype = "float64" })
+  end
+  return torch.tensor({ offset, scale / 2 }, { dtype = "float64" })
+end
+
+function numlua.polynomial.hermite.hermtrim(coefficients, tol)
+  local prefix = "numlua.polynomial.hermite.hermtrim"
+  local c
+  if torch.is_tensor(coefficients) then
+    if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if coefficients:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = coefficients:to("float64"):totable()
+  elseif type(coefficients) == "table" then
+    local ok, converted = pcall(torch.tensor, coefficients, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = converted:totable()
+  else
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+  end
+  tol = tol == nil and 0 or tol
+  if type(tol) ~= "number" or tol < 0 then
+    error(prefix .. ": tol must be non-negative", 2)
+  end
+  local last = #c
+  while last > 1 and math.abs(c[last]) <= tol do last = last - 1 end
+  local result = {}
+  for index = 1, last do result[index] = c[index] end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+numlua.polynomial.hermite.hermdomain = torch.tensor({ -1, 1 }, { dtype = "float64" })
+numlua.polynomial.hermite.hermzero = torch.tensor({ 0 }, { dtype = "float64" })
+numlua.polynomial.hermite.hermone = torch.tensor({ 1 }, { dtype = "float64" })
+numlua.polynomial.hermite.hermx = torch.tensor({ 0, 0.5 }, { dtype = "float64" })
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 

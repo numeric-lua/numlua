@@ -312,6 +312,7 @@ local files = {
   "test_legendre_nd_more.lua",
   "test_legendre_arithmetic.lua",
   "test_hermite.lua",
+  "test_hermite_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
