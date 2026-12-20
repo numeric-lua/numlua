@@ -765,12 +765,13 @@ roots via the monomial basis, and `legcompanion` returns NumPy's scaled
 companion matrix. Basis constants `legdomain`, `legzero`, `legone`, and `legx` are
 `float64` tensors.
 
-### `numlua.polynomial.hermite.hermval(x, c)`, `hermadd`, `hermsub`, `hermmul`, `hermdiv`, `hermpow`, `hermmulx`, `hermvander`, `hermder`, `hermint`, `hermline`, `hermtrim`, `herm2poly`, `poly2herm`
+### `numlua.polynomial.hermite.hermval(x, c)`, `hermval2d`, `hermval3d`, `hermadd`, `hermsub`, `hermmul`, `hermdiv`, `hermpow`, `hermmulx`, `hermvander`, `hermder`, `hermint`, `hermline`, `hermtrim`, `herm2poly`, `poly2herm`, `hermfromroots`, `hermroots`, `hermcompanion`
 
 Ascending-degree physicists' Hermite series helpers using recurrence
 `H_{n+1} = 2x H_n - 2n H_{n-1}` (`H_0 = 1`, `H_1 = 2x`).
-`hermval` evaluates at scalar/table/tensor points; `hermadd`/`hermsub` align
-coefficient lists; `hermmul`/`hermdiv` convert through the monomial basis for
+`hermval` evaluates at scalar/table/tensor points and
+`hermval2d`/`hermval3d` evaluate multidimensional series with coefficient
+padding; `hermadd`/`hermsub` align coefficient lists; `hermmul`/`hermdiv` convert through the monomial basis for
 multiplication and quotient/remainder; `hermpow` raises to a non-negative
 integer power with `maxpower` (default 16); `hermmulx` applies
 `x H_n = H_{n+1}/2 + n H_{n-1}`; `hermvander(x, deg)` returns the Hermite
@@ -778,8 +779,10 @@ Vandermonde matrix; `hermder`/`hermint`
 differentiate and integrate `m` times with optional scale and integration
 constants/lower bound; `hermline(off, scl)` returns `off + scl*x` in the Hermite
 basis (omitting the slope when zero); and `hermtrim(c[, tol])` removes trailing
-coefficients within tolerance; `herm2poly`/`poly2herm` convert to/from ascending
-power coefficients. Basis constants `hermdomain`, `hermzero`, `hermone`, and
+coefficients within tolerance; `herm2poly`/`poly2herm` convert to/from ascending power coefficients;
+`hermfromroots` builds a series from real roots, `hermroots` returns real roots
+via the monomial basis, and `hermcompanion` returns NumPy's scaled companion
+matrix. Basis constants `hermdomain`, `hermzero`, `hermone`, and
 `hermx` are `float64` tensors. Results are `float64`.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
