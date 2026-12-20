@@ -765,11 +765,12 @@ roots via the monomial basis, and `legcompanion` returns NumPy's scaled
 companion matrix. Basis constants `legdomain`, `legzero`, `legone`, and `legx` are
 `float64` tensors.
 
-### `numlua.polynomial.hermite.hermval(x, c)`, `hermval2d`, `hermval3d`, `hermvalnd`, `hermgrid2d`, `hermgrid3d`, `hermadd`, `hermsub`, `hermmul`, `hermdiv`, `hermpow`, `hermmulx`, `hermvander`, `hermvander2d`, `hermvander3d`, `hermder`, `hermint`, `hermline`, `hermtrim`, `herm2poly`, `poly2herm`, `hermfromroots`, `hermroots`, `hermcompanion`
+### `numlua.polynomial.hermite.hermval(x, c[, tensor])`, `hermval2d`, `hermval3d`, `hermvalnd`, `hermgrid2d`, `hermgrid3d`, `hermadd`, `hermsub`, `hermmul`, `hermdiv`, `hermpow`, `hermmulx`, `hermvander`, `hermvander2d`, `hermvander3d`, `hermder`, `hermint`, `hermline`, `hermtrim`, `herm2poly`, `poly2herm`, `hermfromroots`, `hermroots`, `hermcompanion`, `hermweight`, `hermgauss`, `hermfit`
 
 Ascending-degree physicists' Hermite series helpers using recurrence
 `H_{n+1} = 2x H_n - 2n H_{n-1}` (`H_0 = 1`, `H_1 = 2x`).
-`hermval` evaluates at scalar/table/tensor points and
+`hermval` evaluates at scalar/table/tensor points, supports multidimensional
+coefficient arrays with `tensor=true` (default) or `tensor=false`, and
 `hermval2d`/`hermval3d`/`hermvalnd` evaluate multidimensional series with
 coefficient padding; `hermgrid2d`/`hermgrid3d` evaluate tensor-product grids;
 `hermvander2d`/`hermvander3d` return flattened tensor-product Vandermonde
@@ -782,6 +783,8 @@ differentiate and integrate `m` times with optional scale and integration
 constants/lower bound; `hermline(off, scl)` returns `off + scl*x` in the Hermite
 basis (omitting the slope when zero); and `hermtrim(c[, tol])` removes trailing
 coefficients within tolerance; `herm2poly`/`poly2herm` convert to/from ascending power coefficients;
+`hermweight` returns `exp(-x^2)`, `hermgauss(deg)` returns Gauss-Hermite
+nodes/weights, and `hermfit(x, y, deg[, options])` fits with optional `w`/`rcond`;
 `hermfromroots` builds a series from real roots, `hermroots` returns real roots
 via the monomial basis, and `hermcompanion` returns NumPy's scaled companion
 matrix. Basis constants `hermdomain`, `hermzero`, `hermone`, and

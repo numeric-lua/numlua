@@ -11438,43 +11438,99 @@ leg_api.legx = torch.tensor({ 0, 1 }, { dtype = "float64" })
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.hermite = {}
 
-function numlua.polynomial.hermite.hermval(x, coefficients)
+function numlua.polynomial.hermite.hermval(x, coefficients, tensor)
   local prefix = "numlua.polynomial.hermite.hermval"
-  local function values(value)
-    if torch.is_tensor(value) then
-      if value:dim() ~= 1 then
-        error(prefix .. ": coefficients must be 1-D", 2)
-      end
-      if value:numel() == 0 then
-        error(prefix .. ": coefficients must not be empty", 2)
-      end
-      return value:to("float64"):totable()
-    end
-    if type(value) ~= "table" then
-      error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
-    end
-    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+  local c
+  if torch.is_tensor(coefficients) then
+    c = coefficients
+  elseif type(coefficients) == "table" then
+    local ok, converted = pcall(torch.tensor, coefficients,
+      { dtype = "float64" })
     if not ok then
       error(prefix .. ": coefficients are not numeric", 2)
     end
-    if converted:dim() ~= 1 then
-      error(prefix .. ": coefficients must be 1-D", 2)
-    end
-    if converted:numel() == 0 then
+    c = converted
+  elseif type(coefficients) == "number" then
+    c = torch.tensor(coefficients, { dtype = "float64" })
+  else
+    error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+  end
+  if c:dim() == 0 then c = c:reshape({ 1 }) end
+  if c:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  for axis = 1, c:dim() do
+    if c:size(axis) == 0 then
       error(prefix .. ": coefficients must not be empty", 2)
     end
-    return converted:totable()
   end
-  local c = values(coefficients)
+  c = c:to("float64")
+  if tensor ~= nil and type(tensor) ~= "boolean" then
+    error(prefix .. ": tensor must be a boolean or nil", 2)
+  end
+  if tensor == nil then tensor = true end
   local point = cheb_point(x, "hermval")
-  local p0 = torch.ones_like(point)
-  local result = p0:mul(c[1])
-  if #c >= 2 then
+  if c:dim() == 1 then
+    local values = c:totable()
+    local p0 = torch.ones_like(point)
+    local result = p0:mul(values[1])
+    if #values >= 2 then
+      local p1 = point:mul(2)
+      result = result:add(p1:mul(values[2]))
+      for degree = 1, #values - 2 do
+        local next = point:mul(p1):mul(2):sub(p0:mul(2 * degree))
+        result = result:add(next:mul(values[degree + 2]))
+        p0, p1 = p1, next
+      end
+    end
+    return result
+  end
+  local degree_count = c:size(1)
+  if tensor and point:dim() > 0 then
+    local coefficient_shape = {}
+    for axis = 2, c:dim() do
+      coefficient_shape[#coefficient_shape + 1] = c:size(axis)
+    end
+    local point_shape = point:sizes()
+    local work_shape = {}
+    for axis = 1, c:dim() do work_shape[axis] = c:size(axis) end
+    for axis = 1, point:dim() do work_shape[#work_shape + 1] = 1 end
+    local work = c:reshape(work_shape)
+    local full_shape = {}
+    for axis = 1, #coefficient_shape do
+      full_shape[axis] = coefficient_shape[axis]
+    end
+    for axis = 1, #point_shape do
+      full_shape[#full_shape + 1] = point_shape[axis]
+    end
+    local ones_full = torch.ones(full_shape, { dtype = "float64" })
+    local expanded_shape = {}
+    for axis = 1, #coefficient_shape do expanded_shape[axis] = 1 end
+    for axis = 1, #point_shape do
+      expanded_shape[#expanded_shape + 1] = point_shape[axis]
+    end
+    local x_full = ones_full:mul(point:reshape(expanded_shape))
+    local result = work:select(1, 1):mul(ones_full)
+    if degree_count >= 2 then
+      local p0, p1 = ones_full, x_full:mul(2)
+      result = result:add(work:select(1, 2):mul(p1))
+      for degree = 1, degree_count - 2 do
+        local next = x_full:mul(p1):mul(2):sub(p0:mul(2 * degree))
+        result = result:add(work:select(1, degree + 2):mul(next))
+        p0, p1 = p1, next
+      end
+    end
+    return result
+  end
+  local point_ones = torch.ones_like(point)
+  local result = c:select(1, 1):mul(point_ones)
+  if degree_count >= 2 then
+    local p0 = point_ones
     local p1 = point:mul(2)
-    result = result:add(p1:mul(c[2]))
-    for degree = 1, #c - 2 do
+    result = result:add(c:select(1, 2):mul(p1))
+    for degree = 1, degree_count - 2 do
       local next = point:mul(p1):mul(2):sub(p0:mul(2 * degree))
-      result = result:add(next:mul(c[degree + 2]))
+      result = result:add(c:select(1, degree + 2):mul(next))
       p0, p1 = p1, next
     end
   end
@@ -12376,6 +12432,90 @@ function numlua.polynomial.hermite.hermgrid3d(x, y, z, coefficients)
     end
   end
   return result
+end
+
+function numlua.polynomial.hermite.hermweight(x)
+  local point = cheb_point(x, "hermweight")
+  return torch.zeros_like(point):sub(point:mul(point)):exp()
+end
+
+function numlua.polynomial.hermite.hermgauss(degree)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 1 then
+    error("numlua.polynomial.hermite.hermgauss: deg must be a positive " ..
+      "integer", 2)
+  end
+  if degree == 1 then
+    return torch.tensor({ 0 }, { dtype = "float64" }),
+      torch.tensor({ math.sqrt(math.pi) }, { dtype = "float64" })
+  end
+  local matrix = {}
+  for row = 1, degree do
+    matrix[row] = {}
+    for column = 1, degree do matrix[row][column] = 0 end
+  end
+  for index = 1, degree - 1 do
+    local value = math.sqrt(index / 2)
+    matrix[index][index + 1] = value
+    matrix[index + 1][index] = value
+  end
+  local tensor_matrix = torch.tensor(matrix, { dtype = "float64" })
+  local values, vectors = numlua.linalg.eigh(tensor_matrix)
+  local weights = {}
+  local root_pi = math.sqrt(math.pi)
+  for index = 1, degree do
+    local component = vectors:get(1, index)
+    weights[index] = root_pi * component * component
+  end
+  return values:to("float64"), torch.tensor(weights, { dtype = "float64" })
+end
+
+function numlua.polynomial.hermite.hermfit(x, y, degree, options)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.hermite.hermfit: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.polynomial.hermite.hermfit: options must be a table " ..
+      "or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "w" and key ~= "rcond" then
+      error("numlua.polynomial.hermite.hermfit: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  local point = cheb_point(x, "hermfit")
+  if point:dim() ~= 1 then
+    error("numlua.polynomial.hermite.hermfit: x must be 1-D", 2)
+  end
+  local values = cheb_point(y, "hermfit")
+  if values:dim() ~= 1 and values:dim() ~= 2 then
+    error("numlua.polynomial.hermite.hermfit: y must be 1-D or 2-D", 2)
+  end
+  if values:size(1) ~= point:size(1) then
+    error("numlua.polynomial.hermite.hermfit: x and y lengths differ", 2)
+  end
+  local matrix = numlua.polynomial.hermite.hermvander(point, degree)
+  if options.w ~= nil then
+    local weights = cheb_point(options.w, "hermfit")
+    if weights:dim() ~= 1 or weights:size(1) ~= point:size(1) then
+      error("numlua.polynomial.hermite.hermfit: w must be 1-D with the " ..
+        "same length as x", 2)
+    end
+    matrix = matrix:mul(weights:reshape({ point:size(1), 1 }))
+    if values:dim() == 1 then
+      values = values:mul(weights)
+    else
+      values = values:mul(weights:reshape({ point:size(1), 1 }))
+    end
+  end
+  if options.rcond ~= nil then
+    return numlua.linalg.lstsq(matrix, values, options.rcond)
+  end
+  return numlua.linalg.lstsq(matrix, values)
 end
 
 numlua.polynomial = numlua.polynomial or {}
