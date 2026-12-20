@@ -52,10 +52,11 @@
 - Add Hermite fromroots/roots/companion and 2-D/3-D evaluation.
 - Add Hermite valnd, grid2d/grid3d, and vander2d/vander3d.
 - Add Hermite weight/Gauss quadrature/fit and multidimensional hermval.
+- Add basic Laguerre series helpers.
 
 ### Tests
 
-- 1543 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1548 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -100,7 +101,8 @@
   `test_hermite_arithmetic.lua` covers Hermite mul/div/pow/conversions;
   `test_hermite_nd_companion.lua` covers Hermite roots/companion/ND val;
   `test_hermite_nd_more.lua` covers Hermite valnd/grid/vander ND;
-  `test_hermite_nd_power_fit.lua` covers Hermite weight/Gauss/fit/ND val.
+  `test_hermite_nd_power_fit.lua` covers Hermite weight/Gauss/fit/ND val;
+  `test_laguerre.lua` covers basic Laguerre helpers.
 
 ## [0.30.0] — 2026-12-15
 

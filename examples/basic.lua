@@ -238,6 +238,8 @@ print("hermgrid2d: " .. numlua.polynomial.hermite.hermgrid2d(
   { 0, 1 }, { 0, 1 }, { { 1, 2 }, { 3, 4 } }):get(2, 2))
 local herm_nodes, herm_weights = numlua.polynomial.hermite.hermgauss(3)
 print("hermgauss weight: " .. herm_weights:get(2))
+print("lagval: " .. numlua.polynomial.laguerre.lagval(
+  2, { 1, 2, 3 }):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

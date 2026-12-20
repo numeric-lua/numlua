@@ -790,6 +790,15 @@ via the monomial basis, and `hermcompanion` returns NumPy's scaled companion
 matrix. Basis constants `hermdomain`, `hermzero`, `hermone`, and
 `hermx` are `float64` tensors. Results are `float64`.
 
+### `numlua.polynomial.laguerre.lagval(x, c)`, `lagadd`, `lagsub`, `lagmulx`, `lagvander`
+
+Ascending-degree Laguerre series helpers using recurrence
+`(n+1)L_{n+1} = (2n+1-x)L_n - nL_{n-1}` (`L_0=1`, `L_1=1-x`). `lagval`
+evaluates at scalar/table/tensor points; `lagadd`/`lagsub` align coefficient
+lists; `lagmulx` applies
+`xL_n = (2n+1)L_n - nL_{n-1} - (n+1)L_{n+1}`; `lagvander(x, deg)` returns the
+Laguerre Vandermonde matrix. Results are `float64`.
+
 ### `numlua.argmax(t[, axis[, keepdims]])`
 
 Returns an `int64` tensor of 1-based indices. If `axis` is omitted, the result

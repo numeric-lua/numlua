@@ -12519,6 +12519,151 @@ function numlua.polynomial.hermite.hermfit(x, y, degree, options)
 end
 
 numlua.polynomial = numlua.polynomial or {}
+numlua.polynomial.laguerre = {}
+
+function numlua.polynomial.laguerre.lagval(x, coefficients)
+  local prefix = "numlua.polynomial.laguerre.lagval"
+  local c
+  if torch.is_tensor(coefficients) then
+    if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if coefficients:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = coefficients:to("float64"):totable()
+  elseif type(coefficients) == "table" then
+    local ok, converted = pcall(torch.tensor, coefficients, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = converted:totable()
+  else
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+  end
+  local point = cheb_point(x, "lagval")
+  local p0 = torch.ones_like(point)
+  local result = p0:mul(c[1])
+  if #c >= 2 then
+    local p1 = p0:sub(point)
+    result = result:add(p1:mul(c[2]))
+    for degree = 1, #c - 2 do
+      local next = p1:mul(2 * degree + 1):sub(point:mul(p1))
+        :sub(p0:mul(degree)):div(degree + 1)
+      result = result:add(next:mul(c[degree + 2]))
+      p0, p1 = p1, next
+    end
+  end
+  return result
+end
+
+function numlua.polynomial.laguerre.lagadd(left, right)
+  local prefix = "numlua.polynomial.laguerre.lagadd"
+  local function values(value)
+    if torch.is_tensor(value) then
+      if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+      if value:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+      return value:to("float64"):totable()
+    end
+    if type(value) ~= "table" then
+      error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+    end
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    return converted:totable()
+  end
+  local a, b = values(left), values(right)
+  local count = math.max(#a, #b)
+  local result = {}
+  for index = 1, count do
+    result[index] = (a[index] or 0) + (b[index] or 0)
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function numlua.polynomial.laguerre.lagsub(left, right)
+  local prefix = "numlua.polynomial.laguerre.lagsub"
+  local function values(value)
+    if torch.is_tensor(value) then
+      if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+      if value:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+      return value:to("float64"):totable()
+    end
+    if type(value) ~= "table" then
+      error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+    end
+    local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    return converted:totable()
+  end
+  local a, b = values(left), values(right)
+  local count = math.max(#a, #b)
+  local result = {}
+  for index = 1, count do
+    result[index] = (a[index] or 0) - (b[index] or 0)
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function numlua.polynomial.laguerre.lagmulx(coefficients)
+  local prefix = "numlua.polynomial.laguerre.lagmulx"
+  local c
+  if torch.is_tensor(coefficients) then
+    if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if coefficients:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = coefficients:to("float64"):totable()
+  elseif type(coefficients) == "table" then
+    local ok, converted = pcall(torch.tensor, coefficients, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = converted:totable()
+  else
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+  end
+  if #c == 1 and c[1] == 0 then
+    return torch.tensor({ 0 }, { dtype = "float64" })
+  end
+  local result = {}
+  for index = 1, #c + 1 do result[index] = 0 end
+  for index = 1, #c do
+    local degree = index - 1
+    local coefficient = c[index]
+    result[degree + 1] = result[degree + 1] +
+      coefficient * (2 * degree + 1)
+    result[degree + 2] = result[degree + 2] -
+      coefficient * (degree + 1)
+    if degree >= 1 then
+      result[degree] = result[degree] - coefficient * degree
+    end
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function numlua.polynomial.laguerre.lagvander(x, degree)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.laguerre.lagvander: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  local point = cheb_point(x, "lagvander")
+  local scalar = point:dim() == 0
+  if scalar then point = point:reshape({ 1 }) end
+  local ones = torch.ones_like(point)
+  local columns = { ones }
+  if degree >= 1 then columns[2] = ones:sub(point) end
+  for index = 1, degree - 1 do
+    local next = columns[index + 1]:mul(2 * index + 1)
+      :sub(point:mul(columns[index + 1]))
+      :sub(columns[index]:mul(index)):div(index + 1)
+    columns[index + 2] = next
+  end
+  local matrix = numlua.stack(columns, point:dim() + 1)
+  if scalar then return matrix:reshape({ degree + 1 }) end
+  return matrix
+end
+
+numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 
 numlua.polynomial = numlua.polynomial or {}
