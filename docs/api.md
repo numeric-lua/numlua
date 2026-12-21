@@ -815,10 +815,11 @@ via the monomial basis, and `lagcompanion` returns the Laguerre companion
 matrix. Basis constants `lagdomain`, `lagzero`, `lagone`, and `lagx` are `float64` tensors.
 Results are `float64`.
 
-### `numlua.polynomial.hermite_e.hermeval(x, c)`, `hermeval2d`, `hermeval3d`, `hermevalnd`, `hermegrid2d`, `hermegrid3d`, `hermeadd`, `hermesub`, `hermemul`, `hermediv`, `hermepow`, `hermemulx`, `hermevander`, `hermevander2d`, `hermevander3d`, `hermeder`, `hermeint`, `hermeline`, `hermetrim`, `herme2poly`, `poly2herme`, `hermefromroots`, `hermeroots`, `hermecompanion`
+### `numlua.polynomial.hermite_e.hermeval(x, c[, tensor])`, `hermeval2d`, `hermeval3d`, `hermevalnd`, `hermegrid2d`, `hermegrid3d`, `hermeadd`, `hermesub`, `hermemul`, `hermediv`, `hermepow`, `hermemulx`, `hermevander`, `hermevander2d`, `hermevander3d`, `hermeder`, `hermeint`, `hermeline`, `hermetrim`, `herme2poly`, `poly2herme`, `hermefromroots`, `hermeroots`, `hermecompanion`, `hermeweight`, `hermegauss`, `hermefit`
 
 Ascending-degree probabilists' Hermite series helpers using recurrence
-`He_{n+1} = x He_n - n He_{n-1}` (`He_0=1`, `He_1=x`). `hermeval` evaluates at scalar/table/tensor points and
+`He_{n+1} = x He_n - n He_{n-1}` (`He_0=1`, `He_1=x`). `hermeval` evaluates at scalar/table/tensor points, supports multidimensional
+coefficient arrays with `tensor=true` (default) or `tensor=false`, and
 `hermeval2d`/`hermeval3d`/`hermevalnd` evaluate multidimensional series with
 coefficient padding; `hermegrid2d`/`hermegrid3d` evaluate tensor-product grids;
 `hermevander2d`/`hermevander3d` return flattened tensor-product Vandermonde
@@ -831,6 +832,9 @@ differentiate and integrate `m` times with optional scale and integration
 constants/lower bound; `hermeline(off, scl)` returns the linear series (omitting
 the slope when zero); and `hermetrim(c[, tol])` removes trailing coefficients within tolerance;
 `herme2poly`/`poly2herme` convert to/from ascending power coefficients;
+`hermeweight` returns `exp(-x^2/2)`, `hermegauss(deg)` returns Gauss-Hermite
+probabilists nodes/weights, and `hermefit(x, y, deg[, options])` fits with
+optional `w`/`rcond`;
 `hermefromroots` builds a series from real roots, `hermeroots` returns real
 roots via the monomial basis, and `hermecompanion` returns NumPy's scaled
 companion matrix. Basis constants `hermedomain`, `hermezero`, `hermeone`, and `hermex` are `float64`
