@@ -55,10 +55,11 @@
 - Add basic Laguerre series helpers.
 - Add Laguerre derivative/integral/line/trim/constants.
 - Add Laguerre multiply/divide/power and basis conversions.
+- Add Laguerre fromroots/roots/companion and 2-D/3-D evaluation.
 
 ### Tests
 
-- 1558 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1563 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -106,7 +107,8 @@
   `test_hermite_nd_power_fit.lua` covers Hermite weight/Gauss/fit/ND val;
   `test_laguerre.lua` covers basic Laguerre helpers;
   `test_laguerre_more.lua` covers Laguerre calculus/line/trim/constants;
-  `test_laguerre_arithmetic.lua` covers Laguerre mul/div/pow/conversions.
+  `test_laguerre_arithmetic.lua` covers Laguerre mul/div/pow/conversions;
+  `test_laguerre_nd_companion.lua` covers Laguerre roots/companion/ND val.
 
 ## [0.30.0] — 2026-12-15
 

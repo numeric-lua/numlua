@@ -12894,6 +12894,212 @@ function numlua.polynomial.laguerre.lagpow(coefficients, power, maxpower)
   return result
 end
 
+function numlua.polynomial.laguerre.lagfromroots(roots)
+  local values
+  if torch.is_tensor(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.laguerre.lagfromroots: roots must be 1-D",
+        2)
+    end
+    values = roots:to("float64"):totable()
+  elseif type(roots) == "table" then
+    local ok, converted = pcall(torch.tensor, roots, { dtype = "float64" })
+    if not ok then
+      error("numlua.polynomial.laguerre.lagfromroots: roots are not numeric",
+        2)
+    end
+    if converted:dim() ~= 1 then
+      error("numlua.polynomial.laguerre.lagfromroots: roots must be 1-D",
+        2)
+    end
+    values = converted:totable()
+  else
+    error("numlua.polynomial.laguerre.lagfromroots: roots must be a " ..
+      "1-D tensor or table", 2)
+  end
+  local polynomial = { 1 }
+  for index = 1, #values do
+    local factor = { -values[index], 1 }
+    local product = {}
+    for position = 1, #polynomial + 1 do product[position] = 0 end
+    for i = 1, #polynomial do
+      for j = 1, #factor do
+        product[i + j - 1] = product[i + j - 1] +
+          polynomial[i] * factor[j]
+      end
+    end
+    polynomial = product
+  end
+  return numlua.polynomial.laguerre.poly2lag(polynomial)
+end
+
+function numlua.polynomial.laguerre.lagroots(coefficients)
+  local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
+  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
+  local ascending = numlua.polynomial.laguerre.lag2poly(c):totable()
+  local descending = {}
+  for index = #ascending, 1, -1 do
+    descending[#descending + 1] = ascending[index]
+  end
+  return numlua.roots(descending)
+end
+
+function numlua.polynomial.laguerre.lagcompanion(coefficients)
+  local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
+  if #c < 2 then
+    error("numlua.polynomial.laguerre.lagcompanion: series must have " ..
+      "maximum degree of at least 1", 2)
+  end
+  if #c == 2 then
+    if c[2] == 0 then
+      error("numlua.polynomial.laguerre.lagcompanion: division by zero", 2)
+    end
+    return torch.tensor({ { 1 + c[1] / c[2] } }, { dtype = "float64" })
+  end
+  local n = #c - 1
+  local matrix = {}
+  for row = 1, n do
+    matrix[row] = {}
+    for column = 1, n do matrix[row][column] = 0 end
+  end
+  for index = 0, n - 1 do
+    matrix[index + 1][index + 1] = 2 * index + 1
+  end
+  for offset = 1, n - 1 do
+    matrix[offset][offset + 1] = -offset
+    matrix[offset + 1][offset] = -offset
+  end
+  local denominator = c[n + 1]
+  if denominator == 0 then
+    error("numlua.polynomial.laguerre.lagcompanion: division by zero", 2)
+  end
+  for row = 1, n do
+    matrix[row][n] = matrix[row][n] + (c[row] / denominator) * n
+  end
+  return torch.tensor(matrix, { dtype = "float64" })
+end
+
+function numlua.polynomial.laguerre.lagval2d(x, y, coefficients)
+  local prefix = "numlua.polynomial.laguerre.lagval2d"
+  local function coefficient_tensor(value)
+    local converted
+    if torch.is_tensor(value) then
+      converted = value
+    elseif type(value) == "table" then
+      local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+      converted = result
+    elseif type(value) == "number" then
+      converted = torch.tensor(value, { dtype = "float64" })
+    else
+      error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+    end
+    if converted:dim() > 2 then
+      error(prefix .. ": coefficients must have at most 2 dimensions", 2)
+    end
+    if converted:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    for axis = 1, converted:dim() do
+      if converted:size(axis) == 0 then
+        error(prefix .. ": coefficients must not be empty", 2)
+      end
+    end
+    if converted:dim() < 2 then
+      local shape = {}
+      for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+      for axis = converted:dim() + 1, 2 do shape[axis] = 1 end
+      converted = converted:reshape(shape)
+    end
+    return converted:to("float64")
+  end
+  local c = coefficient_tensor(coefficients)
+  local xb = cheb_point(x, "lagval2d")
+  local yb = cheb_point(y, "lagval2d")
+  xb, yb = numlua.broadcast_arrays(xb, yb)
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local vx = numlua.polynomial.laguerre.lagvander(flat_x, c:size(1) - 1)
+  local vy = numlua.polynomial.laguerre.lagvander(flat_y, c:size(2) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local coefficient = c:get(i, j)
+      if coefficient ~= 0 then
+        result = result:add(column_x:mul(vy:select(2, j)):mul(coefficient))
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
+function numlua.polynomial.laguerre.lagval3d(x, y, z, coefficients)
+  local prefix = "numlua.polynomial.laguerre.lagval3d"
+  local function coefficient_tensor(value)
+    local converted
+    if torch.is_tensor(value) then
+      converted = value
+    elseif type(value) == "table" then
+      local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+      converted = result
+    elseif type(value) == "number" then
+      converted = torch.tensor(value, { dtype = "float64" })
+    else
+      error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+    end
+    if converted:dim() > 3 then
+      error(prefix .. ": coefficients must have at most 3 dimensions", 2)
+    end
+    if converted:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    for axis = 1, converted:dim() do
+      if converted:size(axis) == 0 then
+        error(prefix .. ": coefficients must not be empty", 2)
+      end
+    end
+    if converted:dim() < 3 then
+      local shape = {}
+      for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+      for axis = converted:dim() + 1, 3 do shape[axis] = 1 end
+      converted = converted:reshape(shape)
+    end
+    return converted:to("float64")
+  end
+  local c = coefficient_tensor(coefficients)
+  local xb = cheb_point(x, "lagval3d")
+  local yb = cheb_point(y, "lagval3d")
+  local zb = cheb_point(z, "lagval3d")
+  xb, yb = numlua.broadcast_arrays(xb, yb)
+  xb, zb = numlua.broadcast_arrays(xb, zb)
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local flat_z = scalar and zb:reshape({ 1 }) or zb:reshape({ zb:numel() })
+  local vx = numlua.polynomial.laguerre.lagvander(flat_x, c:size(1) - 1)
+  local vy = numlua.polynomial.laguerre.lagvander(flat_y, c:size(2) - 1)
+  local vz = numlua.polynomial.laguerre.lagvander(flat_z, c:size(3) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local partial = column_x:mul(vy:select(2, j))
+      for k = 1, c:size(3) do
+        local coefficient = c:get(i, j, k)
+        if coefficient ~= 0 then
+          result = result:add(partial:mul(vz:select(2, k)):mul(coefficient))
+        end
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 

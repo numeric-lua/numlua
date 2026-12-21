@@ -244,6 +244,8 @@ print("lagder: " .. numlua.polynomial.laguerre.lagder(
   { 1, 2, 3 }):get(1))
 print("poly2lag: " .. table.concat(
   numlua.polynomial.laguerre.poly2lag({ 1, 2, 3 }):totable(), ","))
+print("lagval2d: " .. numlua.polynomial.laguerre.lagval2d(
+  0, 0, { { 1, 2 }, { 3, 4 } }):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },
