@@ -62,10 +62,11 @@
 - Add probabilists' Hermite derivative/integral/line/trim/constants.
 - Add probabilists' Hermite multiply/divide/power and basis conversions.
 - Add probabilists' Hermite fromroots/roots/companion and 2-D/3-D evaluation.
+- Add probabilists' Hermite valnd, grid2d/grid3d, and vander2d/vander3d.
 
 ### Tests
 
-- 1593 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1598 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -120,7 +121,8 @@
   `test_hermite_e.lua` covers basic probabilists' Hermite helpers;
   `test_hermite_e_more.lua` covers probabilists' Hermite calculus/trim/line;
   `test_hermite_e_arithmetic.lua` covers probabilists' Hermite arithmetic;
-  `test_hermite_e_nd_companion.lua` covers probabilists' Hermite roots/ND val.
+  `test_hermite_e_nd_companion.lua` covers probabilists' Hermite roots/ND val;
+  `test_hermite_e_nd_more.lua` covers probabilists' Hermite valnd/grid/vander ND.
 
 ## [0.30.0] — 2026-12-15
 
