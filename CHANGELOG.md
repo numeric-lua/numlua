@@ -56,10 +56,11 @@
 - Add Laguerre derivative/integral/line/trim/constants.
 - Add Laguerre multiply/divide/power and basis conversions.
 - Add Laguerre fromroots/roots/companion and 2-D/3-D evaluation.
+- Add Laguerre valnd, grid2d/grid3d, and vander2d/vander3d.
 
 ### Tests
 
-- 1563 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1568 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -108,7 +109,8 @@
   `test_laguerre.lua` covers basic Laguerre helpers;
   `test_laguerre_more.lua` covers Laguerre calculus/line/trim/constants;
   `test_laguerre_arithmetic.lua` covers Laguerre mul/div/pow/conversions;
-  `test_laguerre_nd_companion.lua` covers Laguerre roots/companion/ND val.
+  `test_laguerre_nd_companion.lua` covers Laguerre roots/companion/ND val;
+  `test_laguerre_nd_more.lua` covers Laguerre valnd/grid/vander ND.
 
 ## [0.30.0] — 2026-12-15
 

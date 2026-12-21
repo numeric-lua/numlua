@@ -13100,6 +13100,320 @@ function numlua.polynomial.laguerre.lagval3d(x, y, z, coefficients)
   return result:reshape(xb:sizes())
 end
 
+function numlua.polynomial.laguerre.lagvalnd(points, coefficients)
+  local prefix = "numlua.polynomial.laguerre.lagvalnd"
+  local function coefficient_tensor(value, dimensions)
+    local converted
+    if torch.is_tensor(value) then
+      converted = value
+    elseif type(value) == "table" then
+      local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+      converted = result
+    elseif type(value) == "number" then
+      converted = torch.tensor(value, { dtype = "float64" })
+    else
+      error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+    end
+    if converted:dim() > dimensions then
+      error(prefix .. ": coefficients must have at most " .. dimensions ..
+        " dimensions", 2)
+    end
+    if converted:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    for axis = 1, converted:dim() do
+      if converted:size(axis) == 0 then
+        error(prefix .. ": coefficients must not be empty", 2)
+      end
+    end
+    if converted:dim() < dimensions then
+      local shape = {}
+      for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+      for axis = converted:dim() + 1, dimensions do shape[axis] = 1 end
+      converted = converted:reshape(shape)
+    end
+    return converted:to("float64")
+  end
+  if type(points) ~= "table" or #points == 0 then
+    error(prefix .. " expects a non-empty table of points", 2)
+  end
+  local dimensions = #points
+  local c = coefficient_tensor(coefficients, dimensions)
+  local converted, shape = {}, nil
+  local all_scalar = true
+  for index = 1, dimensions do
+    local point = cheb_point(points[index], "lagvalnd")
+    if point:dim() == 0 then
+      point = point:reshape({ 1 })
+    else
+      all_scalar = false
+    end
+    if shape == nil then
+      shape = point:sizes()
+    else
+      if point:dim() ~= #shape then
+        error(prefix .. ": points must have the same shape", 2)
+      end
+      for axis = 1, #shape do
+        if point:size(axis) ~= shape[axis] then
+          error(prefix .. ": points must have the same shape", 2)
+        end
+      end
+    end
+    converted[index] = point
+  end
+  local count = 1
+  for axis = 1, #shape do count = count * shape[axis] end
+  local vanders = {}
+  for index = 1, dimensions do
+    local flat = converted[index]:reshape({ count })
+    vanders[index] = numlua.polynomial.laguerre.lagvander(flat,
+      c:size(index) - 1)
+  end
+  local result = torch.zeros_like(vanders[1]:select(2, 1))
+  local indices = {}
+  local function visit(axis, weight)
+    if axis > dimensions then
+      local coefficient = c:get(unpack(indices, 1, dimensions))
+      if coefficient ~= 0 then result = result:add(weight:mul(coefficient)) end
+      return
+    end
+    local vand = vanders[axis]
+    for index = 1, c:size(axis) do
+      indices[axis] = index
+      visit(axis + 1, weight:mul(vand:select(2, index)))
+    end
+  end
+  visit(1, torch.ones_like(vanders[1]:select(2, 1)))
+  if all_scalar then return result:select(1, 1) end
+  return result:reshape(shape)
+end
+
+function numlua.polynomial.laguerre.lagvander2d(x, y, degrees)
+  local prefix = "numlua.polynomial.laguerre.lagvander2d"
+  if type(degrees) ~= "table" or #degrees ~= 2 then
+    error(prefix .. ": deg must be a table with 2 entries", 2)
+  end
+  for index = 1, 2 do
+    local degree = degrees[index]
+    if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+        degree < 0 then
+      error(prefix .. ": deg entries must be non-negative integers", 2)
+    end
+  end
+  local xb = cheb_point(x, "lagvander2d")
+  local yb = cheb_point(y, "lagvander2d")
+  if xb:dim() == 0 then xb = xb:reshape({ 1 }) end
+  if yb:dim() == 0 then yb = yb:reshape({ 1 }) end
+  if xb:dim() ~= yb:dim() then
+    error(prefix .. ": points must have the same shape", 2)
+  end
+  for axis = 1, xb:dim() do
+    if xb:size(axis) ~= yb:size(axis) then
+      error(prefix .. ": points must have the same shape", 2)
+    end
+  end
+  local shape = xb:sizes()
+  local count = xb:numel()
+  local vx = numlua.polynomial.laguerre.lagvander(xb:reshape({ count }),
+    degrees[1]):reshape({ count, degrees[1] + 1 })
+  local vy = numlua.polynomial.laguerre.lagvander(yb:reshape({ count }),
+    degrees[2]):reshape({ count, degrees[2] + 1 })
+  local columns = {}
+  for i = 1, degrees[1] + 1 do
+    local column_x = vx:select(2, i)
+    for j = 1, degrees[2] + 1 do
+      columns[#columns + 1] = column_x:mul(vy:select(2, j))
+    end
+  end
+  local order = #columns
+  local matrix = numlua.stack(columns, 2):reshape({ count, order })
+  local output_shape = {}
+  for axis = 1, #shape do output_shape[axis] = shape[axis] end
+  output_shape[#output_shape + 1] = order
+  return matrix:reshape(output_shape)
+end
+
+function numlua.polynomial.laguerre.lagvander3d(x, y, z, degrees)
+  local prefix = "numlua.polynomial.laguerre.lagvander3d"
+  if type(degrees) ~= "table" or #degrees ~= 3 then
+    error(prefix .. ": deg must be a table with 3 entries", 2)
+  end
+  for index = 1, 3 do
+    local degree = degrees[index]
+    if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+        degree < 0 then
+      error(prefix .. ": deg entries must be non-negative integers", 2)
+    end
+  end
+  local xb = cheb_point(x, "lagvander3d")
+  local yb = cheb_point(y, "lagvander3d")
+  local zb = cheb_point(z, "lagvander3d")
+  if xb:dim() == 0 then xb = xb:reshape({ 1 }) end
+  if yb:dim() == 0 then yb = yb:reshape({ 1 }) end
+  if zb:dim() == 0 then zb = zb:reshape({ 1 }) end
+  if xb:dim() ~= yb:dim() or xb:dim() ~= zb:dim() then
+    error(prefix .. ": points must have the same shape", 2)
+  end
+  for axis = 1, xb:dim() do
+    if xb:size(axis) ~= yb:size(axis) or xb:size(axis) ~= zb:size(axis) then
+      error(prefix .. ": points must have the same shape", 2)
+    end
+  end
+  local shape = xb:sizes()
+  local count = xb:numel()
+  local vx = numlua.polynomial.laguerre.lagvander(xb:reshape({ count }),
+    degrees[1]):reshape({ count, degrees[1] + 1 })
+  local vy = numlua.polynomial.laguerre.lagvander(yb:reshape({ count }),
+    degrees[2]):reshape({ count, degrees[2] + 1 })
+  local vz = numlua.polynomial.laguerre.lagvander(zb:reshape({ count }),
+    degrees[3]):reshape({ count, degrees[3] + 1 })
+  local columns = {}
+  for i = 1, degrees[1] + 1 do
+    local column_x = vx:select(2, i)
+    for j = 1, degrees[2] + 1 do
+      local partial = column_x:mul(vy:select(2, j))
+      for k = 1, degrees[3] + 1 do
+        columns[#columns + 1] = partial:mul(vz:select(2, k))
+      end
+    end
+  end
+  local order = #columns
+  local matrix = numlua.stack(columns, 2):reshape({ count, order })
+  local output_shape = {}
+  for axis = 1, #shape do output_shape[axis] = shape[axis] end
+  output_shape[#output_shape + 1] = order
+  return matrix:reshape(output_shape)
+end
+
+function numlua.polynomial.laguerre.laggrid2d(x, y, coefficients)
+  local prefix = "numlua.polynomial.laguerre.laggrid2d"
+  local function coefficient_tensor(value)
+    local converted
+    if torch.is_tensor(value) then
+      converted = value
+    elseif type(value) == "table" then
+      local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+      converted = result
+    elseif type(value) == "number" then
+      converted = torch.tensor(value, { dtype = "float64" })
+    else
+      error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+    end
+    if converted:dim() > 2 then
+      error(prefix .. ": coefficients must have at most 2 dimensions", 2)
+    end
+    if converted:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    for axis = 1, converted:dim() do
+      if converted:size(axis) == 0 then
+        error(prefix .. ": coefficients must not be empty", 2)
+      end
+    end
+    if converted:dim() < 2 then
+      local shape = {}
+      for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+      for axis = converted:dim() + 1, 2 do shape[axis] = 1 end
+      converted = converted:reshape(shape)
+    end
+    return converted:to("float64")
+  end
+  local function grid_axis(value)
+    local axis = cheb_point(value, "laggrid2d")
+    if axis:dim() == 0 then axis = axis:reshape({ 1 }) end
+    if axis:dim() ~= 1 then
+      error(prefix .. ": grid axes must be 1-D", 2)
+    end
+    return axis
+  end
+  local c = coefficient_tensor(coefficients)
+  local ax, ay = grid_axis(x), grid_axis(y)
+  local vx = numlua.polynomial.laguerre.lagvander(ax, c:size(1) - 1)
+  local vy = numlua.polynomial.laguerre.lagvander(ay, c:size(2) - 1)
+  local result = torch.zeros({ ax:size(1), ay:size(1) },
+    { dtype = "float64" })
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i):reshape({ ax:size(1), 1 })
+    for j = 1, c:size(2) do
+      local coefficient = c:get(i, j)
+      if coefficient ~= 0 then
+        local column_y = vy:select(2, j):reshape({ 1, ay:size(1) })
+        result = result:add(column_x:mul(column_y):mul(coefficient))
+      end
+    end
+  end
+  return result
+end
+
+function numlua.polynomial.laguerre.laggrid3d(x, y, z, coefficients)
+  local prefix = "numlua.polynomial.laguerre.laggrid3d"
+  local function coefficient_tensor(value)
+    local converted
+    if torch.is_tensor(value) then
+      converted = value
+    elseif type(value) == "table" then
+      local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+      converted = result
+    elseif type(value) == "number" then
+      converted = torch.tensor(value, { dtype = "float64" })
+    else
+      error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+    end
+    if converted:dim() > 3 then
+      error(prefix .. ": coefficients must have at most 3 dimensions", 2)
+    end
+    if converted:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    for axis = 1, converted:dim() do
+      if converted:size(axis) == 0 then
+        error(prefix .. ": coefficients must not be empty", 2)
+      end
+    end
+    if converted:dim() < 3 then
+      local shape = {}
+      for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+      for axis = converted:dim() + 1, 3 do shape[axis] = 1 end
+      converted = converted:reshape(shape)
+    end
+    return converted:to("float64")
+  end
+  local function grid_axis(value)
+    local axis = cheb_point(value, "laggrid3d")
+    if axis:dim() == 0 then axis = axis:reshape({ 1 }) end
+    if axis:dim() ~= 1 then
+      error(prefix .. ": grid axes must be 1-D", 2)
+    end
+    return axis
+  end
+  local c = coefficient_tensor(coefficients)
+  local ax, ay, az = grid_axis(x), grid_axis(y), grid_axis(z)
+  local vx = numlua.polynomial.laguerre.lagvander(ax, c:size(1) - 1)
+  local vy = numlua.polynomial.laguerre.lagvander(ay, c:size(2) - 1)
+  local vz = numlua.polynomial.laguerre.lagvander(az, c:size(3) - 1)
+  local result = torch.zeros({ ax:size(1), ay:size(1), az:size(1) },
+    { dtype = "float64" })
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i):reshape({ ax:size(1), 1, 1 })
+    for j = 1, c:size(2) do
+      local partial = column_x:mul(
+        vy:select(2, j):reshape({ 1, ay:size(1), 1 }))
+      for k = 1, c:size(3) do
+        local coefficient = c:get(i, j, k)
+        if coefficient ~= 0 then
+          local column_z = vz:select(2, k):reshape({ 1, 1, az:size(1) })
+          result = result:add(partial:mul(column_z):mul(coefficient))
+        end
+      end
+    end
+  end
+  return result
+end
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 

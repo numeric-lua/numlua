@@ -790,11 +790,14 @@ via the monomial basis, and `hermcompanion` returns NumPy's scaled companion
 matrix. Basis constants `hermdomain`, `hermzero`, `hermone`, and
 `hermx` are `float64` tensors. Results are `float64`.
 
-### `numlua.polynomial.laguerre.lagval(x, c)`, `lagval2d`, `lagval3d`, `lagadd`, `lagsub`, `lagmul`, `lagdiv`, `lagpow`, `lagmulx`, `lagvander`, `lagder`, `lagint`, `lagline`, `lagtrim`, `lag2poly`, `poly2lag`, `lagfromroots`, `lagroots`, `lagcompanion`
+### `numlua.polynomial.laguerre.lagval(x, c)`, `lagval2d`, `lagval3d`, `lagvalnd`, `laggrid2d`, `laggrid3d`, `lagadd`, `lagsub`, `lagmul`, `lagdiv`, `lagpow`, `lagmulx`, `lagvander`, `lagvander2d`, `lagvander3d`, `lagder`, `lagint`, `lagline`, `lagtrim`, `lag2poly`, `poly2lag`, `lagfromroots`, `lagroots`, `lagcompanion`
 
 Ascending-degree Laguerre series helpers using recurrence
-`(n+1)L_{n+1} = (2n+1-x)L_n - nL_{n-1}` (`L_0=1`, `L_1=1-x`). `lagval` evaluates at scalar/table/tensor points and `lagval2d`/`lagval3d`
-evaluate multidimensional series with coefficient padding; `lagadd`/`lagsub` align coefficient
+`(n+1)L_{n+1} = (2n+1-x)L_n - nL_{n-1}` (`L_0=1`, `L_1=1-x`). `lagval` evaluates at scalar/table/tensor points and
+`lagval2d`/`lagval3d`/`lagvalnd` evaluate multidimensional series with
+coefficient padding; `laggrid2d`/`laggrid3d` evaluate tensor-product grids;
+`lagvander2d`/`lagvander3d` return flattened tensor-product Vandermonde
+columns; `lagadd`/`lagsub` align coefficient
 lists; `lagmul`/`lagdiv` convert through the monomial basis for multiplication
 and quotient/remainder; `lagpow` raises to a non-negative integer power with
 `maxpower` (default 16); `lagmulx` applies
