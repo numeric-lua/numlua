@@ -815,13 +815,18 @@ via the monomial basis, and `lagcompanion` returns the Laguerre companion
 matrix. Basis constants `lagdomain`, `lagzero`, `lagone`, and `lagx` are `float64` tensors.
 Results are `float64`.
 
-### `numlua.polynomial.hermite_e.hermeval(x, c)`, `hermeadd`, `hermesub`, `hermemulx`, `hermevander`
+### `numlua.polynomial.hermite_e.hermeval(x, c)`, `hermeadd`, `hermesub`, `hermemulx`, `hermevander`, `hermeder`, `hermeint`, `hermeline`, `hermetrim`
 
 Ascending-degree probabilists' Hermite series helpers using recurrence
 `He_{n+1} = x He_n - n He_{n-1}` (`He_0=1`, `He_1=x`). `hermeval` evaluates at
 scalar/table/tensor points; `hermeadd`/`hermesub` align coefficient lists;
 `hermemulx` applies `x He_n = He_{n+1} + n He_{n-1}`; `hermevander(x, deg)`
-returns the probabilists' Hermite Vandermonde matrix. Results are `float64`.
+returns the probabilists' Hermite Vandermonde matrix; `hermeder`/`hermeint`
+differentiate and integrate `m` times with optional scale and integration
+constants/lower bound; `hermeline(off, scl)` returns the linear series (omitting
+the slope when zero); and `hermetrim(c[, tol])` removes trailing coefficients
+within tolerance. Basis constants `hermedomain`, `hermezero`, `hermeone`, and
+`hermex` are `float64` tensors. Results are `float64`.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 
