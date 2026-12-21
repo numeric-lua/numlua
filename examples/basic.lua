@@ -250,6 +250,8 @@ print("laggrid2d: " .. numlua.polynomial.laguerre.laggrid2d(
   { 0, 1 }, { 0, 1 }, { { 1, 2 }, { 3, 4 } }):get(1, 1))
 local lag_nodes, lag_weights = numlua.polynomial.laguerre.laggauss(2)
 print("laggauss weight: " .. lag_weights:get(1))
+print("hermeval: " .. numlua.polynomial.hermite_e.hermeval(
+  2, { 1, 2, 3 }):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

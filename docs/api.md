@@ -815,6 +815,14 @@ via the monomial basis, and `lagcompanion` returns the Laguerre companion
 matrix. Basis constants `lagdomain`, `lagzero`, `lagone`, and `lagx` are `float64` tensors.
 Results are `float64`.
 
+### `numlua.polynomial.hermite_e.hermeval(x, c)`, `hermeadd`, `hermesub`, `hermemulx`, `hermevander`
+
+Ascending-degree probabilists' Hermite series helpers using recurrence
+`He_{n+1} = x He_n - n He_{n-1}` (`He_0=1`, `He_1=x`). `hermeval` evaluates at
+scalar/table/tensor points; `hermeadd`/`hermesub` align coefficient lists;
+`hermemulx` applies `x He_n = He_{n+1} + n He_{n-1}`; `hermevander(x, deg)`
+returns the probabilists' Hermite Vandermonde matrix. Results are `float64`.
+
 ### `numlua.argmax(t[, axis[, keepdims]])`
 
 Returns an `int64` tensor of 1-based indices. If `axis` is omitted, the result
