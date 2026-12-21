@@ -322,6 +322,7 @@ local files = {
   "test_laguerre_arithmetic.lua",
   "test_laguerre_nd_companion.lua",
   "test_laguerre_nd_more.lua",
+  "test_laguerre_nd_power_fit.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
