@@ -60,10 +60,11 @@
 - Add Laguerre weight/Gauss quadrature/fit and multidimensional lagval.
 - Add basic probabilists' Hermite (`hermite_e`) helpers.
 - Add probabilists' Hermite derivative/integral/line/trim/constants.
+- Add probabilists' Hermite multiply/divide/power and basis conversions.
 
 ### Tests
 
-- 1583 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1588 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -116,7 +117,8 @@
   `test_laguerre_nd_more.lua` covers Laguerre valnd/grid/vander ND;
   `test_laguerre_nd_power_fit.lua` covers Laguerre weight/Gauss/fit/ND val;
   `test_hermite_e.lua` covers basic probabilists' Hermite helpers;
-  `test_hermite_e_more.lua` covers probabilists' Hermite calculus/trim/line.
+  `test_hermite_e_more.lua` covers probabilists' Hermite calculus/trim/line;
+  `test_hermite_e_arithmetic.lua` covers probabilists' Hermite arithmetic.
 
 ## [0.30.0] — 2026-12-15
 

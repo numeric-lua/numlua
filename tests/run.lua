@@ -325,6 +325,7 @@ local files = {
   "test_laguerre_nd_power_fit.lua",
   "test_hermite_e.lua",
   "test_hermite_e_more.lua",
+  "test_hermite_e_arithmetic.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

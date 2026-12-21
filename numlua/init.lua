@@ -13834,6 +13834,104 @@ numlua.polynomial.hermite_e.hermezero = torch.tensor({ 0 }, { dtype = "float64" 
 numlua.polynomial.hermite_e.hermeone = torch.tensor({ 1 }, { dtype = "float64" })
 numlua.polynomial.hermite_e.hermex = torch.tensor({ 0, 1 }, { dtype = "float64" })
 
+function numlua.polynomial.hermite_e.poly2herme(coefficients)
+  local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
+  local result = { 0 }
+  for index = #c, 1, -1 do
+    result = numlua.polynomial.hermite_e.hermemulx(result):totable()
+    result[1] = result[1] + c[index]
+  end
+  return numlua.polynomial.hermite_e.hermetrim(result, 1e-14)
+end
+
+function numlua.polynomial.hermite_e.herme2poly(coefficients)
+  local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
+  local previous_previous = { 1 }
+  local previous = { 0, 1 }
+  local result = {}
+  for index = 1, #c do
+    local degree = index - 1
+    local polynomial
+    if degree == 0 then
+      polynomial = { 1 }
+    elseif degree == 1 then
+      polynomial = { 0, 1 }
+    else
+      polynomial = {}
+      for position = 1, #previous + 1 do polynomial[position] = 0 end
+      for position = 1, #previous do
+        polynomial[position + 1] = polynomial[position + 1] + previous[position]
+      end
+      for position = 1, #previous_previous do
+        polynomial[position] = polynomial[position] -
+          (degree - 1) * previous_previous[position]
+      end
+      previous_previous, previous = previous, polynomial
+    end
+    for position = 1, #polynomial do
+      result[position] = (result[position] or 0) + c[index] * polynomial[position]
+    end
+  end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function numlua.polynomial.hermite_e.hermemul(left, right)
+  local a = numlua.polynomial.hermite_e.herme2poly(left):totable()
+  local b = numlua.polynomial.hermite_e.herme2poly(right):totable()
+  local result = {}
+  for index = 1, #a + #b - 1 do result[index] = 0 end
+  for i = 1, #a do
+    for j = 1, #b do
+      result[i + j - 1] = result[i + j - 1] + a[i] * b[j]
+    end
+  end
+  return numlua.polynomial.hermite_e.poly2herme(result)
+end
+
+function numlua.polynomial.hermite_e.hermediv(left, right)
+  local a = numlua.polynomial.hermite_e.herme2poly(left):totable()
+  local b = numlua.polynomial.hermite_e.herme2poly(right):totable()
+  local nonzero = false
+  for index = 1, #b do
+    if b[index] ~= 0 then nonzero = true break end
+  end
+  if not nonzero then
+    error("numlua.polynomial.hermite_e.hermediv: division by zero", 2)
+  end
+  local function reversed(values)
+    local result = {}
+    for index = #values, 1, -1 do result[#result + 1] = values[index] end
+    return result
+  end
+  local quotient, remainder = numlua.polydiv(reversed(a), reversed(b))
+  return numlua.polynomial.hermite_e.poly2herme(reversed(quotient:totable())),
+    numlua.polynomial.hermite_e.poly2herme(reversed(remainder:totable()))
+end
+
+function numlua.polynomial.hermite_e.hermepow(coefficients, power, maxpower)
+  local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
+  if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+      power < 0 then
+    error("numlua.polynomial.hermite_e.hermepow: power must be a " ..
+      "non-negative integer", 2)
+  end
+  if maxpower == nil then maxpower = 16 end
+  if type(maxpower) ~= "number" or maxpower ~= maxpower or
+      maxpower % 1 ~= 0 or maxpower < 0 then
+    error("numlua.polynomial.hermite_e.hermepow: maxpower must be a " ..
+      "non-negative integer or nil", 2)
+  end
+  if power > maxpower then
+    error("numlua.polynomial.hermite_e.hermepow: power is too large", 2)
+  end
+  local result = torch.tensor({ 1 }, { dtype = "float64" })
+  local base = torch.tensor(c, { dtype = "float64" })
+  for _ = 1, power do
+    result = numlua.polynomial.hermite_e.hermemul(result, base)
+  end
+  return result
+end
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 
