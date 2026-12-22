@@ -65,10 +65,11 @@
 - Add probabilists' Hermite valnd, grid2d/grid3d, and vander2d/vander3d.
 - Add probabilists' Hermite weight/Gauss/fit and multidimensional hermeval.
 - Start numlua.polynomial.polynomial ascending power-basis module.
+- Add ascending polys mul/div/pow/der/int.
 
 ### Tests
 
-- 1608 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1613 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -126,7 +127,8 @@
   `test_hermite_e_nd_companion.lua` covers probabilists' Hermite roots/ND val;
   `test_hermite_e_nd_more.lua` covers probabilists' Hermite valnd/grid/vander ND;
   `test_hermite_e_nd_power_fit.lua` covers probabilists' Hermite Gauss/fit/ND val;
-  `test_polynomial_module.lua` covers ascending power-basis basics.
+  `test_polynomial_module.lua` covers ascending power-basis basics;
+  `test_polynomial_module_more.lua` covers ascending arithmetic/calculus.
 
 ## [0.30.0] — 2026-12-15
 

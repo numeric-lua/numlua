@@ -264,6 +264,8 @@ local he_nodes, he_weights = numlua.polynomial.hermite_e.hermegauss(2)
 print("hermegauss weight: " .. he_weights:get(1))
 print("poly.polyval: " .. numlua.polynomial.polynomial.polyval(
   2, { 1, 2, 3 }):item())
+print("poly.polyder: " .. numlua.polynomial.polynomial.polyder(
+  { 1, 2, 3 }):get(2))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

@@ -330,6 +330,7 @@ local files = {
   "test_hermite_e_nd_more.lua",
   "test_hermite_e_nd_power_fit.lua",
   "test_polynomial_module.lua",
+  "test_polynomial_module_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
