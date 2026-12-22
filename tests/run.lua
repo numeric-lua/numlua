@@ -333,6 +333,7 @@ local files = {
   "test_polynomial_module_more.lua",
   "test_polynomial_module_roots.lua",
   "test_polynomial_module_nd_fit.lua",
+  "test_polynomial_module_nd_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

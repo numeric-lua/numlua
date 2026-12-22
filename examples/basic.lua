@@ -270,6 +270,8 @@ print("poly.polyroots: " .. numlua.polynomial.polynomial.polyroots(
   { -1, 0, 1 }):get(2))
 print("poly.polyval2d: " .. numlua.polynomial.polynomial.polyval2d(
   1, 1, { { 1, 2 }, { 3, 4 } }):item())
+print("poly.polygrid2d: " .. numlua.polynomial.polynomial.polygrid2d(
+  { 0, 1 }, { 0, 1 }, { { 1, 2 }, { 3, 4 } }):get(2, 2))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

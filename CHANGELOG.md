@@ -68,10 +68,11 @@
 - Add ascending polys mul/div/pow/der/int.
 - Add ascending polynomial trim/line/fromroots/roots/companion helpers.
 - Add ascending polynomial fit/basis conversions/2-D/3-D evaluation.
+- Add ascending polynomial valnd, grid2d/grid3d, and vander2d/vander3d.
 
 ### Tests
 
-- 1622 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1627 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -132,7 +133,8 @@
   `test_polynomial_module.lua` covers ascending power-basis basics;
   `test_polynomial_module_more.lua` covers ascending arithmetic/calculus;
   `test_polynomial_module_roots.lua` covers ascending roots/companion/trim;
-  `test_polynomial_module_nd_fit.lua` covers ascending fit/conversion/ND val.
+  `test_polynomial_module_nd_fit.lua` covers ascending fit/conversion/ND val;
+  `test_polynomial_module_nd_more.lua` covers ascending valnd/grid/vander ND.
 
 ## [0.30.0] — 2026-12-15
 

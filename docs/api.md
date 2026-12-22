@@ -840,14 +840,16 @@ roots via the monomial basis, and `hermecompanion` returns NumPy's scaled
 companion matrix. Basis constants `hermedomain`, `hermezero`, `hermeone`, and `hermex` are `float64`
 tensors. Results are `float64`.
 
-### `numlua.polynomial.polynomial.polyval(x, c)`, `polyval2d`, `polyval3d`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polypow`, `polymulx`, `polyvander`, `polyder`, `polyint`, `polyline`, `polytrim`, `polyfromroots`, `polyroots`, `polycompanion`, `polyfit`, `poly2cheb`, `cheb2poly`
+### `numlua.polynomial.polynomial.polyval(x, c)`, `polyval2d`, `polyval3d`, `polyvalnd`, `polygrid2d`, `polygrid3d`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polypow`, `polymulx`, `polyvander`, `polyvander2d`, `polyvander3d`, `polyder`, `polyint`, `polyline`, `polytrim`, `polyfromroots`, `polyroots`, `polycompanion`, `polyfit`, `poly2cheb`, `cheb2poly`
 
 Ascending-coefficient power-basis helpers, matching the NumPy
 `numpy.polynomial.polynomial` convention (distinct from the legacy
 descending-coefficient top-level `numlua.polyval`/`polyadd` family). `polyval`
 evaluates by Horner's rule at scalar/table/tensor points and
-`polyval2d`/`polyval3d` evaluate multidimensional series with coefficient
-padding; `polyadd`/`polysub`
+`polyval2d`/`polyval3d`/`polyvalnd` evaluate multidimensional series with
+coefficient padding; `polygrid2d`/`polygrid3d` evaluate tensor-product grids;
+`polyvander2d`/`polyvander3d` return flattened tensor-product Vandermonde
+columns; `polyadd`/`polysub`
 align coefficient lists; `polymul`/`polydiv` multiply and divide ascending
 coefficients; `polypow` raises with optional `maxpower` (default 16);
 `polymulx` multiplies by `x`; `polyvander(x, deg)` returns the power
