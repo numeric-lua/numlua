@@ -338,6 +338,7 @@ local files = {
   "test_minmax_iterable_aliases.lua",
   "test_topk_dtype_aliases.lua",
   "test_error_compat.lua",
+  "test_fortran_busday.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

@@ -1089,8 +1089,10 @@ Results are `int64` 1-based indices with the same axis/`keepdims` rules as
 
 `isrealobj` is always true and `iscomplexobj` always false because no complex
 dtypes are supported. `isscalar` is true for Lua numbers/booleans and false for
-tensors/tables. `isfortran` accepts a tensor, table, or number and always
-returns false.
+tensors/tables. `isfortran` detects F-contiguous tensors with more than one
+dimension that are not C-contiguous. `numlua.asfortranarray(t[, dtype])`
+materializes an F-contiguous copy by transposing/contiguous/transposing back,
+preserving shape and values.
 
 ### `numlua.where(condition, x, y)`
 
@@ -2232,7 +2234,19 @@ return the previous callback. `getbufsize` returns the stored buffer size
 not alter ATen error behavior; they exist for API compatibility. `numlua.pow`
 aliases `power`, and `numlua.True_`/`numlua.False_` are boolean aliases.
 
-### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`
+### `numlua.is_busday(dates[, weekmask[, holidays]])`, `numlua.busday_count(begin, end[, weekmask[, holidays]])`, `numlua.busday_offset(dates, offsets[, roll[, weekmask[, holidays]]])`
+
+Calendar business-day helpers using ISO `"YYYY-MM-DD"` date strings and a
+7-character Monday-to-Sunday weekmask (default `"1111100"`), with optional
+holiday date strings/tables. `is_busday` returns a `bool` tensor (0-D for a
+scalar date or 1-D for a date table); `busday_count` counts business days in
+`[begin, end)` as `int64` (negative when the range is reversed); and
+`busday_offset` shifts dates by integer business-day offsets, returning an ISO
+string for scalar date/offset or a table of strings. `roll` accepts `"raise"`
+(default), `"forward"`/`"following"`, `"backward"`/`"preceding"`, and
+`"modifiedfollowing"`/`"modifiedpreceding"`.
+
+### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`
 
 Supported NumPy scalar type names are exposed as dtype-string aliases:
 `bool_`, `int8`/`byte`, `uint8`/`ubyte`, `int16`/`short`, `int32`/`intc`,
@@ -2244,7 +2258,7 @@ Supported NumPy scalar type names are exposed as dtype-string aliases:
 (character/complex are empty because the facade is real numeric), and
 `sctypeDict` maps supported names and character aliases to dtype names.
 
-### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`
+### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`
 
 `mintypecode` promotes a string/table of type characters and returns a type
 character. An optional `typeset` restricts candidates; `default` is the

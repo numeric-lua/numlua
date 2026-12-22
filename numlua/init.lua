@@ -1018,7 +1018,25 @@ end
 
 function numlua.isfortran(t)
   t = shape_array_like(t, "isfortran")
-  return false
+  local ndim = t:dim()
+  if ndim <= 1 then return false end
+  if t:is_contiguous() then return false end
+  local expected = 1
+  for dim = 1, ndim do
+    if t:stride(dim) ~= expected then return false end
+    expected = expected * t:size(dim)
+  end
+  return true
+end
+
+function numlua.asfortranarray(t, dtype)
+  t = shape_array_like(t, "asfortranarray")
+  if dtype ~= nil then t = numlua.astype(t, dtype) end
+  local ndim = t:dim()
+  if ndim <= 1 then return t end
+  local order = {}
+  for index = 1, ndim do order[index] = ndim - index + 1 end
+  return t:permute(order):contiguous():permute(order)
 end
 
 local function vectorize_core(func, arguments, otypes, nout, excluded)
@@ -15829,6 +15847,264 @@ function numlua.setbufsize(size)
     error("numlua.setbufsize: size must be a non-negative integer", 2)
   end
   numlua._bufsize = size
+end
+
+numlua._busday = {}
+
+function numlua._busday.days_from_civil(year, month, day)
+  if month <= 2 then year = year - 1 end
+  local era = math.floor(year / 400)
+  local yoe = year - era * 400
+  local mp = (month + 9) % 12
+  local doy = math.floor((153 * mp + 2) / 5) + day - 1
+  local doe = yoe * 365 + math.floor(yoe / 4) -
+    math.floor(yoe / 100) + doy
+  return era * 146097 + doe - 719468
+end
+
+function numlua._busday.civil_from_days(ordinal)
+  local z = ordinal + 719468
+  local era = math.floor(z / 146097)
+  local doe = z - era * 146097
+  local yoe = math.floor((doe - math.floor(doe / 1460) +
+    math.floor(doe / 36524) - math.floor(doe / 146096)) / 365)
+  local year = yoe + era * 400
+  local doy = doe - (365 * yoe + math.floor(yoe / 4) -
+    math.floor(yoe / 100))
+  local mp = math.floor((5 * doy + 2) / 153)
+  local day = doy - math.floor((153 * mp + 2) / 5) + 1
+  local month = mp + (mp < 10 and 3 or -9)
+  if month <= 2 then year = year + 1 end
+  return year, month, day
+end
+
+function numlua._busday.parse_date(value)
+  if type(value) ~= "string" then
+    error("numlua.busday: dates must be 'YYYY-MM-DD' strings", 3)
+  end
+  local year, month, day = value:match("^(%d%d%d%d)%-(%d%d?)%-(%d%d?)$")
+  year, month, day = tonumber(year), tonumber(month), tonumber(day)
+  if year == nil or month == nil or month < 1 or month > 12 or
+      day == nil or day < 1 then
+    error("numlua.busday: invalid date '" .. tostring(value) .. "'", 3)
+  end
+  local days_in_month = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+  local limit = days_in_month[month]
+  if month == 2 and ((year % 4 == 0 and year % 100 ~= 0) or
+      year % 400 == 0) then
+    limit = 29
+  end
+  if day > limit then
+    error("numlua.busday: invalid date '" .. tostring(value) .. "'", 3)
+  end
+  return numlua._busday.days_from_civil(year, month, day)
+end
+
+function numlua._busday.parse_weekmask(value)
+  if value == nil then value = "1111100" end
+  if type(value) ~= "string" or #value ~= 7 or
+      not value:match("^[01]+$") then
+    error("numlua.busday: weekmask must be a 7-character 0/1 string", 3)
+  end
+  local mask = {}
+  for index = 1, 7 do mask[index] = value:sub(index, index) == "1" end
+  return mask
+end
+
+function numlua._busday.parse_holidays(value)
+  local holidays = {}
+  if value == nil then return holidays end
+  if type(value) == "string" then value = { value } end
+  if type(value) ~= "table" then
+    error("numlua.busday: holidays must be a date string, table, or nil",
+      3)
+  end
+  for index = 1, #value do
+    holidays[numlua._busday.parse_date(value[index])] = true
+  end
+  return holidays
+end
+
+function numlua._busday.is_business(ordinal, mask, holidays)
+  local weekday = (ordinal + 3) % 7 + 1
+  return mask[weekday] and not holidays[ordinal]
+end
+
+function numlua._busday.date_list(value)
+  if type(value) == "string" then return { value }, true end
+  if type(value) ~= "table" then
+    error("numlua.busday: dates must be a string or 1-D table of strings",
+      3)
+  end
+  return value, false
+end
+
+function numlua._busday.count_between(begin_ordinal, end_ordinal, mask,
+    holidays)
+  if begin_ordinal == end_ordinal then return 0 end
+  if begin_ordinal > end_ordinal then
+    return -numlua._busday.count_between(end_ordinal, begin_ordinal, mask,
+      holidays)
+  end
+  local total = 0
+  local per_week = 0
+  for index = 1, 7 do if mask[index] then per_week = per_week + 1 end end
+  local days = end_ordinal - begin_ordinal
+  total = math.floor(days / 7) * per_week
+  for offset = 0, days % 7 - 1 do
+    if numlua._busday.is_business(begin_ordinal + offset, mask, holidays)
+        then total = total + 1 end
+  end
+  for holiday in pairs(holidays) do
+    if holiday >= begin_ordinal and holiday < end_ordinal and
+        numlua._busday.is_business(holiday, mask, {}) then
+      total = total - 1
+    end
+  end
+  return total
+end
+
+function numlua.is_busday(dates, weekmask, holidays)
+  local mask = numlua._busday.parse_weekmask(weekmask)
+  local holiday_set = numlua._busday.parse_holidays(holidays)
+  local values, scalar = numlua._busday.date_list(dates)
+  local result = {}
+  for index = 1, #values do
+    local ordinal = numlua._busday.parse_date(values[index])
+    result[index] = numlua._busday.is_business(ordinal, mask, holiday_set)
+  end
+  if scalar then
+    return torch.tensor(result[1], { dtype = "bool" })
+  end
+  return torch.tensor(result, { dtype = "bool" })
+end
+
+function numlua.busday_count(begin_dates, end_dates, weekmask, holidays)
+  local mask = numlua._busday.parse_weekmask(weekmask)
+  local holiday_set = numlua._busday.parse_holidays(holidays)
+  local begins, begin_scalar = numlua._busday.date_list(begin_dates)
+  local ends, end_scalar = numlua._busday.date_list(end_dates)
+  if not begin_scalar and not end_scalar and #begins ~= #ends then
+    error("numlua.busday_count: begin and end date lengths differ", 2)
+  end
+  local count = math.max(#begins, #ends)
+  local result = {}
+  for index = 1, count do
+    local begin_ordinal = numlua._busday.parse_date(
+      begins[begin_scalar and 1 or index])
+    local end_ordinal = numlua._busday.parse_date(
+      ends[end_scalar and 1 or index])
+    result[index] = numlua._busday.count_between(begin_ordinal,
+      end_ordinal, mask, holiday_set)
+  end
+  if begin_scalar and end_scalar then
+    return torch.tensor(result[1], { dtype = "int64" })
+  end
+  return torch.tensor(result, { dtype = "int64" })
+end
+
+function numlua._busday.select_busday(ordinal, roll, mask, holidays)
+  local valid = roll == "raise" or roll == "forward" or
+    roll == "following" or roll == "modifiedfollowing" or
+    roll == "backward" or roll == "preceding" or
+    roll == "modifiedpreceding"
+  if not valid then
+    error("numlua.busday_offset: invalid roll mode '" .. tostring(roll) .. "'",
+      2)
+  end
+  if numlua._busday.is_business(ordinal, mask, holidays) then
+    return ordinal
+  end
+  if roll == "raise" then
+    error("numlua.busday_offset: date is not a business day", 2)
+  end
+  if roll == "forward" or roll == "following" or
+      roll == "modifiedfollowing" then
+    local candidate = ordinal
+    while not numlua._busday.is_business(candidate, mask, holidays) do
+      candidate = candidate + 1
+    end
+    if roll == "modifiedfollowing" then
+      local y1, m1 = numlua._busday.civil_from_days(ordinal)
+      local y2, m2 = numlua._busday.civil_from_days(candidate)
+      if y1 ~= y2 or m1 ~= m2 then
+        candidate = ordinal
+        while not numlua._busday.is_business(candidate, mask, holidays) do
+          candidate = candidate - 1
+        end
+      end
+    end
+    return candidate
+  end
+  if roll == "backward" or roll == "preceding" or
+      roll == "modifiedpreceding" then
+    local candidate = ordinal
+    while not numlua._busday.is_business(candidate, mask, holidays) do
+      candidate = candidate - 1
+    end
+    if roll == "modifiedpreceding" then
+      local y1, m1 = numlua._busday.civil_from_days(ordinal)
+      local y2, m2 = numlua._busday.civil_from_days(candidate)
+      if y1 ~= y2 or m1 ~= m2 then
+        candidate = ordinal
+        while not numlua._busday.is_business(candidate, mask, holidays) do
+          candidate = candidate + 1
+        end
+      end
+    end
+    return candidate
+  end
+  error("numlua.busday_offset: invalid roll mode '" .. tostring(roll) .. "'",
+    2)
+end
+
+function numlua.busday_offset(dates, offsets, roll, weekmask, holidays)
+  local mask = numlua._busday.parse_weekmask(weekmask)
+  local holiday_set = numlua._busday.parse_holidays(holidays)
+  local values, date_scalar = numlua._busday.date_list(dates)
+  local offset_values, offset_scalar
+  if type(offsets) == "number" then
+    offset_values, offset_scalar = { offsets }, true
+  elseif type(offsets) == "table" then
+    offset_values, offset_scalar = offsets, false
+  else
+    error("numlua.busday_offset: offsets must be a number or table", 2)
+  end
+  for index = 1, #offset_values do
+    local value = offset_values[index]
+    if type(value) ~= "number" or value ~= value or value % 1 ~= 0 then
+      error("numlua.busday_offset: offsets must be integers", 2)
+    end
+  end
+  if not date_scalar and not offset_scalar and
+      #values ~= #offset_values then
+    error("numlua.busday_offset: date and offset lengths differ", 2)
+  end
+  roll = roll == nil and "raise" or roll
+  if type(roll) ~= "string" then
+    error("numlua.busday_offset: roll must be a string or nil", 2)
+  end
+  local count = math.max(#values, #offset_values)
+  local result = {}
+  for index = 1, count do
+    local ordinal = numlua._busday.parse_date(
+      values[date_scalar and 1 or index])
+    local offset = offset_values[offset_scalar and 1 or index]
+    local current = numlua._busday.select_busday(ordinal, roll, mask,
+      holiday_set)
+    local remaining = math.abs(offset)
+    local direction = offset >= 0 and 1 or -1
+    while remaining > 0 do
+      current = current + direction
+      if numlua._busday.is_business(current, mask, holiday_set) then
+        remaining = remaining - 1
+      end
+    end
+    local year, month, day = numlua._busday.civil_from_days(current)
+    result[index] = string.format("%04d-%02d-%02d", year, month, day)
+  end
+  if date_scalar and offset_scalar then return result[1] end
+  return result
 end
 
 function numlua.iterable(value)
