@@ -840,14 +840,16 @@ roots via the monomial basis, and `hermecompanion` returns NumPy's scaled
 companion matrix. Basis constants `hermedomain`, `hermezero`, `hermeone`, and `hermex` are `float64`
 tensors. Results are `float64`.
 
-### `numlua.polynomial.polynomial.polyval(x, c)`, `polyval2d`, `polyval3d`, `polyvalnd`, `polygrid2d`, `polygrid3d`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polypow`, `polymulx`, `polyvander`, `polyvander2d`, `polyvander3d`, `polyder`, `polyint`, `polyline`, `polytrim`, `polyfromroots`, `polyroots`, `polycompanion`, `polyfit`, `poly2cheb`, `cheb2poly`
+### `numlua.polynomial.polynomial.polyval(x, c[, tensor])`, `polyvalfromroots`, `polyval2d`, `polyval3d`, `polyvalnd`, `polygrid2d`, `polygrid3d`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polypow`, `polymulx`, `polyvander`, `polyvander2d`, `polyvander3d`, `polyder`, `polyint`, `polyline`, `polytrim`, `polyfromroots`, `polyroots`, `polycompanion`, `polyfit`, `poly2cheb`, `cheb2poly`
 
 Ascending-coefficient power-basis helpers, matching the NumPy
 `numpy.polynomial.polynomial` convention (distinct from the legacy
 descending-coefficient top-level `numlua.polyval`/`polyadd` family). `polyval`
-evaluates by Horner's rule at scalar/table/tensor points and
-`polyval2d`/`polyval3d`/`polyvalnd` evaluate multidimensional series with
-coefficient padding; `polygrid2d`/`polygrid3d` evaluate tensor-product grids;
+evaluates by Horner's rule at scalar/table/tensor points, supports
+multidimensional coefficient arrays with `tensor=true` (default) or
+`tensor=false`, and `polyval2d`/`polyval3d`/`polyvalnd` evaluate
+multidimensional series with coefficient padding; `polyvalfromroots` evaluates
+products of `(x - root)` with multidimensional root/tensor modes; `polygrid2d`/`polygrid3d` evaluate tensor-product grids;
 `polyvander2d`/`polyvander3d` return flattened tensor-product Vandermonde
 columns; `polyadd`/`polysub`
 align coefficient lists; `polymul`/`polydiv` multiply and divide ascending
@@ -1641,6 +1643,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.put_along_axis(t, indices, values, axis)` | per-slice in-place assignment; indices may be a tensor/table |
 | `numlua.delete(t, obj[, axis])` | tensor/table/number; remove 1-based/negative indices, a boolean mask, or a `numlua.slice` (new tensor) |
 | `numlua.slice(start, stop[, step])` | 1-based inclusive slice object for `delete` |
+| `numlua.s_(...)` / `numlua.index_exp(...)` | aliases for `numlua.slice` (1-based inclusive) |
 | `numlua.insert(t, positions, values[, axis])` | tensor/table/number; insert at one or more 1-based positions or a `numlua.slice` |
 | `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
 | `numlua.apply_along_axis(func, axis, t[, ...])` | tensor/table/number; call `func` on each 1-D slice along `axis` (materialized) |

@@ -9408,6 +9408,16 @@ function numlua.require(value, dtype, requirements)
   return numlua.asarray(value, opts)
 end
 
+function numlua.s_(...)
+  local count = select("#", ...)
+  if count > 3 then
+    error("numlua.s_: expects 0 to 3 arguments", 2)
+  end
+  return numlua.slice(...)
+end
+
+numlua.index_exp = numlua.s_
+
 numlua.asanyarray = numlua.asarray
 
 local fft_api = {}
@@ -14613,26 +14623,130 @@ end
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.polynomial = {}
 
-function numlua.polynomial.polynomial.polyval(x, coefficients)
+function numlua.polynomial.polynomial.polyval(x, coefficients, tensor)
   local prefix = "numlua.polynomial.polynomial.polyval"
   local c
   if torch.is_tensor(coefficients) then
-    if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
-    if coefficients:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
-    c = coefficients:to("float64"):totable()
+    c = coefficients
   elseif type(coefficients) == "table" then
-    local ok, converted = pcall(torch.tensor, coefficients, { dtype = "float64" })
-    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
-    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
-    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
-    c = converted:totable()
+    local ok, converted = pcall(torch.tensor, coefficients,
+      { dtype = "float64" })
+    if not ok then
+      error(prefix .. ": coefficients are not numeric", 2)
+    end
+    c = converted
+  elseif type(coefficients) == "number" then
+    c = torch.tensor(coefficients, { dtype = "float64" })
   else
-    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+    error(prefix .. ": coefficients must be a tensor, table, or number", 2)
   end
+  if c:dim() == 0 then c = c:reshape({ 1 }) end
+  if c:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 2)
+  end
+  for axis = 1, c:dim() do
+    if c:size(axis) == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+  end
+  c = c:to("float64")
+  if tensor ~= nil and type(tensor) ~= "boolean" then
+    error(prefix .. ": tensor must be a boolean or nil", 2)
+  end
+  if tensor == nil then tensor = true end
   local point = cheb_point(x, "polyval")
-  local result = torch.zeros_like(point):add(c[#c])
-  for index = #c - 1, 1, -1 do
-    result = result:mul(point):add(c[index])
+  if c:dim() == 1 then
+    local values = c:totable()
+    local result = torch.zeros_like(point):add(values[#values])
+    for index = #values - 1, 1, -1 do
+      result = result:mul(point):add(values[index])
+    end
+    return result
+  end
+  local degree_count = c:size(1)
+  if tensor and point:dim() > 0 then
+    local coefficient_shape = {}
+    for axis = 2, c:dim() do
+      coefficient_shape[#coefficient_shape + 1] = c:size(axis)
+    end
+    local point_shape = point:sizes()
+    local work_shape = {}
+    for axis = 1, c:dim() do work_shape[axis] = c:size(axis) end
+    for axis = 1, point:dim() do work_shape[#work_shape + 1] = 1 end
+    local work = c:reshape(work_shape)
+    local full_shape = {}
+    for axis = 1, #coefficient_shape do
+      full_shape[axis] = coefficient_shape[axis]
+    end
+    for axis = 1, #point_shape do
+      full_shape[#full_shape + 1] = point_shape[axis]
+    end
+    local ones_full = torch.ones(full_shape, { dtype = "float64" })
+    local expanded_shape = {}
+    for axis = 1, #coefficient_shape do expanded_shape[axis] = 1 end
+    for axis = 1, #point_shape do
+      expanded_shape[#expanded_shape + 1] = point_shape[axis]
+    end
+    local x_full = ones_full:mul(point:reshape(expanded_shape))
+    local result = work:select(1, degree_count):mul(ones_full)
+    for index = degree_count - 1, 1, -1 do
+      result = result:mul(x_full):add(work:select(1, index))
+    end
+    return result
+  end
+  local point_ones = torch.ones_like(point)
+  local result = c:select(1, degree_count):mul(point_ones)
+  for index = degree_count - 1, 1, -1 do
+    result = result:mul(point):add(c:select(1, index))
+  end
+  return result
+end
+
+function numlua.polynomial.polynomial.polyvalfromroots(x, roots, tensor)
+  local prefix = "numlua.polynomial.polynomial.polyvalfromroots"
+  local r
+  if torch.is_tensor(roots) then
+    r = roots
+  elseif type(roots) == "table" then
+    local ok, converted = pcall(torch.tensor, roots, { dtype = "float64" })
+    if not ok then
+      error(prefix .. ": roots are not numeric", 2)
+    end
+    r = converted
+  elseif type(roots) == "number" then
+    r = torch.tensor(roots, { dtype = "float64" })
+  else
+    error(prefix .. ": roots must be a tensor, table, or number", 2)
+  end
+  if r:dim() == 0 then r = r:reshape({ 1 }) end
+  r = r:to("float64")
+  if tensor ~= nil and type(tensor) ~= "boolean" then
+    error(prefix .. ": tensor must be a boolean or nil", 2)
+  end
+  if tensor == nil then tensor = true end
+  local point = cheb_point(x, "polyvalfromroots")
+  local work = r
+  if point:dim() > 0 then
+    if tensor then
+      local shape = {}
+      for axis = 1, r:dim() do shape[axis] = r:size(axis) end
+      for axis = 1, point:dim() do shape[#shape + 1] = 1 end
+      work = r:reshape(shape)
+    elseif point:dim() >= r:dim() then
+      error(prefix .. ": x.ndim must be < roots rank when tensor == false",
+        2)
+    end
+  end
+  local root_count = work:size(1)
+  if root_count == 0 then
+    local tail_shape = {}
+    for axis = 2, work:dim() do tail_shape[#tail_shape + 1] = work:size(axis) end
+    local tail = torch.ones(tail_shape, { dtype = "float64" })
+    return tail:mul(torch.ones_like(point))
+  end
+  local result = point:sub(work:select(1, 1))
+  for index = 2, root_count do
+    result = result:mul(point:sub(work:select(1, index)))
   end
   return result
 end
