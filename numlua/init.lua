@@ -3908,6 +3908,60 @@ function numlua.min(t, axis, keepdims)
   return (t:min(axis, keepdims))
 end
 
+function numlua.top_k(t, k, options)
+  t = shape_array_like(t, "top_k")
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.top_k: options must be a table or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "axis" and key ~= "mode" and key ~= "sorted" then
+      error("numlua.top_k: unknown option '" .. tostring(key) .. "'", 2)
+    end
+  end
+  if type(k) ~= "number" or k ~= k or k % 1 ~= 0 or k < 0 then
+    error("numlua.top_k: k must be a non-negative integer", 2)
+  end
+  if t:dim() == 0 then
+    error("numlua.top_k: input must be at least 1-D", 2)
+  end
+  local dim
+  if options.axis == nil then
+    dim = t:dim()
+  else
+    local value = options.axis
+    if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+        value == 0 then
+      error("numlua.top_k: axis must be a non-zero integer or nil", 2)
+    end
+    dim = value > 0 and value or t:dim() + value + 1
+    if dim < 1 or dim > t:dim() then
+      error("numlua.top_k: axis is out of range", 2)
+    end
+  end
+  local size = t:size(dim)
+  if k > size then
+    error("numlua.top_k: k must not exceed the selected axis size", 2)
+  end
+  local mode = options.mode == nil and "largest" or options.mode
+  if mode ~= "largest" and mode ~= "smallest" then
+    error("numlua.top_k: mode must be 'largest' or 'smallest'", 2)
+  end
+  if options.sorted ~= nil and type(options.sorted) ~= "boolean" then
+    error("numlua.top_k: sorted must be a boolean or nil", 2)
+  end
+  if k == 0 then
+    local shape = t:sizes()
+    shape[dim] = 0
+    return torch.empty(shape, { dtype = t:dtype() }),
+      torch.empty(shape, { dtype = "int64" })
+  end
+  local indices = numlua.argsort(t, dim, mode == "largest")
+  local top_indices = indices:narrow(dim, 1, k)
+  local values = numlua.take_along_axis(t, top_indices, dim)
+  return values, top_indices
+end
+
 function numlua.minmax(t, axis, keepdims)
   t = shape_array_like(t, "minmax")
   local minimum = numlua.min(t, axis, keepdims)
@@ -15663,6 +15717,56 @@ numlua.fft = fft_api
 numlua.matvec = linalg.matvec
 numlua.vecmat = linalg.vecmat
 numlua.little_endian = true
+
+numlua.typecodes = {
+  Character = "",
+  Complex = "",
+  Float = "efd",
+  Integer = "bBhil",
+  All = "?bBhilefd",
+}
+
+numlua.sctypeDict = {
+  bool = "bool", bool_ = "bool", ["?"] = "bool",
+  int8 = "int8", byte = "int8", b = "int8",
+  uint8 = "uint8", ubyte = "uint8", B = "uint8",
+  int16 = "int16", short = "int16", h = "int16",
+  int32 = "int32", intc = "int32", i = "int32",
+  int64 = "int64", int_ = "int64", long = "int64",
+  longlong = "int64", intp = "int64", l = "int64", q = "int64",
+  float16 = "float16", half = "float16", e = "float16",
+  float32 = "float32", single = "float32", f = "float32",
+  float64 = "float64", double = "float64", d = "float64",
+}
+
+numlua.bool_ = "bool"
+numlua.int8 = "int8"
+numlua.int16 = "int16"
+numlua.int32 = "int32"
+numlua.int64 = "int64"
+numlua.int_ = "int64"
+numlua.intp = "int64"
+numlua.byte = "int8"
+numlua.ubyte = "uint8"
+numlua.short = "int16"
+numlua.intc = "int32"
+numlua.long = "int64"
+numlua.longlong = "int64"
+numlua.uint8 = "uint8"
+numlua.float16 = "float16"
+numlua.half = "float16"
+numlua.float32 = "float32"
+numlua.single = "float32"
+numlua.float64 = "float64"
+numlua.double = "float64"
+
+numlua.generic = "generic"
+numlua.number = "number"
+numlua.integer = "integer"
+numlua.signedinteger = "signedinteger"
+numlua.unsignedinteger = "unsignedinteger"
+numlua.floating = "floating"
+numlua.inexact = "inexact"
 
 function numlua.iterable(value)
   local kind = type(value)

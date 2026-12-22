@@ -2220,7 +2220,19 @@ instances. `issubsctype` is an alias for `issubdtype`. `maximum_sctype` returns
 the largest supported dtype in the same kind (`int8` -> `int64`, `float32` ->
 `float64`, `bool`/`uint8` unchanged).
 
-### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`
+### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`
+
+Supported NumPy scalar type names are exposed as dtype-string aliases:
+`bool_`, `int8`/`byte`, `uint8`/`ubyte`, `int16`/`short`, `int32`/`intc`,
+`int64`/`int_`/`intp`/`long`/`longlong`, `float16`/`half`,
+`float32`/`single`, and `float64`/`double`. Type-category aliases `generic`,
+`number`, `integer`, `signedinteger`, `unsignedinteger`, `floating`, and
+`inexact` are strings usable with `issubdtype`. `typecodes` maps `Float`,
+`Integer`, `Character`, `Complex`, and `All` to facade type-character strings
+(character/complex are empty because the facade is real numeric), and
+`sctypeDict` maps supported names and character aliases to dtype names.
+
+### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`
 
 `mintypecode` promotes a string/table of type characters and returns a type
 character. An optional `typeset` restricts candidates; `default` is the
