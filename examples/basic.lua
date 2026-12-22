@@ -278,6 +278,7 @@ local minv, maxv = numlua.minmax({ 3, 1, 4, 2 })
 print("minmax: " .. minv:item() .. "," .. maxv:item())
 local topv, topi = numlua.top_k({ 3, 1, 4, 2 }, 1)
 print("top_k: " .. topv:item() .. "," .. topi:item())
+print("pow alias: " .. numlua.pow({ 2 }, 3):item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

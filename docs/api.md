@@ -2220,7 +2220,19 @@ instances. `issubsctype` is an alias for `issubdtype`. `maximum_sctype` returns
 the largest supported dtype in the same kind (`int8` -> `int64`, `float32` ->
 `float64`, `bool`/`uint8` unchanged).
 
-### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`
+### `numlua.geterr`, `numlua.seterr`, `numlua.geterrcall`, `numlua.seterrcall`, `numlua.getbufsize`, `numlua.setbufsize`
+
+Compatibility state helpers mirroring NumPy's floating-point error and buffer
+configuration. `geterr()` returns a copy of the `{divide, over, under,
+invalid}` table (defaults `warn`, `warn`, `ignore`, `warn`); `seterr(options)`
+validates modes (`ignore`, `warn`, `raise`, `call`, `print`, `log`) and returns
+the previous table. `seterrcall`/`geterrcall` store a function or `nil` and
+return the previous callback. `getbufsize` returns the stored buffer size
+(default `8192`); `setbufsize` accepts a non-negative integer. These settings do
+not alter ATen error behavior; they exist for API compatibility. `numlua.pow`
+aliases `power`, and `numlua.True_`/`numlua.False_` are boolean aliases.
+
+### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`
 
 Supported NumPy scalar type names are exposed as dtype-string aliases:
 `bool_`, `int8`/`byte`, `uint8`/`ubyte`, `int16`/`short`, `int32`/`intc`,

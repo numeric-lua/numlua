@@ -73,10 +73,11 @@
 - Add minmax/iterable/little_endian, top-level matvec/vecmat aliases, and
   array-like matvec/vecmat.
 - Add top_k, typecodes/sctypeDict, and scalar/category dtype aliases.
+- Add error-state/buffer compatibility helpers and pow/True_/False_ aliases.
 
 ### Tests
 
-- 1641 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1645 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -141,7 +142,8 @@
   `test_polynomial_module_nd_more.lua` covers ascending valnd/grid/vander ND;
   `test_polyval_nd_roots_slices.lua` covers polyval ND/fromroots and slice aliases;
   `test_minmax_iterable_aliases.lua` covers minmax/iterable/matvec aliases;
-  `test_topk_dtype_aliases.lua` covers top_k and dtype metadata aliases.
+  `test_topk_dtype_aliases.lua` covers top_k and dtype metadata aliases;
+  `test_error_compat.lua` covers error-state and buffer-size helpers.
 
 ## [0.30.0] — 2026-12-15
 

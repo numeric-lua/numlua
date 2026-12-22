@@ -337,6 +337,7 @@ local files = {
   "test_polyval_nd_roots_slices.lua",
   "test_minmax_iterable_aliases.lua",
   "test_topk_dtype_aliases.lua",
+  "test_error_compat.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

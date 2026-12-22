@@ -15717,6 +15717,14 @@ numlua.fft = fft_api
 numlua.matvec = linalg.matvec
 numlua.vecmat = linalg.vecmat
 numlua.little_endian = true
+numlua.True_ = true
+numlua.False_ = false
+numlua.pow = numlua.power
+numlua._errstate = {
+  divide = "warn", over = "warn", under = "ignore", invalid = "warn",
+}
+numlua._errcall = nil
+numlua._bufsize = 8192
 
 numlua.typecodes = {
   Character = "",
@@ -15767,6 +15775,61 @@ numlua.signedinteger = "signedinteger"
 numlua.unsignedinteger = "unsignedinteger"
 numlua.floating = "floating"
 numlua.inexact = "inexact"
+
+function numlua.geterr()
+  local state = numlua._errstate
+  return {
+    divide = state.divide, over = state.over,
+    under = state.under, invalid = state.invalid,
+  }
+end
+
+function numlua.seterr(options)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.seterr: options must be a table or nil", 2)
+  end
+  local previous = numlua.geterr()
+  if options ~= nil then
+    for key, value in pairs(options) do
+      if key ~= "divide" and key ~= "over" and key ~= "under" and
+          key ~= "invalid" then
+        error("numlua.seterr: unknown option '" .. tostring(key) .. "'", 2)
+      end
+      local valid = value == "ignore" or value == "warn" or
+        value == "raise" or value == "call" or value == "print" or
+        value == "log"
+      if not valid then
+        error("numlua.seterr: invalid mode '" .. tostring(value) .. "'", 2)
+      end
+      numlua._errstate[key] = value
+    end
+  end
+  return previous
+end
+
+function numlua.geterrcall()
+  return numlua._errcall
+end
+
+function numlua.seterrcall(callback)
+  if callback ~= nil and type(callback) ~= "function" then
+    error("numlua.seterrcall: callback must be a function or nil", 2)
+  end
+  local previous = numlua._errcall
+  numlua._errcall = callback
+  return previous
+end
+
+function numlua.getbufsize()
+  return numlua._bufsize
+end
+
+function numlua.setbufsize(size)
+  if type(size) ~= "number" or size ~= size or size % 1 ~= 0 or size < 0 then
+    error("numlua.setbufsize: size must be a non-negative integer", 2)
+  end
+  numlua._bufsize = size
+end
 
 function numlua.iterable(value)
   local kind = type(value)
