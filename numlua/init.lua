@@ -14922,6 +14922,115 @@ function numlua.polynomial.polynomial.polyint(coefficients, m, k, lbnd, scl)
   return torch.tensor(c, { dtype = "float64" })
 end
 
+function numlua.polynomial.polynomial.polytrim(coefficients, tol)
+  local prefix = "numlua.polynomial.polynomial.polytrim"
+  local c
+  if torch.is_tensor(coefficients) then
+    if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if coefficients:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = coefficients:to("float64"):totable()
+  elseif type(coefficients) == "table" then
+    local ok, converted = pcall(torch.tensor, coefficients, { dtype = "float64" })
+    if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+    if converted:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
+    if converted:numel() == 0 then error(prefix .. ": coefficients must not be empty", 2) end
+    c = converted:totable()
+  else
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 2)
+  end
+  tol = tol == nil and 0 or tol
+  if type(tol) ~= "number" or tol < 0 then
+    error(prefix .. ": tol must be non-negative", 2)
+  end
+  local last = #c
+  while last > 1 and math.abs(c[last]) <= tol do last = last - 1 end
+  local result = {}
+  for index = 1, last do result[index] = c[index] end
+  return torch.tensor(result, { dtype = "float64" })
+end
+
+function numlua.polynomial.polynomial.polyline(offset, scale)
+  if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
+      offset == -math.huge then
+    error("numlua.polynomial.polynomial.polyline: off must be finite", 2)
+  end
+  if type(scale) ~= "number" or scale ~= scale or scale == math.huge or
+      scale == -math.huge then
+    error("numlua.polynomial.polynomial.polyline: scl must be finite", 2)
+  end
+  if scale == 0 then
+    return torch.tensor({ offset }, { dtype = "float64" })
+  end
+  return torch.tensor({ offset, scale }, { dtype = "float64" })
+end
+
+function numlua.polynomial.polynomial.polyfromroots(roots)
+  local values
+  if torch.is_tensor(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.polynomial.polyfromroots: roots must be 1-D",
+        2)
+    end
+    values = roots:to("float64"):totable()
+  elseif type(roots) == "table" then
+    local ok, converted = pcall(torch.tensor, roots, { dtype = "float64" })
+    if not ok then
+      error("numlua.polynomial.polynomial.polyfromroots: roots are not numeric",
+        2)
+    end
+    if converted:dim() ~= 1 then
+      error("numlua.polynomial.polynomial.polyfromroots: roots must be 1-D",
+        2)
+    end
+    values = converted:totable()
+  else
+    error("numlua.polynomial.polynomial.polyfromroots: roots must be a " ..
+      "1-D tensor or table", 2)
+  end
+  local polynomial = { 1 }
+  for index = 1, #values do
+    local factor = { -values[index], 1 }
+    local product = {}
+    for position = 1, #polynomial + 1 do product[position] = 0 end
+    for i = 1, #polynomial do
+      for j = 1, #factor do
+        product[i + j - 1] = product[i + j - 1] +
+          polynomial[i] * factor[j]
+      end
+    end
+    polynomial = product
+  end
+  return torch.tensor(polynomial, { dtype = "float64" })
+end
+
+function numlua.polynomial.polynomial.polyroots(coefficients)
+  local c = numlua.polynomial.polynomial.polytrim(coefficients, 0):totable()
+  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
+  local descending = {}
+  for index = #c, 1, -1 do descending[#descending + 1] = c[index] end
+  return numlua.roots(descending)
+end
+
+function numlua.polynomial.polynomial.polycompanion(coefficients)
+  local c = numlua.polynomial.polynomial.polytrim(coefficients, 0):totable()
+  if #c < 2 then
+    error("numlua.polynomial.polynomial.polycompanion: series must have " ..
+      "maximum degree of at least 1", 2)
+  end
+  local n = #c - 1
+  if c[n + 1] == 0 then
+    error("numlua.polynomial.polynomial.polycompanion: division by zero", 2)
+  end
+  local matrix = {}
+  for row = 1, n do
+    matrix[row] = {}
+    for column = 1, n do matrix[row][column] = 0 end
+  end
+  for row = 2, n do matrix[row][row - 1] = 1 end
+  for row = 1, n do matrix[row][n] = -c[row] / c[n + 1] end
+  return torch.tensor(matrix, { dtype = "float64" })
+end
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 
