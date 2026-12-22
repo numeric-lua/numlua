@@ -1328,6 +1328,7 @@ numbers produces a 0-D tensor.
 | `numlua.atleast_nd(t, ndim[, copy])` | promote to at least `ndim` dimensions |
 | `numlua.expand_dims(t, axes)` | insert size-1 dimensions at 1-based axes |
 | `numlua.pi` / `numlua.e` / `numlua.euler_gamma` / `numlua.inf` / `numlua.nan` | NumPy numeric constants |
+| `numlua.little_endian` | boolean host byte-order flag (`true`) |
 | `numlua.rank` / `numlua.alen` | aliases of `ndim` / `size` |
 | `numlua.asscalar(t)` | extract a single-element array as a Lua value |
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |
@@ -1545,8 +1546,8 @@ local q, r = la.qr(a)
 | `numlua.linalg.slogdet(t)` | tensor/table/number; sign/log-absolute determinant |
 | `numlua.linalg.kron(a, b)` | 1-D/2-D Kronecker product, following `b`'s dtype |
 | `numlua.linalg.matmul(a, b)` | linalg alias for matrix multiplication |
-| `numlua.linalg.matvec(a, b)` | matrix-vector product with batch broadcasting |
-| `numlua.linalg.vecmat(a, b)` | vector-matrix product with batch broadcasting |
+| `numlua.linalg.matvec(a, b)` / `numlua.matvec` | matrix-vector product with batch broadcasting (array-like inputs) |
+| `numlua.linalg.vecmat(a, b)` / `numlua.vecmat` | vector-matrix product with batch broadcasting (array-like inputs) |
 | `numlua.matrix_transpose(t)` | swap the last two axes |
 | `numlua.permute_dims(t[, axes])` | NumPy 2.0 alias for `transpose` |
 

@@ -626,8 +626,8 @@ function linalg.cond(t, p)
 end
 
 function linalg.matvec(a, b)
-  tensor(a, "matvec")
-  tensor(b, "matvec")
+  a = array_input(a, "matvec")
+  b = array_input(b, "matvec")
   if a:dim() < 2 or b:dim() < 1 then
     error("numlua.linalg.matvec expects a matrix and a vector", 2)
   end
@@ -639,8 +639,8 @@ function linalg.matvec(a, b)
 end
 
 function linalg.vecmat(a, b)
-  tensor(a, "vecmat")
-  tensor(b, "vecmat")
+  a = array_input(a, "vecmat")
+  b = array_input(b, "vecmat")
   if a:dim() < 1 or b:dim() < 2 then
     error("numlua.linalg.vecmat expects a vector and a matrix", 2)
   end

@@ -3908,6 +3908,13 @@ function numlua.min(t, axis, keepdims)
   return (t:min(axis, keepdims))
 end
 
+function numlua.minmax(t, axis, keepdims)
+  t = shape_array_like(t, "minmax")
+  local minimum = numlua.min(t, axis, keepdims)
+  local maximum = numlua.max(t, axis, keepdims)
+  return minimum, maximum
+end
+
 -- NumPy's peak-to-peak range is max - min over the same axis.  bool input is
 -- cast to int64 first because ATen (like NumPy's subtraction ufunc) does not
 -- define bool subtraction; the result is an int64 tensor.
@@ -15652,6 +15659,15 @@ numlua.lib.stride_tricks = {
 }
 
 numlua.fft = fft_api
+
+numlua.matvec = linalg.matvec
+numlua.vecmat = linalg.vecmat
+numlua.little_endian = true
+
+function numlua.iterable(value)
+  local kind = type(value)
+  return kind == "table" or kind == "string"
+end
 
 numlua.linalg = linalg
 numlua.vdot = numlua.linalg.vdot
