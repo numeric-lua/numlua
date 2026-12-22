@@ -15031,6 +15031,183 @@ function numlua.polynomial.polynomial.polycompanion(coefficients)
   return torch.tensor(matrix, { dtype = "float64" })
 end
 
+function numlua.polynomial.polynomial.polyfit(x, y, degree, options)
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
+    error("numlua.polynomial.polynomial.polyfit: deg must be a " ..
+      "non-negative integer", 2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.polynomial.polynomial.polyfit: options must be a table " ..
+      "or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "w" and key ~= "rcond" then
+      error("numlua.polynomial.polynomial.polyfit: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  local point = cheb_point(x, "polyfit")
+  if point:dim() ~= 1 then
+    error("numlua.polynomial.polynomial.polyfit: x must be 1-D", 2)
+  end
+  local values = cheb_point(y, "polyfit")
+  if values:dim() ~= 1 and values:dim() ~= 2 then
+    error("numlua.polynomial.polynomial.polyfit: y must be 1-D or 2-D", 2)
+  end
+  if values:size(1) ~= point:size(1) then
+    error("numlua.polynomial.polynomial.polyfit: x and y lengths differ", 2)
+  end
+  local matrix = numlua.polynomial.polynomial.polyvander(point, degree)
+  if options.w ~= nil then
+    local weights = cheb_point(options.w, "polyfit")
+    if weights:dim() ~= 1 or weights:size(1) ~= point:size(1) then
+      error("numlua.polynomial.polynomial.polyfit: w must be 1-D with " ..
+        "the same length as x", 2)
+    end
+    matrix = matrix:mul(weights:reshape({ point:size(1), 1 }))
+    if values:dim() == 1 then
+      values = values:mul(weights)
+    else
+      values = values:mul(weights:reshape({ point:size(1), 1 }))
+    end
+  end
+  if options.rcond ~= nil then
+    return numlua.linalg.lstsq(matrix, values, options.rcond)
+  end
+  return numlua.linalg.lstsq(matrix, values)
+end
+
+function numlua.polynomial.polynomial.poly2cheb(coefficients)
+  return numlua.polynomial.chebyshev.poly2cheb(coefficients)
+end
+
+function numlua.polynomial.polynomial.cheb2poly(coefficients)
+  return numlua.polynomial.chebyshev.cheb2poly(coefficients)
+end
+
+function numlua.polynomial.polynomial.polyval2d(x, y, coefficients)
+  local prefix = "numlua.polynomial.polynomial.polyval2d"
+  local function coefficient_tensor(value)
+    local converted
+    if torch.is_tensor(value) then
+      converted = value
+    elseif type(value) == "table" then
+      local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+      converted = result
+    elseif type(value) == "number" then
+      converted = torch.tensor(value, { dtype = "float64" })
+    else
+      error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+    end
+    if converted:dim() > 2 then
+      error(prefix .. ": coefficients must have at most 2 dimensions", 2)
+    end
+    if converted:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    for axis = 1, converted:dim() do
+      if converted:size(axis) == 0 then
+        error(prefix .. ": coefficients must not be empty", 2)
+      end
+    end
+    if converted:dim() < 2 then
+      local shape = {}
+      for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+      for axis = converted:dim() + 1, 2 do shape[axis] = 1 end
+      converted = converted:reshape(shape)
+    end
+    return converted:to("float64")
+  end
+  local c = coefficient_tensor(coefficients)
+  local xb = cheb_point(x, "polyval2d")
+  local yb = cheb_point(y, "polyval2d")
+  xb, yb = numlua.broadcast_arrays(xb, yb)
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local vx = numlua.polynomial.polynomial.polyvander(flat_x, c:size(1) - 1)
+  local vy = numlua.polynomial.polynomial.polyvander(flat_y, c:size(2) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local coefficient = c:get(i, j)
+      if coefficient ~= 0 then
+        result = result:add(column_x:mul(vy:select(2, j)):mul(coefficient))
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
+function numlua.polynomial.polynomial.polyval3d(x, y, z, coefficients)
+  local prefix = "numlua.polynomial.polynomial.polyval3d"
+  local function coefficient_tensor(value)
+    local converted
+    if torch.is_tensor(value) then
+      converted = value
+    elseif type(value) == "table" then
+      local ok, result = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok then error(prefix .. ": coefficients are not numeric", 2) end
+      converted = result
+    elseif type(value) == "number" then
+      converted = torch.tensor(value, { dtype = "float64" })
+    else
+      error(prefix .. ": coefficients must be a tensor, table, or number", 2)
+    end
+    if converted:dim() > 3 then
+      error(prefix .. ": coefficients must have at most 3 dimensions", 2)
+    end
+    if converted:numel() == 0 then
+      error(prefix .. ": coefficients must not be empty", 2)
+    end
+    for axis = 1, converted:dim() do
+      if converted:size(axis) == 0 then
+        error(prefix .. ": coefficients must not be empty", 2)
+      end
+    end
+    if converted:dim() < 3 then
+      local shape = {}
+      for axis = 1, converted:dim() do shape[axis] = converted:size(axis) end
+      for axis = converted:dim() + 1, 3 do shape[axis] = 1 end
+      converted = converted:reshape(shape)
+    end
+    return converted:to("float64")
+  end
+  local c = coefficient_tensor(coefficients)
+  local xb = cheb_point(x, "polyval3d")
+  local yb = cheb_point(y, "polyval3d")
+  local zb = cheb_point(z, "polyval3d")
+  xb, yb = numlua.broadcast_arrays(xb, yb)
+  xb, zb = numlua.broadcast_arrays(xb, zb)
+  local scalar = xb:dim() == 0
+  local flat_x = scalar and xb:reshape({ 1 }) or xb:reshape({ xb:numel() })
+  local flat_y = scalar and yb:reshape({ 1 }) or yb:reshape({ yb:numel() })
+  local flat_z = scalar and zb:reshape({ 1 }) or zb:reshape({ zb:numel() })
+  local vx = numlua.polynomial.polynomial.polyvander(flat_x, c:size(1) - 1)
+  local vy = numlua.polynomial.polynomial.polyvander(flat_y, c:size(2) - 1)
+  local vz = numlua.polynomial.polynomial.polyvander(flat_z, c:size(3) - 1)
+  local result = torch.zeros_like(vx:select(2, 1))
+  for i = 1, c:size(1) do
+    local column_x = vx:select(2, i)
+    for j = 1, c:size(2) do
+      local partial = column_x:mul(vy:select(2, j))
+      for k = 1, c:size(3) do
+        local coefficient = c:get(i, j, k)
+        if coefficient ~= 0 then
+          result = result:add(partial:mul(vz:select(2, k)):mul(coefficient))
+        end
+      end
+    end
+  end
+  if scalar then return result:select(1, 1) end
+  return result:reshape(xb:sizes())
+end
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 

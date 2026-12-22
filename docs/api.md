@@ -840,12 +840,14 @@ roots via the monomial basis, and `hermecompanion` returns NumPy's scaled
 companion matrix. Basis constants `hermedomain`, `hermezero`, `hermeone`, and `hermex` are `float64`
 tensors. Results are `float64`.
 
-### `numlua.polynomial.polynomial.polyval(x, c)`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polypow`, `polymulx`, `polyvander`, `polyder`, `polyint`, `polyline`, `polytrim`, `polyfromroots`, `polyroots`, `polycompanion`
+### `numlua.polynomial.polynomial.polyval(x, c)`, `polyval2d`, `polyval3d`, `polyadd`, `polysub`, `polymul`, `polydiv`, `polypow`, `polymulx`, `polyvander`, `polyder`, `polyint`, `polyline`, `polytrim`, `polyfromroots`, `polyroots`, `polycompanion`, `polyfit`, `poly2cheb`, `cheb2poly`
 
 Ascending-coefficient power-basis helpers, matching the NumPy
 `numpy.polynomial.polynomial` convention (distinct from the legacy
 descending-coefficient top-level `numlua.polyval`/`polyadd` family). `polyval`
-evaluates by Horner's rule at scalar/table/tensor points; `polyadd`/`polysub`
+evaluates by Horner's rule at scalar/table/tensor points and
+`polyval2d`/`polyval3d` evaluate multidimensional series with coefficient
+padding; `polyadd`/`polysub`
 align coefficient lists; `polymul`/`polydiv` multiply and divide ascending
 coefficients; `polypow` raises with optional `maxpower` (default 16);
 `polymulx` multiplies by `x`; `polyvander(x, deg)` returns the power
@@ -853,8 +855,9 @@ Vandermonde matrix; `polyder`/`polyint` differentiate and integrate `m` times
 with optional scale and integration constants/lower bound;
 `polyline(off, scl)` builds a linear series, `polytrim(c[, tol])` drops
 trailing coefficients, `polyfromroots` builds monomial coefficients from real
-roots, `polyroots` returns real roots, and `polycompanion` returns the standard
-companion matrix. Results are `float64`.
+roots, `polyroots` returns real roots, and `polycompanion` returns the standard companion matrix; `polyfit(x, y, deg[,
+options])` fits with optional `w`/`rcond`; and `poly2cheb`/`cheb2poly` convert
+between power and Chebyshev bases. Results are `float64`.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 

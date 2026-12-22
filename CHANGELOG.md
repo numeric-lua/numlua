@@ -67,10 +67,11 @@
 - Start numlua.polynomial.polynomial ascending power-basis module.
 - Add ascending polys mul/div/pow/der/int.
 - Add ascending polynomial trim/line/fromroots/roots/companion helpers.
+- Add ascending polynomial fit/basis conversions/2-D/3-D evaluation.
 
 ### Tests
 
-- 1618 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1622 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -130,7 +131,8 @@
   `test_hermite_e_nd_power_fit.lua` covers probabilists' Hermite Gauss/fit/ND val;
   `test_polynomial_module.lua` covers ascending power-basis basics;
   `test_polynomial_module_more.lua` covers ascending arithmetic/calculus;
-  `test_polynomial_module_roots.lua` covers ascending roots/companion/trim.
+  `test_polynomial_module_roots.lua` covers ascending roots/companion/trim;
+  `test_polynomial_module_nd_fit.lua` covers ascending fit/conversion/ND val.
 
 ## [0.30.0] — 2026-12-15
 
