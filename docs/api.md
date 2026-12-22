@@ -840,6 +840,15 @@ roots via the monomial basis, and `hermecompanion` returns NumPy's scaled
 companion matrix. Basis constants `hermedomain`, `hermezero`, `hermeone`, and `hermex` are `float64`
 tensors. Results are `float64`.
 
+### `numlua.polynomial.polynomial.polyval(x, c)`, `polyadd`, `polysub`, `polymulx`, `polyvander`
+
+Ascending-coefficient power-basis helpers, matching the NumPy
+`numpy.polynomial.polynomial` convention (distinct from the legacy
+descending-coefficient top-level `numlua.polyval`/`polyadd` family). `polyval`
+evaluates by Horner's rule at scalar/table/tensor points; `polyadd`/`polysub`
+align coefficient lists; `polymulx` multiplies by `x`; `polyvander(x, deg)`
+returns the power Vandermonde matrix. Results are `float64`.
+
 ### `numlua.argmax(t[, axis[, keepdims]])`
 
 Returns an `int64` tensor of 1-based indices. If `axis` is omitted, the result
