@@ -2368,7 +2368,18 @@ uses `gamma(df/2, 2)`. `standard_exponential` is `exponential(1)`.
 
 ## NumPy `.npy` / `.npz` I/O
 
-### `numlua.save(path_or_file, tensor[, options])`
+### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`
+
+NPY format-inspection helpers mirroring `numpy.lib.format`. `magic(major,
+minor)` returns the 8-byte `\x93NUMPY` prefix for versions `1.0`, `2.0`, or
+`3.0`; `read_magic(source)` returns `major, minor`; header readers return
+`shape, fortran_order, dtype_name, descr` (dtype name is `nil` for unsupported
+descriptors). For a path, header readers validate and skip the magic prefix;
+for an open file handle they read from the current position after a prior
+`read_magic(handle)`, matching NumPy. `header_data_from_array_1_0(t)` returns
+`{ shape = ..., fortran_order = ..., descr = ... }` with C/F layout detection.
+
+### `numlua.save(path_or_file, tensor[, options])`### `numlua.save(path_or_file, tensor[, options])`
 
 Accepts a tensor, table, or number. Writes a NumPy `.npy` file in C order to a
 path or an already-open Lua file handle and returns `true`. The default format is

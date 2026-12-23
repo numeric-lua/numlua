@@ -1,0 +1,80 @@
+--
+-- numlua.lib.format NPY magic/header inspection helpers.
+--
+
+local numlua = require("numlua")
+local format = numlua.lib.format
+
+test("format.magic builds v1/v2/v3 magic bytes", function()
+  local m1 = format.magic(1, 0)
+  assert_eq(#m1, 8)
+  assert_eq(m1:sub(1, 6), "\147NUMPY")
+  assert_eq(m1:byte(7), 1)
+  assert_eq(m1:byte(8), 0)
+  assert_eq(format.magic(2, 0):byte(7), 2)
+  assert_error(function() format.magic(4, 0) end, "1.0, 2.0, or 3.0")
+end)
+
+test("format.read_magic reads paths and handles", function()
+  local path = TMPDIR .. "/format-io-v1.npy"
+  local t = numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "float64" })
+  numlua.save(path, t)
+  local major, minor = format.read_magic(path)
+  assert_eq(major, 1)
+  assert_eq(minor, 0)
+  local handle = assert(io.open(path, "rb"))
+  local hmajor, hminor = format.read_magic(handle)
+  assert_eq(hmajor, 1)
+  assert_eq(hminor, 0)
+  handle:close()
+end)
+
+test("format.read_array_header_1_0 reads shapes/dtypes", function()
+  local path = TMPDIR .. "/format-io-header1.npy"
+  local t = numlua.array({ { 1.5, 2.5 }, { 3.5, 4.5 } },
+    { dtype = "float64" })
+  numlua.save(path, t)
+  local shape, fortran, dtype, descr = format.read_array_header_1_0(path)
+  assert_near(shape, { 2, 2 })
+  assert_eq(fortran, false)
+  assert_eq(dtype, "float64")
+  assert_eq(descr, "<f8")
+  local handle = assert(io.open(path, "rb"))
+  format.read_magic(handle)
+  local hshape, hfortran, hdtype = format.read_array_header_1_0(handle)
+  handle:close()
+  assert_near(hshape, { 2, 2 })
+  assert_eq(hfortran, false)
+  assert_eq(hdtype, "float64")
+  assert_error(function()
+    format.read_array_header_1_0(path, 4)
+  end, "exceeds max_header_size")
+end)
+
+test("format.read_array_header_2_0 reads v2/v3 headers", function()
+  local path = TMPDIR .. "/format-io-header2.npy"
+  local t = numlua.array({ 1, 2, 3 }, { dtype = "int32" })
+  numlua.save(path, t, { version = 2 })
+  local major, minor = format.read_magic(path)
+  assert_eq(major, 2)
+  assert_eq(minor, 0)
+  local shape, fortran, dtype, descr = format.read_array_header_2_0(path)
+  assert_near(shape, { 3 })
+  assert_eq(fortran, false)
+  assert_eq(dtype, "int32")
+  assert_eq(descr, "<i4")
+  local path3 = TMPDIR .. "/format-io-header3.npy"
+  numlua.save(path3, t, { version = 3 })
+  local shape3 = format.read_array_header_2_0(path3)
+  assert_near(shape3, { 3 })
+end)
+
+test("format.header_data_from_array_1_0 reports layout metadata", function()
+  local t = numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "float32" })
+  local d = format.header_data_from_array_1_0(t)
+  assert_near(d.shape, { 2, 2 })
+  assert_eq(d.fortran_order, false)
+  assert_eq(d.descr, "<f4")
+  local f = numlua.asfortranarray(t)
+  assert_eq(format.header_data_from_array_1_0(f).fortran_order, true)
+end)

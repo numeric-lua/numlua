@@ -975,4 +975,186 @@ function npy.byte_bounds(t)
   return low, high
 end
 
+npy.format = {}
+
+local function format_read_exact(handle, count, what)
+  local data, read_error = handle:read(count)
+  if data == nil then
+    error("numlua.lib.format: failed reading " .. what .. ": " ..
+      tostring(read_error), 3)
+  end
+  if #data < count then
+    error("numlua.lib.format: truncated " .. what, 3)
+  end
+  return data
+end
+
+function npy.format.magic(major, minor)
+  if type(major) ~= "number" or type(minor) ~= "number" or
+      major ~= major or minor ~= minor or major % 1 ~= 0 or
+      minor % 1 ~= 0 or minor ~= 0 or major < 1 or major > 3 then
+    error("numlua.lib.format.magic: version must be 1.0, 2.0, or 3.0", 2)
+  end
+  return MAGIC .. string.char(major, minor)
+end
+
+function npy.format.read_magic(source)
+  local kind = io.type(source)
+  local handle, owns = nil, false
+  if kind == "file" then
+    handle = source
+  elseif kind == "closed file" then
+    error("numlua.lib.format.read_magic: closed file handle", 2)
+  elseif type(source) == "string" and source ~= "" then
+    local open_error
+    handle, open_error = io.open(source, "rb")
+    if handle == nil then
+      error("numlua.lib.format.read_magic: cannot open '" .. source ..
+        "': " .. tostring(open_error), 2)
+    end
+    owns = true
+  else
+    error("numlua.lib.format.read_magic: expected a path or file handle", 2)
+  end
+  local header = format_read_exact(handle, 8, "NPY magic")
+  if owns then handle:close() end
+  if header:sub(1, 6) ~= MAGIC then
+    error("numlua.lib.format.read_magic: not an NPY file (bad magic)", 2)
+  end
+  return header:byte(7), header:byte(8)
+end
+
+function npy.format._read_header(source, expected_major, max_header_size)
+  max_header_size = max_header_size == nil and 10000 or max_header_size
+  if type(max_header_size) ~= "number" or max_header_size ~= max_header_size or
+      max_header_size % 1 ~= 0 or max_header_size < 1 then
+    error("numlua.lib.format: max_header_size must be a positive integer", 2)
+  end
+  local kind = io.type(source)
+  local handle, owns = nil, false
+  if kind == "file" then
+    handle = source
+  elseif kind == "closed file" then
+    error("numlua.lib.format: closed file handle", 2)
+  elseif type(source) == "string" and source ~= "" then
+    local open_error
+    handle, open_error = io.open(source, "rb")
+    if handle == nil then
+      error("numlua.lib.format: cannot open '" .. source .. "': " ..
+        tostring(open_error), 2)
+    end
+    owns = true
+  else
+    error("numlua.lib.format: expected a path or file handle", 2)
+  end
+  if owns then
+    local header = format_read_exact(handle, 8, "NPY magic")
+    if header:sub(1, 6) ~= MAGIC then
+      handle:close()
+      error("numlua.lib.format: not an NPY file (bad magic)", 2)
+    end
+    local major, minor = header:byte(7), header:byte(8)
+    local valid = minor == 0 and ((expected_major == 1 and major == 1) or
+      (expected_major == 2 and (major == 2 or major == 3)))
+    if not valid then
+      handle:close()
+      error(string.format(
+        "numlua.lib.format: NPY version %d.%d does not match requested " ..
+        "header format", major, minor), 2)
+    end
+  end
+
+  local length
+  if expected_major == 1 then
+    local bytes = format_read_exact(handle, 2, "header length")
+    length = bytes:byte(1) + bytes:byte(2) * 256
+  else
+    local bytes = format_read_exact(handle, 4, "header length")
+    length = bytes:byte(1) + bytes:byte(2) * 256 +
+      bytes:byte(3) * 65536 + bytes:byte(4) * 16777216
+  end
+  if length < 1 then
+    if owns then handle:close() end
+    error("numlua.lib.format: malformed NPY header (zero length)", 2)
+  end
+  if length > max_header_size then
+    if owns then handle:close() end
+    error(string.format(
+      "numlua.lib.format: header size %d exceeds max_header_size %d",
+      length, max_header_size), 2)
+  end
+  local header = format_read_exact(handle, length, "NPY header")
+  if owns then handle:close() end
+  if header:sub(-1) ~= "\n" then
+    error("numlua.lib.format: malformed NPY header (missing newline)", 2)
+  end
+
+  local descr = extract_quoted(header, "descr")
+  if descr == nil then
+    error("numlua.lib.format: malformed NPY header (missing 'descr')", 2)
+  end
+  local fortran_text = header:match("'fortran_order'%s*:%s*(%a+)")
+    or header:match('"fortran_order"%s*:%s*(%a+)')
+  if fortran_text == nil or
+      (fortran_text ~= "True" and fortran_text ~= "False") then
+    error("numlua.lib.format: malformed NPY header (invalid 'fortran_order')",
+      2)
+  end
+  local shape
+  local ok, parsed = pcall(parse_shape, header)
+  if not ok then
+    local message = tostring(parsed):gsub("numlua%.load", "numlua.lib.format")
+    error(message, 2)
+  end
+  shape = parsed
+
+  local info = LOAD_DTYPES[descr]
+  if info == nil and descr:sub(1, 1) == "=" and
+      host_is_little_endian() then
+    info = LOAD_DTYPES["<" .. descr:sub(2)]
+  end
+  local dtype_name = nil
+  if info ~= nil and DTYPES[info.dtype] ~= nil then
+    dtype_name = DTYPES[info.dtype].name
+  end
+  return shape, fortran_text == "True", dtype_name, descr
+end
+
+function npy.format.read_array_header_1_0(source, max_header_size)
+  return npy.format._read_header(source, 1, max_header_size)
+end
+
+function npy.format.read_array_header_2_0(source, max_header_size)
+  return npy.format._read_header(source, 2, max_header_size)
+end
+
+function npy.format.header_data_from_array_1_0(t)
+  if not torch.is_tensor(t) then
+    error("numlua.lib.format.header_data_from_array_1_0 expects a tensor", 2)
+  end
+  local name = t:dtype()
+  local descr = nil
+  for _, info in pairs(DTYPES) do
+    if info.name == name then descr = info.descr break end
+  end
+  if descr == nil then
+    error("numlua.lib.format.header_data_from_array_1_0: unsupported dtype '" ..
+      tostring(name) .. "'", 2)
+  end
+  local fortran = false
+  if not t:is_contiguous() and t:dim() > 1 then
+    local expected = 1
+    local f_contiguous = true
+    for dim = 1, t:dim() do
+      if t:stride(dim) ~= expected then
+        f_contiguous = false
+        break
+      end
+      expected = expected * t:size(dim)
+    end
+    fortran = f_contiguous
+  end
+  return { shape = t:sizes(), fortran_order = fortran, descr = descr }
+end
+
 return npy

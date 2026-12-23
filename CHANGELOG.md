@@ -77,10 +77,11 @@
 - Add asfortranarray/isfortran layout helpers and busday calendar functions.
 - Add busdaycalendar, errstate callback wrapper, sort_complex, and einsum_path.
 - Add lib.array_utils normalization/byte_bounds and memory-sharing helpers.
+- Add lib.format NPY magic/header/metadata inspection helpers.
 
 ### Tests
 
-- 1658 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1663 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -149,7 +150,8 @@
   `test_error_compat.lua` covers error-state and buffer-size helpers;
   `test_fortran_busday.lua` covers F-layout and busday helpers;
   `test_busdaycalendar_compat_more.lua` covers busdaycalendar/errstate/sort_complex/einsum_path;
-  `test_array_utils_memory.lua` covers array_utils/byte_bounds/memory-sharing.
+  `test_array_utils_memory.lua` covers array_utils/byte_bounds/memory-sharing;
+  `test_format_io.lua` covers lib.format header inspection.
 
 ## [0.30.0] — 2026-12-15
 

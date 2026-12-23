@@ -284,6 +284,7 @@ print("sort_complex: " .. numlua.sort_complex({ 5, 3, 1 }):get(1))
 local byte_lo, byte_hi = numlua.lib.array_utils.byte_bounds(
   numlua.array({ 1, 2, 3 }, { dtype = "float64" }))
 print("byte_bounds: " .. (byte_hi - byte_lo))
+print("format magic: " .. #numlua.lib.format.magic(1, 0))
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

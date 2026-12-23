@@ -16218,6 +16218,8 @@ function numlua.einsum_path(subscripts, ...)
   return {}, "einsum_path: single operand -> " .. output_spec
 end
 
+numlua.lib.format = npy.format
+
 numlua.lib.array_utils = {}
 
 function numlua.lib.array_utils.normalize_axis_index(axis, ndim, message_prefix)
