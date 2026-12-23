@@ -2368,7 +2368,7 @@ uses `gamma(df/2, 2)`. `standard_exponential` is `exponential(1)`.
 
 ## NumPy `.npy` / `.npz` I/O
 
-### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`
+### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`, `dtype_to_descr(rep)`, `descr_to_dtype(descr)`, `write_array_header_1_0(target, data)`, `write_array_header_2_0(target, data)`, `write_array(target, t[, options])`
 
 NPY format-inspection helpers mirroring `numpy.lib.format`. `magic(major,
 minor)` returns the 8-byte `\x93NUMPY` prefix for versions `1.0`, `2.0`, or
@@ -2378,6 +2378,14 @@ descriptors). For a path, header readers validate and skip the magic prefix;
 for an open file handle they read from the current position after a prior
 `read_magic(handle)`, matching NumPy. `header_data_from_array_1_0(t)` returns
 `{ shape = ..., fortran_order = ..., descr = ... }` with C/F layout detection.
+`dtype_to_descr(rep)` maps a supported tensor, dtype name/id, or descriptor to
+its NPY descriptor; `descr_to_dtype(descr)` returns the facade dtype name
+(rejecting big-endian/unsupported descriptors). `write_array_header_1_0` and
+`write_array_header_2_0` write the header (accepting a `{ shape,
+fortran_order = ..., descr = ... }` table) to an open handle at its current
+position, or write a self-contained magic+header prefix when given a path.
+`write_array(target, t[, options])` writes a complete NPY array (magic, header,
+and payload), delegating to `numlua.save` semantics.
 
 ### `numlua.save(path_or_file, tensor[, options])`### `numlua.save(path_or_file, tensor[, options])`
 

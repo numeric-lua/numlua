@@ -190,10 +190,11 @@ local function shape_to_string(shape)
   return "(" .. table.concat(parts, ", ") .. ")"
 end
 
-local function make_header(descr, shape, version)
+local function make_header(descr, shape, version, fortran)
+  local fortran_text = fortran and "True" or "False"
   local dict = string.format(
-    "{'descr': '%s', 'fortran_order': False, 'shape': %s, }",
-    descr, shape_to_string(shape))
+    "{'descr': '%s', 'fortran_order': %s, 'shape': %s, }",
+    descr, fortran_text, shape_to_string(shape))
   -- NPY v1.0 pads the header with spaces, terminated by '\n', so that the
   -- complete prefix (magic + version + uint16 length + header) is a multiple
   -- of 64 bytes.  v2.0/v3.0 use a uint32 length, so their 12-byte prefix
@@ -1155,6 +1156,151 @@ function npy.format.header_data_from_array_1_0(t)
     fortran = f_contiguous
   end
   return { shape = t:sizes(), fortran_order = fortran, descr = descr }
+end
+
+function npy.format.dtype_to_descr(value)
+  local name = nil
+  if torch.is_tensor(value) then
+    name = value:dtype()
+  elseif type(value) == "number" then
+    local info = DTYPES[value]
+    if info == nil then
+      error("numlua.lib.format.dtype_to_descr: unknown dtype id " ..
+        tostring(value), 2)
+    end
+    return info.descr
+  elseif type(value) == "string" then
+    for _, info in pairs(DTYPES) do
+      if info.name == value then
+        name = info.name
+        break
+      end
+    end
+    if name == nil then
+      for _, info in pairs(LOAD_DTYPES) do
+        if DTYPES[info.dtype] ~= nil and DTYPES[info.dtype].descr == value then
+          return DTYPES[info.dtype].descr
+        end
+      end
+    end
+  else
+    error("numlua.lib.format.dtype_to_descr expects a tensor, dtype name, " ..
+      "dtype id, or descriptor", 2)
+  end
+  if name == nil then
+    error("numlua.lib.format.dtype_to_descr: unsupported dtype '" ..
+      tostring(value) .. "'", 2)
+  end
+  for _, info in pairs(DTYPES) do
+    if info.name == name then return info.descr end
+  end
+  error("numlua.lib.format.dtype_to_descr: unsupported dtype '" ..
+    tostring(name) .. "'", 2)
+end
+
+function npy.format.descr_to_dtype(descr)
+  if type(descr) ~= "string" then
+    error("numlua.lib.format.descr_to_dtype: descr must be a string", 2)
+  end
+  if descr:sub(1, 1) == ">" then
+    error("numlua.lib.format.descr_to_dtype: big-endian descriptors are " ..
+      "not supported", 2)
+  end
+  local info = LOAD_DTYPES[descr]
+  if info == nil and descr:sub(1, 1) == "=" and
+      host_is_little_endian() then
+    info = LOAD_DTYPES["<" .. descr:sub(2)]
+  end
+  if info == nil or DTYPES[info.dtype] == nil then
+    error("numlua.lib.format.descr_to_dtype: unsupported descr '" ..
+      tostring(descr) .. "'", 2)
+  end
+  return DTYPES[info.dtype].name
+end
+
+local function format_write_header(target, data, version)
+  local prefix = "numlua.lib.format.write_array_header_" .. version .. "_0"
+  if type(data) ~= "table" then
+    error(prefix .. ": data must be a table", 2)
+  end
+  local shape = data.shape
+  if type(shape) ~= "table" then
+    error(prefix .. ": data.shape must be a table", 2)
+  end
+  local shape_copy = {}
+  for index = 1, #shape do
+    local dim = shape[index]
+    if type(dim) ~= "number" or dim ~= dim or dim % 1 ~= 0 or dim < 0 then
+      error(prefix .. ": shape entries must be non-negative integers", 2)
+    end
+    shape_copy[index] = dim
+  end
+  local fortran = data.fortran_order
+  if fortran ~= nil and type(fortran) ~= "boolean" then
+    error(prefix .. ": fortran_order must be a boolean or nil", 2)
+  end
+  fortran = fortran == true
+  local descr = data.descr
+  if type(descr) ~= "string" then
+    error(prefix .. ": data.descr must be a string", 2)
+  end
+  npy.format.descr_to_dtype(descr)
+  local header = make_header(descr, shape_copy, version, fortran)
+  if version == 1 and #header > 65535 then
+    error(prefix .. ": header is too long for NPY v1.0", 2)
+  end
+  local length_bytes
+  if version == 1 then
+    length_bytes = string.char(#header % 256, math.floor(#header / 256) % 256)
+  else
+    length_bytes = write_u32(#header)
+  end
+  local kind = io.type(target)
+  local handle, owns = nil, false
+  if kind == "file" then
+    handle = target
+  elseif kind == "closed file" then
+    error(prefix .. ": closed file handle", 2)
+  elseif type(target) == "string" and target ~= "" then
+    local open_error
+    handle, open_error = io.open(target, "wb")
+    if handle == nil then
+      error(prefix .. ": cannot open '" .. target .. "': " ..
+        tostring(open_error), 2)
+    end
+    owns = true
+  else
+    error(prefix .. ": expected a path or file handle", 2)
+  end
+  local payload = header
+  if owns then
+    payload = MAGIC .. string.char(version, 0) .. length_bytes .. header
+  else
+    payload = length_bytes .. header
+  end
+  local ok, write_error = handle:write(payload)
+  local close_ok, close_error = true, nil
+  if owns then close_ok, close_error = handle:close() end
+  if ok == nil then
+    error(prefix .. ": failed writing header: " .. tostring(write_error), 2)
+  end
+  if not close_ok then
+    error(prefix .. ": failed closing header target: " ..
+      tostring(close_error), 2)
+  end
+  return true
+end
+
+function npy.format.write_array_header_1_0(target, data)
+  return format_write_header(target, data, 1)
+end
+
+function npy.format.write_array_header_2_0(target, data)
+  return format_write_header(target, data, 2)
+end
+
+function npy.format.write_array(target, array, options)
+  return npy.save(target, array, options)
 end
 
 return npy

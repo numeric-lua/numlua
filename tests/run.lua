@@ -342,6 +342,7 @@ local files = {
   "test_busdaycalendar_compat_more.lua",
   "test_array_utils_memory.lua",
   "test_format_io.lua",
+  "test_format_io_write.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
