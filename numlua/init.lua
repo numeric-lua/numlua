@@ -15838,6 +15838,17 @@ function numlua.seterrcall(callback)
   return previous
 end
 
+function numlua.errstate(options, callback)
+  if type(callback) ~= "function" then
+    error("numlua.errstate: callback must be a function", 2)
+  end
+  local previous = numlua.seterr(options)
+  local results = { pcall(callback) }
+  numlua.seterr(previous)
+  if not results[1] then error(results[2], 0) end
+  return unpack(results, 2, table.maxn(results))
+end
+
 function numlua.getbufsize()
   return numlua._bufsize
 end
@@ -15925,6 +15936,47 @@ function numlua._busday.parse_holidays(value)
   return holidays
 end
 
+function numlua.busdaycalendar(weekmask, holidays)
+  local mask = numlua._busday.parse_weekmask(weekmask)
+  local holiday_set = numlua._busday.parse_holidays(holidays)
+  local normalized_mask = weekmask == nil and "1111100" or weekmask
+  local holiday_list = {}
+  if type(holidays) == "string" then holiday_list = { holidays }
+  elseif type(holidays) == "table" then
+    for index = 1, #holidays do holiday_list[index] = holidays[index] end
+  end
+  return {
+    _busdaycalendar = true,
+    weekmask = normalized_mask,
+    holidays = holiday_list,
+    _mask = mask,
+    _holiday_set = holiday_set,
+  }
+end
+
+function numlua._busday.resolve_calendar(weekmask, holidays, busdaycal)
+  if type(weekmask) == "table" and weekmask._busdaycalendar then
+    if holidays ~= nil or busdaycal ~= nil then
+      error("numlua.busday: calendar cannot be combined with weekmask/holidays",
+        3)
+    end
+    busdaycal = weekmask
+    weekmask = nil
+  end
+  if busdaycal ~= nil then
+    if type(busdaycal) ~= "table" or not busdaycal._busdaycalendar then
+      error("numlua.busday: busdaycal must be a busdaycalendar table", 3)
+    end
+    if weekmask ~= nil or holidays ~= nil then
+      error("numlua.busday: busdaycal cannot be combined with weekmask/holidays",
+        3)
+    end
+    return busdaycal._mask, busdaycal._holiday_set
+  end
+  return numlua._busday.parse_weekmask(weekmask),
+    numlua._busday.parse_holidays(holidays)
+end
+
 function numlua._busday.is_business(ordinal, mask, holidays)
   local weekday = (ordinal + 3) % 7 + 1
   return mask[weekday] and not holidays[ordinal]
@@ -15964,9 +16016,9 @@ function numlua._busday.count_between(begin_ordinal, end_ordinal, mask,
   return total
 end
 
-function numlua.is_busday(dates, weekmask, holidays)
-  local mask = numlua._busday.parse_weekmask(weekmask)
-  local holiday_set = numlua._busday.parse_holidays(holidays)
+function numlua.is_busday(dates, weekmask, holidays, busdaycal)
+  local mask, holiday_set = numlua._busday.resolve_calendar(weekmask,
+    holidays, busdaycal)
   local values, scalar = numlua._busday.date_list(dates)
   local result = {}
   for index = 1, #values do
@@ -15979,9 +16031,10 @@ function numlua.is_busday(dates, weekmask, holidays)
   return torch.tensor(result, { dtype = "bool" })
 end
 
-function numlua.busday_count(begin_dates, end_dates, weekmask, holidays)
-  local mask = numlua._busday.parse_weekmask(weekmask)
-  local holiday_set = numlua._busday.parse_holidays(holidays)
+function numlua.busday_count(begin_dates, end_dates, weekmask, holidays,
+    busdaycal)
+  local mask, holiday_set = numlua._busday.resolve_calendar(weekmask,
+    holidays, busdaycal)
   local begins, begin_scalar = numlua._busday.date_list(begin_dates)
   local ends, end_scalar = numlua._busday.date_list(end_dates)
   if not begin_scalar and not end_scalar and #begins ~= #ends then
@@ -16058,9 +16111,10 @@ function numlua._busday.select_busday(ordinal, roll, mask, holidays)
     2)
 end
 
-function numlua.busday_offset(dates, offsets, roll, weekmask, holidays)
-  local mask = numlua._busday.parse_weekmask(weekmask)
-  local holiday_set = numlua._busday.parse_holidays(holidays)
+function numlua.busday_offset(dates, offsets, roll, weekmask, holidays,
+    busdaycal)
+  local mask, holiday_set = numlua._busday.resolve_calendar(weekmask,
+    holidays, busdaycal)
   local values, date_scalar = numlua._busday.date_list(dates)
   local offset_values, offset_scalar
   if type(offsets) == "number" then
@@ -16105,6 +16159,63 @@ function numlua.busday_offset(dates, offsets, roll, weekmask, holidays)
   end
   if date_scalar and offset_scalar then return result[1] end
   return result
+end
+
+function numlua.sort_complex(t)
+  t = shape_array_like(t, "sort_complex")
+  return numlua.sort(t:to("float64"))
+end
+
+function numlua.einsum_path(subscripts, ...)
+  if type(subscripts) ~= "string" then
+    error("numlua.einsum_path expects a subscript string", 2)
+  end
+  local total = select("#", ...)
+  local operands = {}
+  local optimize
+  for index = 1, total do
+    local value = select(index, ...)
+    if index == total and type(value) == "string" then
+      optimize = value
+    else
+      operands[#operands + 1] = shape_array_like(value, "einsum_path")
+    end
+  end
+  if optimize ~= nil and optimize ~= "greedy" and optimize ~= "optimal" and
+      optimize ~= "auto" then
+    error("numlua.einsum_path: optimize must be 'greedy', 'optimal', " ..
+      "'auto', or nil", 2)
+  end
+  if #operands == 0 then
+    error("numlua.einsum_path expects at least one operand", 2)
+  end
+  if #operands > 2 then
+    error("numlua.einsum_path supports at most two operands", 2)
+  end
+  local left, right, output_spec = subscripts:match(
+    "^([%a]*),([%a]*)%-%>([%a]*)$")
+  if left ~= nil then
+    if #operands ~= 2 then
+      error("numlua.einsum_path: two-operand subscripts need two operands",
+        2)
+    end
+    einsum_labels(left, operands[1]:dim(), "einsum_path")
+    einsum_labels(right, operands[2]:dim(), "einsum_path")
+    einsum_labels(output_spec, #output_spec, "einsum_path")
+    return { { 1, 2 } },
+      "einsum_path: contract operands 1 and 2 -> " .. output_spec
+  end
+  left, output_spec = subscripts:match("^([%a]*)%-%>([%a]*)$")
+  if left == nil then
+    error("numlua.einsum_path expects 'input->output' or " ..
+      "'a,b->output'", 2)
+  end
+  if #operands ~= 1 then
+    error("numlua.einsum_path: one-operand subscripts need one operand", 2)
+  end
+  einsum_labels(left, operands[1]:dim(), "einsum_path")
+  einsum_labels(output_spec, #output_spec, "einsum_path")
+  return {}, "einsum_path: single operand -> " .. output_spec
 end
 
 function numlua.iterable(value)

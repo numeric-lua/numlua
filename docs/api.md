@@ -1463,6 +1463,10 @@ Evaluates one- or two-operand letter-subscript expressions with an explicit
 `->` output, such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, or `"ij->ji"`.
 Subscripts within one operand must be distinct; ellipses, repeated labels, and
 implicit outputs are not supported. Free output axes retain the output order.
+`numlua.einsum_path(subscripts, operands[, optimize])` validates the same
+one/two-operand expressions, returns a 1-based contraction path table (`{}` for
+a single operand or `{{1, 2}}` for two), and a short human-readable info string;
+`optimize` accepts `"greedy"`, `"optimal"`, `"auto"`, or `nil`.
 
 ### `numlua.inner(a, b)`
 
@@ -1638,6 +1642,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.argsort(t[, axis[, descending[, stable]]])` | tensor/table/number; 1-based indices; at least 1-D input |
 | `numlua.msort(t)` | sort along the first axis |
 | `numlua.sort(t[, axis[, descending[, stable]]])` | tensor/table/number; sorted values; last axis by default |
+| `numlua.sort_complex(t)` | real-only lexicographic stand-in: sorts a `float64` copy along the last axis |
 | `numlua.unique(t[, options])` | unique values (sorted or `sorted=false`), optionally with index/inverse/counts |
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
@@ -2230,9 +2235,12 @@ invalid}` table (defaults `warn`, `warn`, `ignore`, `warn`); `seterr(options)`
 validates modes (`ignore`, `warn`, `raise`, `call`, `print`, `log`) and returns
 the previous table. `seterrcall`/`geterrcall` store a function or `nil` and
 return the previous callback. `getbufsize` returns the stored buffer size
-(default `8192`); `setbufsize` accepts a non-negative integer. These settings do
-not alter ATen error behavior; they exist for API compatibility. `numlua.pow`
-aliases `power`, and `numlua.True_`/`numlua.False_` are boolean aliases.
+(default `8192`); `setbufsize` accepts a non-negative integer.
+`numlua.errstate(options, callback)` runs `callback` with temporary error
+settings and restores the previous state even on error (Lua has no context
+manager); its return values are propagated. These settings do not alter ATen
+error behavior; they exist for API compatibility. `numlua.pow` aliases
+`power`, and `numlua.True_`/`numlua.False_` are boolean aliases.
 
 ### `numlua.is_busday(dates[, weekmask[, holidays]])`, `numlua.busday_count(begin, end[, weekmask[, holidays]])`, `numlua.busday_offset(dates, offsets[, roll[, weekmask[, holidays]]])`
 
@@ -2244,7 +2252,11 @@ scalar date or 1-D for a date table); `busday_count` counts business days in
 `busday_offset` shifts dates by integer business-day offsets, returning an ISO
 string for scalar date/offset or a table of strings. `roll` accepts `"raise"`
 (default), `"forward"`/`"following"`, `"backward"`/`"preceding"`, and
-`"modifiedfollowing"`/`"modifiedpreceding"`.
+`"modifiedfollowing"`/`"modifiedpreceding"`. Each function also accepts an
+optional final `busdaycal` table created by
+`numlua.busdaycalendar([weekmask[, holidays]])`, which stores validated
+`weekmask`/`holidays` fields; passing the calendar as the `weekmask` argument is
+also accepted when no other options are supplied.
 
 ### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`
 
