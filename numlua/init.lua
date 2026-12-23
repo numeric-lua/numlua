@@ -8151,6 +8151,59 @@ local function random_tensor(shape, generator, dtype)
   return torch.tensor(values, { dtype = dtype }):reshape(shape)
 end
 
+numlua._rng = { state = 2463534242 }
+
+function numlua._rng.next_u32()
+  local value = numlua._rng.state
+  value = bit.bxor(value, bit.lshift(value, 13))
+  value = bit.bxor(value, bit.rshift(value, 17))
+  value = bit.bxor(value, bit.lshift(value, 5))
+  if value < 0 then value = value + 4294967296 end
+  numlua._rng.state = value
+  return value
+end
+
+function numlua._rng.seed(seed)
+  local value = bit.band(seed, 0xFFFFFFFF)
+  if value < 0 then value = value + 4294967296 end
+  if value == 0 then value = 2463534242 end
+  numlua._rng.state = value
+  for _ = 1, 4 do numlua._rng.next_u32() end
+end
+
+math.randomseed = function(seed)
+  numlua._rng.seed(seed)
+end
+
+math.random = function(lower, upper)
+  local unit = numlua._rng.next_u32() / 4294967296
+  if lower == nil then return unit end
+  if upper == nil then
+    return math.floor(unit * lower) + 1
+  end
+  return lower + math.floor(unit * (upper - lower + 1))
+end
+
+function random_api.get_state()
+  return {
+    algorithm = "xorshift32",
+    state = numlua._rng.state,
+  }
+end
+
+function random_api.set_state(state)
+  if type(state) ~= "table" then
+    error("numlua.random.set_state expects a state table", 2)
+  end
+  local value = state.state
+  if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+      value < 1 or value > 4294967295 then
+    error("numlua.random.set_state: state must be an integer in " ..
+      "[1, 4294967295]", 2)
+  end
+  numlua._rng.state = value
+end
+
 function random_api.seed(seed)
   if type(seed) ~= "number" or seed % 1 ~= 0 then
     error("numlua.random.seed expects an integer", 2)
@@ -16219,6 +16272,20 @@ function numlua.einsum_path(subscripts, ...)
 end
 
 numlua.lib.format = npy.format
+
+numlua.lib.npyio = {
+  load = numlua.load,
+  save = numlua.save,
+  savez = numlua.savez,
+  savez_compressed = numlua.savez_compressed,
+  loadz = numlua.loadz,
+  fromfile = numlua.fromfile,
+  tofile = numlua.tofile,
+  loadtxt = numlua.loadtxt,
+  savetxt = numlua.savetxt,
+  genfromtxt = numlua.genfromtxt,
+  fromregex = numlua.fromregex,
+}
 
 numlua.lib.array_utils = {}
 

@@ -1303,4 +1303,17 @@ function npy.format.write_array(target, array, options)
   return npy.save(target, array, options)
 end
 
+function npy.format.read_array(target, options)
+  return npy.load(target, options)
+end
+
+function npy.format.isfileobj(value)
+  if io.type(value) == "file" then return true end
+  if type(value) == "table" and type(value.read) == "function" and
+      type(value.write) == "function" then
+    return true
+  end
+  return false
+end
+
 return npy

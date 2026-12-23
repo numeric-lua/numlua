@@ -1861,7 +1861,7 @@ intervals for small strided cases, and conservatively reports true for large
 overlapping non-contiguous cases. Non-contiguous operands need materialization
 before byte-range inspection.
 
-### `numlua.sliding_window_view(t, window[, axis])`### `numlua.sliding_window_view(t, window[, axis])`
+### `numlua.sliding_window_view(t, window[, axis])`
 
 Builds a materialized tensor of overlapping windows. `window` may be a
 positive integer or a table of window sizes; `axis` may be a number or a table
@@ -2309,7 +2309,7 @@ Checks a dtype against NumPy-style kind strings (`"bool"`, `"signed integer"`,
 
 ## Random
 
-### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`, `numlua.random.power`, `numlua.random.noncentral_chisquare`, `numlua.random.noncentral_f`, `numlua.random.random_integers`, `numlua.random.tomaxint`, `numlua.random.random`, `numlua.random.ranf`, `numlua.random.sample`, `numlua.random.bytes`, `numlua.random.multivariate_hypergeometric`
+### `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`, `numlua.random.power`, `numlua.random.noncentral_chisquare`, `numlua.random.noncentral_f`, `numlua.random.random_integers`, `numlua.random.tomaxint`, `numlua.random.random`, `numlua.random.ranf`, `numlua.random.sample`, `numlua.random.bytes`, `numlua.random.multivariate_hypergeometric`, `numlua.random.get_state`, `numlua.random.set_state`
 
 `seed(seed)`, `rand(...)`, `randn(...)`, `uniform(low, high[, size])`,
 `randint(low, high[, size])`, `normal([loc[, scale[, size]]])`,
@@ -2338,7 +2338,11 @@ Checks a dtype against NumPy-style kind strings (`"bool"`, `"signed integer"`,
 `random`/`ranf`/`sample` aliases for `random_sample`, `bytes(length)`, and
 `multivariate_hypergeometric(colors, samples[, size])`.
 
-LuaJIT-backed random helpers. `seed` reseeds the global `math.random` state.
+LuaJIT-backed random helpers. `seed` reseeds an internal xorshift32 PRNG used
+by the module's random functions (installed over `math.random` for
+compatibility with the existing samplers). `get_state()` returns a table with
+`algorithm = "xorshift32"` and the current `state`; `set_state(state)` restores
+that snapshot for repeatable sequences.
 `rand`/`randn` take variadic dimensions and return `float64` tensors (a 0-D
 tensor with no dimensions). `uniform` defaults to `[0, 1)` and accepts a
 number/table size. `randint` uses an exclusive `high` and returns `int64`.
@@ -2368,7 +2372,7 @@ uses `gamma(df/2, 2)`. `standard_exponential` is `exponential(1)`.
 
 ## NumPy `.npy` / `.npz` I/O
 
-### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`, `dtype_to_descr(rep)`, `descr_to_dtype(descr)`, `write_array_header_1_0(target, data)`, `write_array_header_2_0(target, data)`, `write_array(target, t[, options])`
+### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`, `dtype_to_descr(rep)`, `descr_to_dtype(descr)`, `write_array_header_1_0(target, data)`, `write_array_header_2_0(target, data)`, `write_array(target, t[, options])`, `read_array(target[, options])`, `isfileobj(value)`
 
 NPY format-inspection helpers mirroring `numpy.lib.format`. `magic(major,
 minor)` returns the 8-byte `\x93NUMPY` prefix for versions `1.0`, `2.0`, or
@@ -2385,9 +2389,18 @@ its NPY descriptor; `descr_to_dtype(descr)` returns the facade dtype name
 fortran_order = ..., descr = ... }` table) to an open handle at its current
 position, or write a self-contained magic+header prefix when given a path.
 `write_array(target, t[, options])` writes a complete NPY array (magic, header,
-and payload), delegating to `numlua.save` semantics.
+and payload), delegating to `numlua.save` semantics; `read_array(target[,
+options])` reads a complete NPY array through `numlua.load`; `isfileobj(value)`
+reports whether a value is an open Lua file handle or a table with callable
+`read`/`write` methods.
 
-### `numlua.save(path_or_file, tensor[, options])`### `numlua.save(path_or_file, tensor[, options])`
+### `numlua.lib.npyio`
+
+Compatibility module table exposing aliases to the facade's I/O functions:
+`load`, `save`, `savez`, `savez_compressed`, `loadz`, `fromfile`, `tofile`,
+`loadtxt`, `savetxt`, `genfromtxt`, and `fromregex`.
+
+### `numlua.save(path_or_file, tensor[, options])`
 
 Accepts a tensor, table, or number. Writes a NumPy `.npy` file in C order to a
 path or an already-open Lua file handle and returns `true`. The default format is
