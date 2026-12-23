@@ -894,12 +894,31 @@ function numlua.array2string(t, options)
   return prefix .. render(root, 1) .. suffix
 end
 
-numlua.array_str = numlua.array2string
+function numlua.array_str(t, options)
+  if numlua._string_function_str ~= nil and options == nil then
+    t = shape_array_like(t, "array_str")
+    local text = numlua._string_function_str(t)
+    if type(text) ~= "string" then
+      error("numlua.array_str: custom string function must return a string",
+        2)
+    end
+    return text
+  end
+  return numlua.array2string(t, options)
+end
 
 function numlua.array_repr(t, options)
   t = shape_array_like(t, "array_repr")
   if options ~= nil and type(options) ~= "table" then
     error("numlua.array_repr: options must be a table or nil", 2)
+  end
+  if numlua._string_function_repr ~= nil and options == nil then
+    local text = numlua._string_function_repr(t)
+    if type(text) ~= "string" then
+      error("numlua.array_repr: custom string function must return a string",
+        2)
+    end
+    return text
   end
   local printing = {}
   for key, value in pairs(options or {}) do
@@ -16395,6 +16414,160 @@ function numlua.shares_memory(a, b)
     end
   end
   return false
+end
+
+numlua.lib._numpyversion_mt = {}
+
+function numlua.lib._numpyversion_mt._compare(left, right)
+  if type(right) == "string" then
+    right = numlua.lib.NumpyVersion(right)
+  end
+  if type(right) ~= "table" or
+      getmetatable(right) ~= numlua.lib._numpyversion_mt then
+    error("numlua.lib.NumpyVersion: invalid object to compare with " ..
+      "NumpyVersion", 3)
+  end
+  local fields = { "major", "minor", "bugfix" }
+  for index = 1, #fields do
+    local field = fields[index]
+    if left[field] ~= right[field] then
+      return left[field] < right[field] and -1 or 1
+    end
+  end
+  if left.pre_release ~= right.pre_release then
+    if left.pre_release == "final" then return 1 end
+    if right.pre_release == "final" then return -1 end
+    return left.pre_release < right.pre_release and -1 or 1
+  end
+  if left.is_devversion ~= right.is_devversion then
+    return left.is_devversion and -1 or 1
+  end
+  return 0
+end
+
+function numlua.lib._numpyversion_mt.compare(left, right)
+  return numlua.lib._numpyversion_mt._compare(left, right)
+end
+
+function numlua.lib._numpyversion_mt.__lt(left, right)
+  return numlua.lib._numpyversion_mt._compare(left, right) < 0
+end
+
+function numlua.lib._numpyversion_mt.__le(left, right)
+  return numlua.lib._numpyversion_mt._compare(left, right) <= 0
+end
+
+function numlua.lib._numpyversion_mt.__eq(left, right)
+  return numlua.lib._numpyversion_mt._compare(left, right) == 0
+end
+
+function numlua.lib._numpyversion_mt.__gt(left, right)
+  return numlua.lib._numpyversion_mt._compare(left, right) > 0
+end
+
+function numlua.lib._numpyversion_mt.__ge(left, right)
+  return numlua.lib._numpyversion_mt._compare(left, right) >= 0
+end
+
+function numlua.lib._numpyversion_mt.__tostring(value)
+  return "NumpyVersion(" .. value.vstring .. ")"
+end
+
+numlua.lib._numpyversion_mt.__index = numlua.lib._numpyversion_mt
+
+function numlua.lib.NumpyVersion(vstring)
+  if type(vstring) ~= "string" then
+    error("numlua.lib.NumpyVersion expects a version string", 2)
+  end
+  local major, minor, bugfix, rest = vstring:match(
+    "^(%d+)%.(%d+)%.(%d+)(.*)$")
+  if major == nil then
+    error("Not a valid numpy version string", 2)
+  end
+  major, minor, bugfix = tonumber(major), tonumber(minor), tonumber(bugfix)
+  local version = string.format("%d.%d.%d", major, minor, bugfix)
+  local pre_release = "final"
+  if rest ~= "" then
+    local prefix = rest:match("^(a%d+)")
+      or rest:match("^(b%d+)")
+      or rest:match("^(rc%d+)")
+    pre_release = prefix or ""
+  end
+  return setmetatable({
+    vstring = vstring,
+    version = version,
+    major = major,
+    minor = minor,
+    bugfix = bugfix,
+    pre_release = pre_release,
+    is_devversion = vstring:find(".dev", 1, true) ~= nil,
+  }, numlua.lib._numpyversion_mt)
+end
+
+function numlua.set_string_function(callback, repr)
+  if callback ~= nil and type(callback) ~= "function" then
+    error("numlua.set_string_function: callback must be a function or nil",
+      2)
+  end
+  if repr ~= nil and type(repr) ~= "boolean" then
+    error("numlua.set_string_function: repr must be a boolean or nil", 2)
+  end
+  if repr == nil then repr = true end
+  if repr then
+    numlua._string_function_repr = callback
+  else
+    numlua._string_function_str = callback
+  end
+end
+
+function numlua.show_config()
+  local info = {
+    numlua_version = numlua.VERSION,
+    lua_version = _VERSION,
+    luajit_version = jit and jit.version or nil,
+    os = jit and jit.os or nil,
+    arch = jit and jit.arch or nil,
+  }
+  print("numlua:", info.numlua_version)
+  print("lua:", info.lua_version)
+  if info.luajit_version then print("luajit:", info.luajit_version) end
+  if info.os then print("os:", info.os) end
+  if info.arch then print("arch:", info.arch) end
+  return info
+end
+
+function numlua.show_runtime()
+  local info = {
+    lua_version = _VERSION,
+    luajit_version = jit and jit.version or nil,
+    os = jit and jit.os or nil,
+    arch = jit and jit.arch or nil,
+    memory_kb = collectgarbage("count"),
+  }
+  local ok, stats = pcall(function()
+    return torch.Tensor._memory_stats()
+  end)
+  if ok and type(stats) == "table" then
+    info.tensor_count = stats.tensor_count
+    info.tensor_bytes = stats.allocated_bytes
+  end
+  print("lua:", info.lua_version)
+  if info.luajit_version then print("luajit:", info.luajit_version) end
+  if info.os then print("os:", info.os) end
+  if info.arch then print("arch:", info.arch) end
+  print("memory_kb:", info.memory_kb)
+  if info.tensor_count then print("tensors:", info.tensor_count) end
+  if info.tensor_bytes then print("tensor_bytes:", info.tensor_bytes) end
+  return info
+end
+
+function numlua.get_include()
+  local info = debug.getinfo(1, "S")
+  local source = info and info.source or ""
+  source = source:gsub("^@", "")
+  local directory = source:match("^(.*)/[^/]+$")
+  if directory == nil or directory == "" then directory = "." end
+  return directory
 end
 
 function numlua.iterable(value)

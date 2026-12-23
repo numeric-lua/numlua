@@ -1021,7 +1021,14 @@ Applies temporary formatting options. With `callback`, calls it and restores
 the previous options afterward, returning the callback's results; without a
 callback, returns a restore function.
 
-### `numlua.format_float_positional(value[, options])`, `numlua.format_float_scientific(value[, options])`
+### `numlua.set_string_function(callback[, repr])`
+
+Installs an optional custom formatter for `numlua.array_str` (`repr=false`) or
+`numlua.array_repr` (`repr=true`, default). The callback receives the tensor and
+must return a string; passing `nil` resets the hook. Options passed directly to
+`array_str`/`array_repr` bypass the hooks and use the built-in formatting.
+
+### `numlua.format_float_positional(value[, options])`, `numlua.format_float_scientific(value[, options])`### `numlua.format_float_positional(value[, options])`, `numlua.format_float_scientific(value[, options])`
 
 Format one number with `precision` (default `6`), `trim` (`"k"`, `"0"`, or
 `"-"`), optional `sign`, `unique` (shortest round-trip), and
@@ -2969,7 +2976,26 @@ values are formatted through Lua numbers, so `int64` values outside the exactly
 representable double range (about ±9.0e15) may round; use `.npy` for exact
 large 64-bit integers.
 
-## Errors
+## Introspection and version utilities
+
+### `numlua.lib.NumpyVersion(vstring)`
+
+Parses version strings of the form `major.minor.bugfix`, including `aN`/`bN`/
+`rcN` pre-release suffixes and `.dev` markers. Returns a version object with
+fields `vstring`, `version`, `major`, `minor`, `bugfix`, `pre_release`, and
+`is_devversion`, plus comparison metamethods and a `compare(other)` method
+accepting another version object or a version string. Invalid strings raise an
+error.
+
+### `numlua.show_config()`, `numlua.show_runtime()`, `numlua.get_include()`
+
+`show_config()` prints and returns a table with numlua/Lua/LuaJIT version and
+OS/architecture fields. `show_runtime()` prints and returns runtime fields
+including Lua/LuaJIT versions, OS/architecture, `memory_kb`, and (when
+available) tensor memory statistics. `get_include()` returns the directory
+containing the loaded `numlua/init.lua` as a header-path compatibility helper.
+
+## Errors## Errors
 
 Invalid arguments raise ordinary Lua errors with a `numlua.<function>:` prefix
 where the facade validates them. Errors from luatorch/ATen regarding shape,

@@ -287,6 +287,7 @@ print("byte_bounds: " .. (byte_hi - byte_lo))
 print("format magic: " .. #numlua.lib.format.magic(1, 0))
 print("format descr: " .. numlua.lib.format.dtype_to_descr("float64"))
 print("random state: " .. numlua.random.get_state().algorithm)
+print("NumpyVersion: " .. numlua.lib.NumpyVersion("1.2.3").version)
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

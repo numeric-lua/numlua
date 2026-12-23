@@ -80,10 +80,11 @@
 - Add lib.format NPY magic/header/metadata inspection helpers.
 - Add lib.format descriptor conversion and header/array-writing helpers.
 - Add random get_state/set_state, format.read_array/isfileobj, and lib.npyio.
+- Add NumpyVersion, set_string_function, and introspection utilities.
 
 ### Tests
 
-- 1672 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1676 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_numpy2_aliases.lua` covers NumPy 2.x aliases;
   `test_more_aliases.lua` covers positive/absolute/hyperbolic aliases;
   `test_more_numpy_aliases.lua` covers conjugate/fabs/asfarray;
@@ -155,7 +156,8 @@
   `test_array_utils_memory.lua` covers array_utils/byte_bounds/memory-sharing;
   `test_format_io.lua` covers lib.format header inspection;
   `test_format_io_write.lua` covers lib.format descriptor/header writing;
-  `test_random_state_format_more.lua` covers random state and format/npyio helpers.
+  `test_random_state_format_more.lua` covers random state and format/npyio helpers;
+  `test_numpyversion_utils.lua` covers NumpyVersion and string/introspection hooks.
 
 ## [0.30.0] — 2026-12-15
 
