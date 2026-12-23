@@ -345,6 +345,7 @@ local files = {
   "test_format_io_write.lua",
   "test_random_state_format_more.lua",
   "test_numpyversion_utils.lua",
+  "test_io_compat_options.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

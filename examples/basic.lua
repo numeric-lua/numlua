@@ -1108,7 +1108,8 @@ heading("Raw binary round-trip")
 local raw_path = root .. "/examples/.basic-demo.bin"
 local raw_input = numlua.array({ 1, 2, 3 }, { dtype = "int32" })
 assert(numlua.tofile(raw_path, raw_input))
-local raw_restored = numlua.fromfile(raw_path, { dtype = "int32" })
+local raw_restored = numlua.fromfile(raw_path,
+  { dtype = "int32", like = {} })
 assert(raw_restored:equal(raw_input))
 print("restored " .. tostring(raw_restored:numel()) ..
   " int32 values from " .. raw_path)

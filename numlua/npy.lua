@@ -153,7 +153,8 @@ local function parse_load_options(options)
   end
   for key in pairs(options) do
     if key ~= "allow_pickle" and key ~= "mmap_mode" and
-        key ~= "max_header_size" then
+        key ~= "max_header_size" and key ~= "fix_imports" and
+        key ~= "encoding" then
       error("numlua.load: unknown option '" .. tostring(key) .. "'", 3)
     end
   end
@@ -166,6 +167,13 @@ local function parse_load_options(options)
   end
   if options.mmap_mode ~= nil then
     error("numlua.load: mmap_mode is not supported", 3)
+  end
+  if options.fix_imports ~= nil and
+      type(options.fix_imports) ~= "boolean" then
+    error("numlua.load: fix_imports must be a boolean or nil", 3)
+  end
+  if options.encoding ~= nil and type(options.encoding) ~= "string" then
+    error("numlua.load: encoding must be a string or nil", 3)
   end
   local max_header_size = options.max_header_size == nil and 10000
     or options.max_header_size
@@ -559,6 +567,7 @@ local FROMFILE_OPTIONS = {
   count = true,
   offset = true,
   sep = true,
+  like = true,
 }
 
 local TOFILE_OPTIONS = { sep = true, format = true }
@@ -798,6 +807,9 @@ function npy.fromfile(source, options)
     error("numlua.fromfile: only little-endian hosts are supported", 2)
   end
   options = io_options(options, "fromfile", FROMFILE_OPTIONS)
+  if options.like ~= nil and type(options.like) ~= "table" then
+    error("numlua.fromfile: like must be a table or nil", 3)
+  end
   local info = io_dtype(options.dtype, "fromfile", 1)
   local count = check_count(options.count, "fromfile")
   local offset = check_offset(options.offset, "fromfile")

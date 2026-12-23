@@ -69,6 +69,7 @@ local LOAD_OPTIONS = {
   ndmin = true,
   quotechar = true,
   encoding = true,
+  like = true,
 }
 
 local GENFROMTXT_OPTIONS = {
@@ -97,6 +98,7 @@ local GENFROMTXT_OPTIONS = {
   case_sensitive = true,
   defaultfmt = true,
   excludelist = true,
+  like = true,
 }
 
 local SAVE_OPTIONS = {
@@ -604,6 +606,9 @@ function text.loadtxt(path, options)
   end
   options = check_options(options, "loadtxt", LOAD_OPTIONS)
   check_encoding(options.encoding, "loadtxt")
+  if options.like ~= nil and type(options.like) ~= "table" then
+    error("numlua.loadtxt: like must be a table or nil", 2)
+  end
   local delimiter = check_delimiter(options.delimiter, "loadtxt")
   local quotechar = check_quotechar(options.quotechar, "loadtxt")
   local markers = comment_markers(options.comments, "loadtxt")
@@ -923,6 +928,9 @@ function text.genfromtxt(path, options)
   end
   options = check_options(options, "genfromtxt", GENFROMTXT_OPTIONS)
   check_encoding(options.encoding, "genfromtxt")
+  if options.like ~= nil and type(options.like) ~= "table" then
+    error("numlua.genfromtxt: like must be a table or nil", 2)
+  end
   local delimiter = check_delimiter(options.delimiter, "genfromtxt")
   local quotechar = check_quotechar(options.quotechar, "genfromtxt")
   local markers = comment_markers(options.comments, "genfromtxt")

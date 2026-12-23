@@ -785,7 +785,8 @@ local function parse_load_options(options)
   end
   for key in pairs(options) do
     if key ~= "allow_pickle" and key ~= "mmap_mode" and
-        key ~= "max_header_size" then
+        key ~= "max_header_size" and key ~= "fix_imports" and
+        key ~= "encoding" then
       error("numlua.loadz: unknown option '" .. tostring(key) .. "'", 2)
     end
   end
@@ -798,6 +799,13 @@ local function parse_load_options(options)
   end
   if options.mmap_mode ~= nil then
     error("numlua.loadz: mmap_mode is not supported", 2)
+  end
+  if options.fix_imports ~= nil and
+      type(options.fix_imports) ~= "boolean" then
+    error("numlua.loadz: fix_imports must be a boolean or nil", 2)
+  end
+  if options.encoding ~= nil and type(options.encoding) ~= "string" then
+    error("numlua.loadz: encoding must be a string or nil", 2)
   end
   return {
     allow_pickle = false,

@@ -2449,7 +2449,8 @@ cast with `:to("float16")` first.
 Reads a NumPy `.npy` v1.0, v2.0, or v3.0 file from a path or an already-open
 Lua file handle and returns a luatorch tensor. `allow_pickle` must be false;
 `mmap_mode` is rejected; `max_header_size` (default 10000) bounds the declared
-header length. Options are not accepted for `.npz` archives.
+header length; `fix_imports` (boolean) and `encoding` (string) are accepted for
+NumPy compatibility and ignored. Options are not accepted for `.npz` archives.
 v2.0/v3.0 differ from v1.0 only in the 4-byte header-length field (and v3.0's
 UTF-8 header encoding), which `load` parses directly; `save` writes v1.0 by
 default and can emit v2.0/v3.0 when asked. Supports 1-D, 2-D, N-D, and 0-D
@@ -2501,6 +2502,7 @@ shape metadata: pass the matching `dtype` option. Options:
 | `count` | `-1` | number of elements to read; `-1` reads everything |
 | `offset` | `0` | bytes to skip before reading |
 | `sep` | `""` | `""` reads raw little-endian bytes; a non-empty string reads text |
+| `like` | none | accepted for NumPy compatibility; must be a table or nil |
 
 The supported dtypes are the same as `save`: `float16`, `float32`, `float64`,
 `int8`, `int16`, `int32`, `int64`, `uint8`, and `bool`.
@@ -2629,7 +2631,9 @@ no-zlib path for testing.
 Reads an `.npz` archive from a path or an open Lua file handle and returns a
 table whose keys are member names with
 the `.npy` suffix removed. `allow_pickle` must be false; `mmap_mode` is
-rejected; `max_header_size` is forwarded to each member reader. `numlua.load`
+rejected; `fix_imports` (boolean) and `encoding` (string) are accepted for
+NumPy compatibility and ignored; `max_header_size` is forwarded to each member
+reader. `numlua.load`
 forwards the same options when it auto-detects an archive. Members are ordinary `.npy` files, so v1.0, v2.0,
 and v3.0 member headers are all accepted; a ZIP end-of-central-directory
 comment is ignored. An open handle is read from its current position to EOF and
@@ -2858,6 +2862,7 @@ position and is never closed. Options:
 | `replace_space` | `"_"` | replacement for spaces in names |
 | `autostrip` | `false` | trim whitespace around parsed fields |
 | `encoding` | none | accepted for NumPy compatibility; bytes are read directly |
+| `like` | none | accepted for NumPy compatibility; must be a table or nil |
 | `usemask` | `false` | only `false` is accepted; `true` raises a masked-array error |
 | `loose` | `false` | when `true`, malformed non-missing fields use filling values |
 | `case_sensitive` | `true` | when `false`, sanitized names are uppercased |
