@@ -1,3 +1,74 @@
+# numlua 0.31.0
+
+NumPy-shaped arrays for LuaJIT, backed by luatorch. 0.31.0 collects the
+Unreleased work since 0.30.0: the full NumPy polynomial series family,
+polynomial helpers, numerical windows and financial functions, NumPy 2.x
+aliases, more compatibility helpers, and a legacy `poly1d` object.
+
+## Polynomials
+
+- New `numlua.polynomial` submodules for Chebyshev, Legendre, Hermite,
+  probabilists' Hermite (`hermite_e`), Laguerre, and the ascending
+  power-basis series: evaluation (including N-D, 2-D/3-D, and grid forms),
+  multiplication/division/power, derivative/integral, line, trim, roots,
+  `fromroots`, companion matrices, basis conversions, weighted least-squares
+  fits, weights, Gauss quadrature, and Vandermonde helpers;
+- multidim `polyval`, `polyvalfromroots`, and `s_`/`index_exp` aliases;
+- legacy `poly1d` object with evaluation, arithmetic, and calculus.
+
+## Windows and financial helpers
+
+- Window functions: kaiser/hanning/hamming/blackman/bartlett,
+  boxcar/triang/cosine/blackmanharris/barthann,
+  parzen/nuttall/bohman/flattop/exponential, and
+  gaussian/general_gaussian/general_cosine/general_hamming plus
+  `euler_gamma`;
+- financial helpers `fv`/`pv`/`pmt`/`nper`/`npv`,
+  `ipmt`/`ppmt`/`irr`/`mirr`/`rate`, and corrected `npv` discounting;
+- Chebyshev window `chebwin`.
+
+## NumPy 2.x aliases and ufuncs
+
+- `permuted`/linalg aliases, `positive`/`absolute`, inverse-hyperbolic
+  aliases, `conjugate`/`fabs`/`true_divide`, `real_if_close`/`asfarray`,
+  `kron`, `r_`/`c_`, top-level `vdot`, and `asanyarray`;
+- `floor_divide`/`float_power`, real roots, table `clip` bounds, and
+  `fmax`/`fmin`;
+- `count = -1` in `frombuffer`/`fromiter`/`unpackbits`;
+- elementwise comparison ufuncs, integer tables in bitwise operations, and
+  `gcd`/`lcm` extended to all integer dtypes, tables, and broadcasting;
+- `atleast_nd`, numeric constants `pi`/`e`/`inf`/`nan`, and
+  `asarray_chkfinite`/`require`;
+- `expand_dims`, `sort`/`argsort` `kind`, extended `finfo` fields, and
+  `sorted=false` for `unique` and `unique_*`;
+- table dtype inference in promotion helpers and `round` decimals;
+- additional quantile interpolation methods and `fft` helpers;
+- `squeeze` axis validation and axis tables in `squeeze`/`unsqueeze`.
+
+## Compatibility helpers
+
+- `genfromtxt` options `usemask`/`loose`/`case_sensitive`/`defaultfmt`/
+  `excludelist`, and NumPy compatibility options in
+  `load`/`loadz`/`fromfile`/`loadtxt`/`genfromtxt`;
+- `numlua.lib.stride_tricks.as_strided` and aliases;
+- `minmax`/`iterable`/`little_endian`, top-level `matvec`/`vecmat`
+  aliases, and array-like `matvec`/`vecmat`;
+- `top_k`, `typecodes`/`sctypeDict`, scalar/category dtype aliases;
+- error-state/buffer compatibility helpers and `pow`/`True_`/`False_`
+  aliases;
+- `asfortranarray`/`isfortran`, busday calendar functions, `busdaycalendar`,
+  `errstate` callback wrapper, `sort_complex`, and `einsum_path`;
+- `lib.array_utils` normalization/`byte_bounds` and memory-sharing helpers;
+- `lib.format` NPY magic/header/metadata inspection, descriptor conversion,
+  and header/array-writing helpers;
+- `random` `get_state`/`set_state`, `format.read_array`/`isfileobj`, and
+  `lib.npyio`;
+- `NumpyVersion`, `set_string_function`, and introspection utilities.
+
+## Tests
+
+- 1686 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+
 # numlua 0.30.0
 
 NumPy-shaped arrays for LuaJIT, backed by luatorch.
