@@ -16570,6 +16570,173 @@ function numlua.get_include()
   return directory
 end
 
+numlua._poly1d_mt = {}
+
+function numlua._poly1d_mt.__index(self, key)
+  if type(key) == "number" then
+    return numlua._poly1d_mt.get_coeff(self, key)
+  end
+  if key == "c" or key == "coef" or key == "coeffs" or
+      key == "coefficients" then
+    return self._c
+  end
+  if key == "order" or key == "o" then
+    return self._c:numel() - 1
+  end
+  if key == "variable" then
+    return self._variable
+  end
+  if key == "roots" or key == "r" then
+    return numlua.roots(self._c)
+  end
+  return numlua._poly1d_mt[key]
+end
+
+function numlua.poly1d(coefficients, from_roots, variable)
+  local source = coefficients
+  local inherited_variable = nil
+  if type(source) == "table" and
+      getmetatable(source) == numlua._poly1d_mt then
+    inherited_variable = source._variable
+    if not from_roots then
+      local copy = source._c:clone()
+      if variable ~= nil then
+        if type(variable) ~= "string" then
+          error("numlua.poly1d: variable must be a string or nil", 2)
+        end
+        return setmetatable({ _c = copy, _variable = variable },
+          numlua._poly1d_mt)
+      end
+      return setmetatable({ _c = copy, _variable = inherited_variable },
+        numlua._poly1d_mt)
+    end
+  end
+  if from_roots ~= nil and type(from_roots) ~= "boolean" then
+    error("numlua.poly1d: r must be a boolean or nil", 2)
+  end
+  local coeffs
+  if from_roots then
+    coeffs = numlua.poly(source):to("float64")
+  else
+    local tensor = shape_array_like(source, "poly1d")
+    if tensor:dim() == 0 then tensor = tensor:reshape({ 1 }) end
+    if tensor:dim() ~= 1 then
+      error("numlua.poly1d: Polynomial must be 1d only.", 2)
+    end
+    tensor = tensor:to("float64")
+    coeffs = numlua.trim_zeros(tensor, "f")
+    if coeffs:numel() == 0 then
+      coeffs = torch.tensor({ 0 }, { dtype = "float64" })
+    end
+  end
+  if variable == nil then variable = inherited_variable or "x" end
+  if type(variable) ~= "string" then
+    error("numlua.poly1d: variable must be a string or nil", 2)
+  end
+  return setmetatable({ _c = coeffs, _variable = variable },
+    numlua._poly1d_mt)
+end
+
+function numlua._poly1d_mt.__call(self, x)
+  return numlua.polyval(self._c, x)
+end
+
+function numlua._poly1d_mt.__len(self)
+  return self._c:numel() - 1
+end
+
+function numlua._poly1d_mt.get_coeff(self, power)
+  if type(power) ~= "number" or power ~= power or power % 1 ~= 0 then
+    error("numlua.poly1d: power must be an integer", 2)
+  end
+  local order = self._c:numel() - 1
+  if power > order or power < 0 then return 0 end
+  return self._c:get(order - power + 1)
+end
+
+function numlua._poly1d_mt.__tostring(self)
+  local values = self._c:totable()
+  local parts = {}
+  for index = 1, #values do
+    parts[index] = string.format("%.12g", values[index])
+  end
+  return "poly1d([" .. table.concat(parts, ", ") .. "])"
+end
+
+function numlua._poly1d_mt.__eq(left, right)
+  if getmetatable(right) ~= numlua._poly1d_mt then return false end
+  if left._c:numel() ~= right._c:numel() then return false end
+  for index = 1, left._c:numel() do
+    if left._c:get(index) ~= right._c:get(index) then return false end
+  end
+  return true
+end
+
+function numlua._poly1d_mt.__unm(self)
+  return numlua.poly1d(self._c:mul(-1))
+end
+
+function numlua._poly1d_mt.__add(left, right)
+  return numlua.poly1d(numlua.polyadd(left._c, numlua.poly1d(right)._c))
+end
+
+function numlua._poly1d_mt.__sub(left, right)
+  return numlua.poly1d(numlua.polysub(left._c, numlua.poly1d(right)._c))
+end
+
+function numlua._poly1d_mt.__mul(left, right)
+  return numlua.poly1d(numlua.polymul(left._c, numlua.poly1d(right)._c))
+end
+
+function numlua._poly1d_mt.__div(left, right)
+  if type(right) == "number" then
+    if right == 0 then error("numlua.poly1d: division by zero", 2) end
+    return numlua.poly1d(left._c:mul(1 / right))
+  end
+  local divisor = numlua.poly1d(right)
+  local quotient = numlua.polydiv(left._c, divisor._c)
+  return numlua.poly1d(quotient)
+end
+
+function numlua._poly1d_mt.divmod(self, divisor)
+  local divisor_poly = numlua.poly1d(divisor)
+  local quotient, remainder = numlua.polydiv(self._c, divisor_poly._c)
+  return numlua.poly1d(quotient), numlua.poly1d(remainder)
+end
+
+function numlua._poly1d_mt.__pow(self, exponent)
+  if type(exponent) ~= "number" or exponent ~= exponent or
+      exponent % 1 ~= 0 or exponent < 0 then
+    error("numlua.poly1d: Power to non-negative integers only.", 2)
+  end
+  local result = torch.tensor({ 1 }, { dtype = "float64" })
+  for _ = 1, exponent do result = numlua.polymul(result, self._c) end
+  return numlua.poly1d(result)
+end
+
+function numlua._poly1d_mt.deriv(self, order)
+  return numlua.poly1d(numlua.polyder(self._c, order))
+end
+
+function numlua._poly1d_mt.integ(self, order, constant)
+  order = order == nil and 1 or order
+  if type(order) ~= "number" or order ~= order or order % 1 ~= 0 or
+      order < 0 then
+    error("numlua.poly1d.integ: order must be a non-negative integer", 2)
+  end
+  local coeffs = self._c
+  for step = 1, order do
+    local value
+    if type(constant) == "table" then
+      value = constant[step] or 0
+    else
+      value = constant == nil and 0 or constant
+    end
+    coeffs = numlua.polyint(coeffs, value)
+  end
+  return numlua.poly1d(coeffs)
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"

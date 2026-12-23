@@ -710,7 +710,23 @@ Differentiate or integrate descending-degree coefficients. `order` is a
 non-negative integer (default `1`); `constant` is the integration constant
 (default `0`). Results are `float64` with exact leading zeros trimmed.
 
-### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
+### `numlua.poly1d(coefficients[, r[, variable]])`
+
+Legacy callable polynomial object using descending-degree `float64`
+coefficients. With `r = true`, the first argument is treated as roots and the
+coefficients are built with `numlua.poly`. Leading zeros are trimmed; an
+all-zero input becomes `{0}`. Fields/aliases include `c`, `coef`, `coeffs`,
+`coefficients`, `order`/`o`, `variable`, and lazy `roots`. Indexing with
+`p[k]` returns the coefficient of `x^k` (0 outside `0..order`), and calling
+`p(x)` evaluates through `numlua.polyval` (tensor result). Operators `+`, `-`,
+`*`, unary `-`, scalar `/`, polynomial `/` (quotient only in the operator; use
+`p:divmod(q)` for quotient/remainder), and `^` are supported. Methods
+`deriv([order])` and `integ([order[, constant]])` return new `poly1d` objects.
+Lua 5.1/LuaJIT tables do not honor a `__len` metamethod here, so use
+`p.order` rather than `#p`. Complex roots are unsupported through the shared
+real-root solver.
+
+### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
 
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
 results are `float64`). `chebval` evaluates with Clenshaw's algorithm, accepts scalar/table/tensor
