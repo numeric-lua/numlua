@@ -16218,6 +16218,116 @@ function numlua.einsum_path(subscripts, ...)
   return {}, "einsum_path: single operand -> " .. output_spec
 end
 
+numlua.lib.array_utils = {}
+
+function numlua.lib.array_utils.normalize_axis_index(axis, ndim, message_prefix)
+  if type(ndim) ~= "number" or ndim ~= ndim or ndim % 1 ~= 0 or ndim < 0 then
+    error("numlua.lib.array_utils.normalize_axis_index: ndim must be a " ..
+      "non-negative integer", 2)
+  end
+  if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 or axis == 0 then
+    error("numlua.lib.array_utils.normalize_axis_index: axis must be a " ..
+      "non-zero integer", 2)
+  end
+  local normalized = axis < 0 and ndim + axis + 1 or axis
+  if normalized < 1 or normalized > ndim then
+    local prefix = message_prefix ~= nil and tostring(message_prefix) ..
+      ": " or ""
+    error(prefix .. "numlua.lib.array_utils.normalize_axis_index: axis is " ..
+      "out of bounds for array of dimension " .. ndim, 2)
+  end
+  return normalized
+end
+
+function numlua.lib.array_utils.normalize_axis_tuple(axis, ndim, argname,
+    allow_duplicate)
+  if argname ~= nil and type(argname) ~= "string" then
+    error("numlua.lib.array_utils.normalize_axis_tuple: argname must be a " ..
+      "string or nil", 2)
+  end
+  if allow_duplicate ~= nil and type(allow_duplicate) ~= "boolean" then
+    error("numlua.lib.array_utils.normalize_axis_tuple: allow_duplicate " ..
+      "must be a boolean or nil", 2)
+  end
+  local values
+  if type(axis) == "number" then
+    values = { axis }
+  elseif type(axis) == "table" then
+    values = axis
+  else
+    error("numlua.lib.array_utils.normalize_axis_tuple: axis must be a " ..
+      "number or table", 2)
+  end
+  local result, seen = {}, {}
+  local prefix = argname ~= nil and argname or nil
+  for index = 1, #values do
+    local normalized = numlua.lib.array_utils.normalize_axis_index(
+      values[index], ndim, prefix)
+    if seen[normalized] and not allow_duplicate then
+      error("numlua.lib.array_utils.normalize_axis_tuple: repeated axis '" ..
+        (argname or "axis") .. "'", 2)
+    end
+    seen[normalized] = true
+    result[index] = normalized
+  end
+  return result
+end
+
+function numlua.lib.array_utils.byte_bounds(t)
+  t = shape_array_like(t, "byte_bounds")
+  return npy.byte_bounds(t)
+end
+
+function numlua.may_share_memory(a, b)
+  a = shape_array_like(a, "may_share_memory")
+  b = shape_array_like(b, "may_share_memory")
+  if a:numel() == 0 or b:numel() == 0 then return false end
+  local low_a, high_a = npy._memory_bounds(a)
+  local low_b, high_b = npy._memory_bounds(b)
+  return low_a < high_b and low_b < high_a
+end
+
+function numlua.shares_memory(a, b)
+  a = shape_array_like(a, "shares_memory")
+  b = shape_array_like(b, "shares_memory")
+  if a:numel() == 0 or b:numel() == 0 then return false end
+  local low_a, high_a, base_a, size_a = npy._memory_bounds(a)
+  local low_b, high_b, base_b, size_b = npy._memory_bounds(b)
+  if not (low_a < high_b and low_b < high_a) then return false end
+  if (a:is_contiguous() and b:is_contiguous()) or
+      a:numel() * b:numel() > 4096 then
+    return true
+  end
+  local function addresses(t, base, itemsize)
+    local result = { base }
+    for dim = 1, t:dim() do
+      local stride = t:stride(dim) * itemsize
+      local size = t:size(dim)
+      if size > 1 then
+        local expanded = {}
+        for index = 1, #result do
+          local start = result[index]
+          for value = 0, size - 1 do
+            expanded[#expanded + 1] = start + value * stride
+          end
+        end
+        result = expanded
+      end
+    end
+    return result
+  end
+  local entries_a = addresses(a, base_a, size_a)
+  local entries_b = addresses(b, base_b, size_b)
+  for i = 1, #entries_a do
+    local start_a, end_a = entries_a[i], entries_a[i] + size_a
+    for j = 1, #entries_b do
+      local start_b, end_b = entries_b[j], entries_b[j] + size_b
+      if start_a < end_b and start_b < end_a then return true end
+    end
+  end
+  return false
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"

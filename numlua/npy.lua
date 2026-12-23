@@ -950,4 +950,29 @@ function npy.tofile(target, tensor, options)
   return true
 end
 
+function npy._memory_bounds(t)
+  if not torch.is_tensor(t) then
+    error("numlua.byte_bounds: expects a tensor", 3)
+  end
+  local pointer = lib.lt_data_ptr(t.h)
+  if pointer == nil then
+    error("numlua.byte_bounds: failed to read tensor pointer", 3)
+  end
+  local base = tonumber(ffi.cast("uintptr_t", pointer))
+  local itemsize = t:element_size()
+  local low, high = base, base
+  for dim = 1, t:dim() do
+    local stride = t:stride(dim) * itemsize
+    local extent = (t:size(dim) - 1) * stride
+    if extent < 0 then low = low + extent else high = high + extent end
+  end
+  high = high + itemsize
+  return low, high, base, itemsize
+end
+
+function npy.byte_bounds(t)
+  local low, high = npy._memory_bounds(t)
+  return low, high
+end
+
 return npy

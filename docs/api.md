@@ -1842,7 +1842,26 @@ defaults to the input offset. Bounds are not checked, matching NumPy's
 `sliding_window_view`, `broadcast_to`, `broadcast_arrays`, and
 `broadcast_shapes` aliases.
 
-### `numlua.sliding_window_view(t, window[, axis])`
+### `numlua.lib.array_utils.normalize_axis_index(axis, ndim[, message_prefix])`, `normalize_axis_tuple(axis, ndim[, argname[, allow_duplicate]])`, `byte_bounds(t)`
+
+Axis normalization uses the facade's 1-based convention: `normalize_axis_index`
+accepts a non-zero axis (negative counts from the end) and returns the
+normalized 1-based axis; `normalize_axis_tuple` accepts a number or table,
+returns a table of normalized axes, and rejects duplicates unless
+`allow_duplicate` is true. `byte_bounds(t)` returns the low/high byte
+addresses of a contiguous tensor/table/number (via luatorch's pointer helper);
+non-contiguous views require materializing with `contiguous()` first.
+
+### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`
+
+`may_share_memory` checks whether the byte-bound intervals of two contiguous
+tensors overlap (conservative). `shares_memory` returns false immediately for
+disjoint bounds, handles contiguous operands exactly, enumerates element
+intervals for small strided cases, and conservatively reports true for large
+overlapping non-contiguous cases. Non-contiguous operands need materialization
+before byte-range inspection.
+
+### `numlua.sliding_window_view(t, window[, axis])`### `numlua.sliding_window_view(t, window[, axis])`
 
 Builds a materialized tensor of overlapping windows. `window` may be a
 positive integer or a table of window sizes; `axis` may be a number or a table
