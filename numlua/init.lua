@@ -16965,6 +16965,150 @@ function numlua.testing.assert_raises(callback, ...)
   return tostring(results[2])
 end
 
+function numlua.testing.assert_almost_equal(actual, desired, decimal)
+  decimal = decimal == nil and 7 or decimal
+  if type(decimal) ~= "number" or decimal ~= decimal then
+    error("numlua.testing.assert_almost_equal: decimal must be a number", 2)
+  end
+  local a = shape_array_like(actual, "testing.assert_almost_equal")
+  local b = shape_array_like(desired, "testing.assert_almost_equal")
+  local ashape, bshape = a:sizes(), b:sizes()
+  if #ashape ~= #bshape then
+    error("numlua.testing.assert_almost_equal: shapes are not equal", 2)
+  end
+  for index = 1, #ashape do
+    if ashape[index] ~= bshape[index] then
+      error("numlua.testing.assert_almost_equal: shapes are not equal", 2)
+    end
+  end
+  local atol = 1.5 * 10 ^ (-decimal)
+  if not numlua.allclose(a, b, 0, atol, false) then
+    error("numlua.testing.assert_almost_equal: arrays are not almost equal",
+      2)
+  end
+  return true
+end
+
+function numlua.testing.assert_array_less(x, y, options)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.testing.assert_array_less: options must be a table or nil",
+      2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "err_msg" and key ~= "strict" then
+      error("numlua.testing.assert_array_less: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  if options.err_msg ~= nil and type(options.err_msg) ~= "string" then
+    error("numlua.testing.assert_array_less: err_msg must be a string", 2)
+  end
+  if options.strict ~= nil and type(options.strict) ~= "boolean" then
+    error("numlua.testing.assert_array_less: strict must be boolean", 2)
+  end
+  local a = shape_array_like(x, "testing.assert_array_less")
+  local b = shape_array_like(y, "testing.assert_array_less")
+  if options.strict then
+    local ashape, bshape = a:sizes(), b:sizes()
+    if #ashape ~= #bshape then
+      error("numlua.testing.assert_array_less: shapes are not equal", 2)
+    end
+    for index = 1, #ashape do
+      if ashape[index] ~= bshape[index] then
+        error("numlua.testing.assert_array_less: shapes are not equal", 2)
+      end
+    end
+    if a:dtype() ~= b:dtype() then
+      error("numlua.testing.assert_array_less: dtypes are not equal", 2)
+    end
+  end
+  local less = a:lt(b):logical_or(a:ne(a):logical_and(b:ne(b)))
+  local ok, reduced = pcall(function() return less:all():item() ~= false end)
+  if not ok or not reduced then
+    local extra = options.err_msg and (": " .. options.err_msg) or ""
+    error("numlua.testing.assert_array_less: arrays are not ordered by less" ..
+      extra, 2)
+  end
+  return true
+end
+
+function numlua.testing.assert_string_equal(actual, desired)
+  if type(actual) ~= "string" then
+    error("numlua.testing.assert_string_equal: actual must be a string", 2)
+  end
+  if type(desired) ~= "string" then
+    error("numlua.testing.assert_string_equal: desired must be a string", 2)
+  end
+  if actual ~= desired then
+    error("numlua.testing.assert_string_equal: strings differ: '" ..
+      actual .. "' != '" .. desired .. "'", 2)
+  end
+  return true
+end
+
+function numlua.testing.assert_raises_regex(callback, pattern, ...)
+  if type(callback) ~= "function" then
+    error("numlua.testing.assert_raises_regex: callback must be a function",
+      2)
+  end
+  if type(pattern) ~= "string" then
+    error("numlua.testing.assert_raises_regex: pattern must be a string", 2)
+  end
+  local results = { pcall(callback, ...) }
+  if results[1] then
+    error("numlua.testing.assert_raises_regex: callback did not raise an " ..
+      "error", 2)
+  end
+  local message = tostring(results[2])
+  if message:find(pattern) == nil then
+    error("numlua.testing.assert_raises_regex: error message '" .. message ..
+      "' does not match pattern '" .. pattern .. "'", 2)
+  end
+  return message
+end
+
+function numlua.testing.assert_approx_equal(actual, desired, significant)
+  local function number(value, label)
+    if type(value) == "number" then return value end
+    if torch.is_tensor(value) and value:numel() == 1 then
+      return value:item()
+    end
+    error("numlua.testing.assert_approx_equal: " .. label ..
+      " must be a scalar number", 3)
+  end
+  actual = number(actual, "actual")
+  desired = number(desired, "desired")
+  significant = significant == nil and 7 or significant
+  if type(significant) ~= "number" or significant ~= significant or
+      significant % 1 ~= 0 or significant < 1 then
+    error("numlua.testing.assert_approx_equal: significant must be a " ..
+      "positive integer", 2)
+  end
+  if desired == actual then return true end
+  local function is_nan(v) return v ~= v end
+  local function is_finite(v) return v == v and v ~= math.huge and
+    v ~= -math.huge end
+  if not (is_finite(actual) and is_finite(desired)) then
+    if is_nan(actual) and is_nan(desired) then return true end
+    error("numlua.testing.assert_approx_equal: items are not equal to " ..
+      significant .. " significant digits", 2)
+  end
+  local scale = 0.5 * (math.abs(desired) + math.abs(actual))
+  if scale > 0 then
+    scale = 10 ^ math.floor(math.log(scale) / math.log(10))
+  else
+    scale = 1
+  end
+  local sc_desired = scale ~= 0 and desired / scale or 0
+  local sc_actual = scale ~= 0 and actual / scale or 0
+  if math.abs(sc_desired - sc_actual) >= 10 ^ (-(significant - 1)) then
+    error("numlua.testing.assert_approx_equal: items are not equal to " ..
+      significant .. " significant digits", 2)
+  end
+  return true
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"

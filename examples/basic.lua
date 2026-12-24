@@ -292,6 +292,8 @@ print("poly1d: " .. numlua.poly1d({ 1, 2, 3 })(2):item())
 print("poly1d reverse: " .. (2 + numlua.poly1d({ 1, 2, 3 }))[0])
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
+print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
+  1, 1.00000001)))
 local fit_c, fit_res, fit_rank = numlua.polynomial.chebyshev.chebfit(
   { 0, 1, -1 }, { 1, 3, 3 }, 1, { full = true })
 print("chebfit rank: " .. fit_rank:item())

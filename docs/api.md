@@ -3061,6 +3061,32 @@ Asserts exact shape equality and absolute closeness with tolerance
 Calls `callback` with forwarded arguments and returns the error message string
 when an error is raised; raises when the callback succeeds or is not a function.
 
+### `numlua.testing.assert_almost_equal(actual, desired[, decimal])`
+
+Checks shape equality and absolute tolerance `1.5 * 10^-decimal` (`decimal`
+defaults to `7`), returning `true` or raising.
+
+### `numlua.testing.assert_array_less(x, y[, options])`
+
+Checks all elements of `x` are strictly less than corresponding `y` elements
+(NaN in the same positions is accepted). Options: `err_msg` and `strict`
+(requires matching shape and dtype).
+
+### `numlua.testing.assert_string_equal(actual, desired)`
+
+Asserts two Lua strings are equal, returning `true` or raising on mismatch or
+non-string input.
+
+### `numlua.testing.assert_raises_regex(callback, pattern, ...)`
+
+Runs `callback` with forwarded arguments, requires an error whose message
+matches the Lua pattern `pattern`, and returns the error message string.
+
+### `numlua.testing.assert_approx_equal(actual, desired[, significant])`
+
+Asserts scalar numeric values agree to `significant` digits (default `7`),
+handling matching NaNs/infinities and returning `true` or raising.
+
 ## Errors
 
 Invalid arguments raise ordinary Lua errors with a `numlua.<function>:` prefix
