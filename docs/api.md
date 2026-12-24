@@ -3036,7 +3036,32 @@ including Lua/LuaJIT versions, OS/architecture, `memory_kb`, and (when
 available) tensor memory statistics. `get_include()` returns the directory
 containing the loaded `numlua/init.lua` as a header-path compatibility helper.
 
-## Errors## Errors
+## Testing helpers
+
+### `numlua.testing.assert_equal(actual, desired[, options])`, `assert_array_equal(actual, desired[, options])`
+
+Assert equality of array-like values, returning `true` on success and raising a
+`numlua.testing.*` error on mismatch. Shapes must match exactly. Options:
+`equal_nan` (default `true`, treats NaNs as equal), `strict` (default `false`,
+also requires identical dtypes), and `err_msg` (string appended to errors).
+
+### `numlua.testing.assert_allclose(actual, desired[, options])`
+
+Asserts elementwise closeness via `allclose`, returning `true` or raising.
+Options: `rtol` (default `1e-7`), `atol` (default `0`), `equal_nan` (default
+`true`), and `err_msg`.
+
+### `numlua.testing.assert_array_almost_equal(actual, desired[, decimal])`
+
+Asserts exact shape equality and absolute closeness with tolerance
+`1.5 * 10^-decimal` (`decimal` defaults to `6`), returning `true` or raising.
+
+### `numlua.testing.assert_raises(callback, ...)`
+
+Calls `callback` with forwarded arguments and returns the error message string
+when an error is raised; raises when the callback succeeds or is not a function.
+
+## Errors
 
 Invalid arguments raise ordinary Lua errors with a `numlua.<function>:` prefix
 where the facade validates them. Errors from luatorch/ATen regarding shape,

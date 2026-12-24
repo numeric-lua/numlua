@@ -9,13 +9,15 @@
   polynomial helpers accept poly1d operands.
 - Add poly1d reverse scalar arithmetic, coefficient assignment, and polyval
   composition.
+- Add numlua.testing assertion helpers.
 
 ### Tests
 
-- 1701 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1706 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
-  `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition.
+  `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
+  `test_testing_helpers.lua` covers numlua.testing assertions.
 
 ## [0.31.0] — 2026-12-23
 

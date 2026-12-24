@@ -16841,6 +16841,130 @@ function numlua._polyfit_solve(matrix, values, options)
     singular, rcond
 end
 
+numlua.testing = {}
+
+function numlua.testing.assert_array_equal(actual, desired, options)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.testing.assert_array_equal: options must be a table or nil",
+      2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "equal_nan" and key ~= "strict" and key ~= "err_msg" then
+      error("numlua.testing.assert_array_equal: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  if options.equal_nan ~= nil and type(options.equal_nan) ~= "boolean" then
+    error("numlua.testing.assert_array_equal: equal_nan must be boolean",
+      2)
+  end
+  if options.strict ~= nil and type(options.strict) ~= "boolean" then
+    error("numlua.testing.assert_array_equal: strict must be boolean", 2)
+  end
+  if options.err_msg ~= nil and type(options.err_msg) ~= "string" then
+    error("numlua.testing.assert_array_equal: err_msg must be a string", 2)
+  end
+  local a = shape_array_like(actual, "testing.assert_array_equal")
+  local b = shape_array_like(desired, "testing.assert_array_equal")
+  local function fail(message)
+    local extra = options.err_msg and (": " .. options.err_msg) or ""
+    error("numlua.testing.assert_array_equal: " .. message .. extra, 2)
+  end
+  local ashape, bshape = a:sizes(), b:sizes()
+  if #ashape ~= #bshape then fail("shapes are not equal") end
+  for index = 1, #ashape do
+    if ashape[index] ~= bshape[index] then fail("shapes are not equal") end
+  end
+  if options.strict and a:dtype() ~= b:dtype() then
+    fail("dtypes are not equal")
+  end
+  local nan_equal = options.equal_nan
+  if nan_equal == nil then nan_equal = true end
+  if not numlua.array_equal(a, b, nan_equal) then
+    fail("arrays are not equal")
+  end
+  return true
+end
+
+function numlua.testing.assert_equal(actual, desired, options)
+  return numlua.testing.assert_array_equal(actual, desired, options)
+end
+
+function numlua.testing.assert_allclose(actual, desired, options)
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.testing.assert_allclose: options must be a table or nil",
+      2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "rtol" and key ~= "atol" and key ~= "equal_nan" and
+        key ~= "err_msg" then
+      error("numlua.testing.assert_allclose: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  local rtol = options.rtol == nil and 1e-7 or options.rtol
+  local atol = options.atol == nil and 0 or options.atol
+  if type(rtol) ~= "number" or rtol ~= rtol or rtol < 0 then
+    error("numlua.testing.assert_allclose: rtol must be non-negative", 2)
+  end
+  if type(atol) ~= "number" or atol ~= atol or atol < 0 then
+    error("numlua.testing.assert_allclose: atol must be non-negative", 2)
+  end
+  if options.equal_nan ~= nil and type(options.equal_nan) ~= "boolean" then
+    error("numlua.testing.assert_allclose: equal_nan must be boolean", 2)
+  end
+  if options.err_msg ~= nil and type(options.err_msg) ~= "string" then
+    error("numlua.testing.assert_allclose: err_msg must be a string", 2)
+  end
+  local nan_equal = options.equal_nan
+  if nan_equal == nil then nan_equal = true end
+  if not numlua.allclose(actual, desired, rtol, atol, nan_equal) then
+    local extra = options.err_msg and (": " .. options.err_msg) or ""
+    error("numlua.testing.assert_allclose: arrays are not close" .. extra, 2)
+  end
+  return true
+end
+
+function numlua.testing.assert_array_almost_equal(actual, desired, decimal)
+  decimal = decimal == nil and 6 or decimal
+  if type(decimal) ~= "number" or decimal ~= decimal then
+    error("numlua.testing.assert_array_almost_equal: decimal must be a " ..
+      "number", 2)
+  end
+  local a = shape_array_like(actual, "testing.assert_array_almost_equal")
+  local b = shape_array_like(desired, "testing.assert_array_almost_equal")
+  local ashape, bshape = a:sizes(), b:sizes()
+  if #ashape ~= #bshape then
+    error("numlua.testing.assert_array_almost_equal: shapes are not equal",
+      2)
+  end
+  for index = 1, #ashape do
+    if ashape[index] ~= bshape[index] then
+      error("numlua.testing.assert_array_almost_equal: shapes are not equal",
+        2)
+    end
+  end
+  local atol = 1.5 * 10 ^ (-decimal)
+  if not numlua.allclose(a, b, 0, atol, false) then
+    error("numlua.testing.assert_array_almost_equal: arrays are not almost " ..
+      "equal", 2)
+  end
+  return true
+end
+
+function numlua.testing.assert_raises(callback, ...)
+  if type(callback) ~= "function" then
+    error("numlua.testing.assert_raises: callback must be a function", 2)
+  end
+  local results = { pcall(callback, ...) }
+  if results[1] then
+    error("numlua.testing.assert_raises: callback did not raise an error", 2)
+  end
+  return tostring(results[2])
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"
