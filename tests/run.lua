@@ -355,6 +355,7 @@ local files = {
   "test_arrayterator_flatiter.lua",
   "test_npzfile_version.lua",
   "test_random_generator.lua",
+  "test_random_generator_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

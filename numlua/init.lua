@@ -17535,6 +17535,127 @@ function numlua._generator_mt.seed(self, seed)
   numlua._rng.state = saved
 end
 
+function numlua._generator_mt.standard_gamma(self, shape, size)
+  return self:_invoke(random_api.standard_gamma, shape, size)
+end
+
+function numlua._generator_mt.chisquare(self, df, size)
+  return self:_invoke(random_api.chisquare, df, size)
+end
+
+function numlua._generator_mt.standard_exponential(self, size)
+  return self:_invoke(random_api.standard_exponential, size)
+end
+
+function numlua._generator_mt.logistic(self, loc, scale, size)
+  return self:_invoke(random_api.logistic, loc, scale, size)
+end
+
+function numlua._generator_mt.laplace(self, loc, scale, size)
+  return self:_invoke(random_api.laplace, loc, scale, size)
+end
+
+function numlua._generator_mt.rayleigh(self, scale, size)
+  return self:_invoke(random_api.rayleigh, scale, size)
+end
+
+function numlua._generator_mt.gumbel(self, loc, scale, size)
+  return self:_invoke(random_api.gumbel, loc, scale, size)
+end
+
+function numlua._generator_mt.standard_cauchy(self, size)
+  return self:_invoke(random_api.standard_cauchy, size)
+end
+
+function numlua._generator_mt.standard_t(self, df, size)
+  return self:_invoke(random_api.standard_t, df, size)
+end
+
+function numlua._generator_mt.f(self, dfn, dfd, size)
+  return self:_invoke(random_api.f, dfn, dfd, size)
+end
+
+function numlua._generator_mt.pareto(self, shape, size)
+  return self:_invoke(random_api.pareto, shape, size)
+end
+
+function numlua._generator_mt.weibull(self, shape, size)
+  return self:_invoke(random_api.weibull, shape, size)
+end
+
+function numlua._generator_mt.lognormal(self, mean, sigma, size)
+  return self:_invoke(random_api.lognormal, mean, sigma, size)
+end
+
+function numlua._generator_mt.triangular(self, left, mode, right, size)
+  return self:_invoke(random_api.triangular, left, mode, right, size)
+end
+
+function numlua._generator_mt.vonmises(self, mu, kappa, size)
+  return self:_invoke(random_api.vonmises, mu, kappa, size)
+end
+
+function numlua._generator_mt.wald(self, mean, scale, size)
+  return self:_invoke(random_api.wald, mean, scale, size)
+end
+
+function numlua._generator_mt.power(self, shape, size)
+  return self:_invoke(random_api.power, shape, size)
+end
+
+function numlua._generator_mt.dirichlet(self, alpha, size)
+  return self:_invoke(random_api.dirichlet, alpha, size)
+end
+
+function numlua._generator_mt.multinomial(self, trials, probabilities, size)
+  return self:_invoke(random_api.multinomial, trials, probabilities, size)
+end
+
+function numlua._generator_mt.multivariate_normal(self, mean, covariance, size)
+  return self:_invoke(random_api.multivariate_normal, mean, covariance, size)
+end
+
+function numlua._generator_mt.multivariate_hypergeometric(self, colors,
+    samples, size)
+  return self:_invoke(random_api.multivariate_hypergeometric, colors, samples,
+    size)
+end
+
+function numlua._generator_mt.hypergeometric(self, good, bad, samples, size)
+  return self:_invoke(random_api.hypergeometric, good, bad, samples, size)
+end
+
+function numlua._generator_mt.zipf(self, shape, size)
+  return self:_invoke(random_api.zipf, shape, size)
+end
+
+function numlua._generator_mt.logseries(self, probability, size)
+  return self:_invoke(random_api.logseries, probability, size)
+end
+
+function numlua._generator_mt.negative_binomial(self, successes, probability,
+    size)
+  return self:_invoke(random_api.negative_binomial, successes, probability,
+    size)
+end
+
+function numlua._generator_mt.noncentral_chisquare(self, df, noncentrality,
+    size)
+  return self:_invoke(random_api.noncentral_chisquare, df, noncentrality, size)
+end
+
+function numlua._generator_mt.noncentral_f(self, dfn, dfd, noncentrality, size)
+  return self:_invoke(random_api.noncentral_f, dfn, dfd, noncentrality, size)
+end
+
+function numlua._generator_mt.random_integers(self, low, high, size)
+  return self:_invoke(random_api.random_integers, low, high, size)
+end
+
+function numlua._generator_mt.tomaxint(self, size)
+  return self:_invoke(random_api.tomaxint, size)
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"

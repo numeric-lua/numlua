@@ -15,10 +15,11 @@
 - Add lib.Arrayterator buffered iteration and flatiter helpers.
 - Add lib.npyio.NpzFile wrapper and version metadata aliases.
 - Add random.default_rng independent Generator object.
+- Add remaining Generator distribution wrapper methods.
 
 ### Tests
 
-- 1726 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1731 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -26,7 +27,8 @@
   `test_testing_helpers_more.lua` covers additional testing helpers;
   `test_arrayterator_flatiter.lua` covers Arrayterator/flatiter iteration;
   `test_npzfile_version.lua` covers NpzFile/version metadata;
-  `test_random_generator.lua` covers default_rng/Generator methods.
+  `test_random_generator.lua` covers default_rng/Generator methods;
+  `test_random_generator_more.lua` covers remaining Generator distributions.
 
 ## [0.31.0] — 2026-12-23
 

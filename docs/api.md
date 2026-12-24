@@ -2440,8 +2440,15 @@ dtype]]]])`, `rng:bytes(length)`, `rng:normal(loc, scale, size)`,
 `rng:geometric(probability, size)`, `rng:choice(source[, size[, replace[,
 probabilities]]])`, `rng:shuffle(t[, axis])` (1-D only),
 `rng:permutation(source)`, `rng:get_state()`, `rng:set_state(state)`, and
-`rng:seed(seed)`. Calls temporarily swap the global PRNG state so each
-Generator advances independently.
+`rng:seed(seed)`. It also exposes the remaining distribution wrappers:
+`standard_gamma`, `chisquare`, `standard_exponential`, `logistic`, `laplace`,
+`rayleigh`, `gumbel`, `standard_cauchy`, `standard_t`, `f`, `pareto`, `weibull`,
+`lognormal`, `triangular`, `vonmises`, `wald`, `power`, `dirichlet`,
+`multinomial`, `multivariate_normal`, `multivariate_hypergeometric`,
+`hypergeometric`, `zipf`, `logseries`, `negative_binomial`,
+`noncentral_chisquare`, `noncentral_f`, `random_integers`, and `tomaxint`.
+Calls temporarily swap the global PRNG state so each Generator advances
+independently.
 
 ## NumPy `.npy` / `.npz` I/O## NumPy `.npy` / `.npz` I/O
 
