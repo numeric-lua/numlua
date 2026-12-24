@@ -1,0 +1,80 @@
+--
+-- Legacy polyfit full/rcond/cov/unscaled/2-D y and poly1d interop.
+--
+
+local numlua = require("numlua")
+
+test("polyfit full returns rcond as fifth value", function()
+  local c, residuals, rank, singular, rcond = numlua.polyfit(
+    { 0, 1, 2, 3 }, { 0, 1, 4, 9 }, 2, nil, true)
+  assert_tensor(c, { 1, 0, 0 }, 1e-6)
+  assert_near(residuals:item(), 0, 1e-12)
+  assert_eq(rank:item(), 3)
+  assert_eq(singular:numel(), 3)
+  assert_eq(rcond, 1e-15)
+  local c2, r2, rank2, s2, rc2 = numlua.polyfit(
+    { 0, 1, 2, 3 }, { 0, 1, 4, 9 }, 2, 1e-12, true)
+  assert_eq(rc2, 1e-12)
+  assert_eq(rank2:item(), 3)
+  assert_eq(s2:numel(), 3)
+end)
+
+test("polyfit full takes precedence over cov", function()
+  local c, residuals, rank, singular, rcond = numlua.polyfit(
+    { 0, 1, 2, 3 }, { 1, 3, 5, 7 }, 1, nil, true, nil, true)
+  assert_tensor(c, { 2, 1 }, 1e-6)
+  assert_near(residuals:item(), 0, 1e-12)
+  assert_eq(rank:item(), 2)
+  assert_eq(singular:numel(), 2)
+  assert_eq(rcond, 1e-15)
+end)
+
+test("polyfit cov supports unscaled and rejects unknown", function()
+  local c, covariance = numlua.polyfit(
+    { 0, 1, 2, 3 }, { 1, 3, 5, 7 }, 1, nil, false, nil, "unscaled")
+  assert_tensor(c, { 2, 1 }, 1e-6)
+  assert_shape(covariance, { 2, 2 })
+  assert_near(covariance:get(1, 1), 0.2, 1e-9)
+  assert_error(function()
+    numlua.polyfit({ 0, 1, 2, 3 }, { 1, 3, 5, 7 }, 1, nil, false, nil, "bad")
+  end, "unscaled")
+end)
+
+test("polyfit supports 2-D y columns", function()
+  local x = { 0, 1, 2, 3 }
+  local y = { { 1, 3 }, { 2, 3 }, { 3, 3 }, { 4, 3 } }
+  local coefficients = numlua.polyfit(x, y, 1)
+  assert_shape(coefficients, { 2, 2 })
+  assert_near(coefficients:get(1, 1), 1, 1e-6)
+  assert_near(coefficients:get(2, 1), 1, 1e-6)
+  assert_near(coefficients:get(1, 2), 0, 1e-6)
+  assert_near(coefficients:get(2, 2), 3, 1e-6)
+  local c, residuals, rank = numlua.polyfit(x, y, 1, nil, true)
+  assert_shape(c, { 2, 2 })
+  assert_shape(residuals, { 2 })
+  assert_near(residuals:totable(), { 0, 0 }, 1e-9)
+  assert_eq(rank:item(), 2)
+  local c2, covariance = numlua.polyfit(x, y, 1, nil, false, nil, true)
+  assert_shape(c2, { 2, 2 })
+  assert_shape(covariance, { 2, 2, 2 })
+  assert_error(function()
+    numlua.polyfit(x, { { 1, 2, 3 } }, 1)
+  end, "same length")
+end)
+
+test("legacy polynomial helpers accept poly1d operands", function()
+  local p = numlua.poly1d({ 1, 2, 3 })
+  local q = numlua.poly1d({ 1, 1 })
+  assert_near(numlua.polyval(p, 2):item(), 11, 1e-9)
+  local roots = numlua.roots(numlua.poly1d({ 1, 0, -1 })):totable()
+  table.sort(roots)
+  assert_near(roots, { -1, 1 }, 1e-5)
+  assert_tensor(numlua.polyadd(p, q), { 1, 3, 4 })
+  assert_tensor(numlua.polysub(p, q), { 1, 1, 2 })
+  assert_tensor(numlua.polymul(p, q), { 1, 3, 5, 3 })
+  local quotient, remainder = numlua.polydiv(numlua.polymul(p, q), q)
+  assert_tensor(quotient, { 1, 2, 3 }, 1e-9)
+  assert_tensor(remainder, { 0 }, 1e-9)
+  assert_tensor(numlua.polyder(p), { 2, 2 })
+  assert_near(numlua.polyint(p):totable(), { 1 / 3, 1, 3, 0 }, 1e-9)
+end)

@@ -674,23 +674,27 @@ numlua.unwrap(numlua.array({ 0, 3.5, 7 })) -- {0, -2.7832, -5.5664}
 ### `numlua.polyval(coefficients, x)`
 
 Evaluates a polynomial with descending-degree coefficients using Horner's
-rule. `coefficients` is a 1-D tensor or table; `x` may be a number, tensor, or
-table and keeps its shape. Two `float32` operands produce `float32`; other
+rule. `coefficients` is a 1-D tensor, table, or `poly1d` object; `x` may be a
+number, tensor, or table and keeps its shape. Two `float32` operands produce `float32`; other
 combinations produce `float64`.
 
 ### `numlua.polyfit(x, y, degree[, rcond[, full[, w[, cov]]]])`
 
-Least-squares polynomial fit of 1-D `x`/`y`, returning descending-degree
-`float64` coefficients. `degree` must be a non-negative integer smaller than
-the number of points. The optional arguments follow NumPy's order: `rcond`
-controls the SVD cutoff, `full` also returns `residuals, rank, singular_values`,
-`w` supplies observation weights, and `cov` returns the coefficient covariance
-matrix (or adds it after the `full` results).
+Least-squares polynomial fit of 1-D `x` and 1-D or 2-D `y`, returning
+descending-degree `float64` coefficients (a vector for 1-D `y`, or an
+`(degree+1, columns)` matrix for 2-D `y`). `degree` must be a non-negative
+integer smaller than the number of points. The optional arguments follow
+NumPy's order: `rcond` controls the SVD cutoff, `full` also returns
+`residuals, rank, singular_values, rcond` (and takes precedence over `cov`),
+`w` supplies observation weights, and `cov` accepts `true`, `false`, or
+`"unscaled"` and returns the coefficient covariance matrix (for 2-D `y`,
+shape `(degree+1, degree+1, columns)`).
 
 ### `numlua.roots(coefficients)`
 
-Returns the real roots of a descending-coefficient polynomial. Complex roots
-raise a `numlua.roots: complex roots are not supported` error.
+Returns the real roots of a descending-coefficient polynomial (tensor, table,
+or `poly1d`). Complex roots raise a `numlua.roots: complex roots are not
+supported` error.
 
 ### `numlua.poly(roots)`
 
@@ -701,14 +705,16 @@ the given 1-D roots. An empty root sequence returns `{1}`.
 
 Descending-coefficient polynomial arithmetic. `numlua.polyadd`/`numlua.polysub` align the
 leading degrees, `numlua.polymul` convolves coefficients, and `numlua.polydiv`
-returns quotient and remainder. Inputs are 1-D tensors or tables; results are
-`float64` and trim exact leading zeros. A zero divisor raises an error.
+returns quotient and remainder. Inputs are 1-D tensors, tables, or `poly1d`
+objects; results are `float64` and trim exact leading zeros. A zero divisor
+raises an error.
 
 ### `numlua.polyder(coefficients[, order])`, `numlua.polyint(coefficients[, constant])`
 
-Differentiate or integrate descending-degree coefficients. `order` is a
-non-negative integer (default `1`); `constant` is the integration constant
-(default `0`). Results are `float64` with exact leading zeros trimmed.
+Differentiate or integrate descending-degree coefficients (tensors, tables,
+or `poly1d` objects). `order` is a non-negative integer (default `1`);
+`constant` is the integration constant (default `0`). Results are `float64`
+with exact leading zeros trimmed.
 
 ### `numlua.poly1d(coefficients[, r[, variable]])`
 

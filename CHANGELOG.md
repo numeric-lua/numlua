@@ -5,11 +5,14 @@
 ### Added
 
 - Add full=true least-squares diagnostics to polynomial-module fits.
+- Legacy polyfit full returns rcond, supports cov="unscaled" and 2-D y; legacy
+  polynomial helpers accept poly1d operands.
 
 ### Tests
 
-- 1691 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
-  `test_fit_full.lua` covers polynomial-module fit full diagnostics.
+- 1696 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_fit_full.lua` covers polynomial-module fit full diagnostics;
+  `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop.
 
 ## [0.31.0] — 2026-12-23
 

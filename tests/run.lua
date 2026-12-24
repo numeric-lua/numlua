@@ -348,6 +348,7 @@ local files = {
   "test_io_compat_options.lua",
   "test_poly1d.lua",
   "test_fit_full.lua",
+  "test_polyfit_legacy_more.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

@@ -5536,6 +5536,10 @@ local function polynomial_coefficients(value, name)
     end
     return value
   end
+  if type(value) == "table" and numlua._poly1d_mt ~= nil and
+      getmetatable(value) == numlua._poly1d_mt then
+    return value._c
+  end
   if type(value) == "table" then
     local ok, converted = pcall(torch.tensor, value)
     if not ok then
@@ -5589,7 +5593,7 @@ end
 -- descending-degree order.  It uses the existing Vandermonde and SVD least
 -- squares helpers, so no new solver lives here.
 function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
-  local function vector(value)
+  local function xvector(value)
     if torch.is_tensor(value) then
       if value:dim() ~= 1 then
         error("numlua.polyfit expects 1-D x and y", 2)
@@ -5605,12 +5609,29 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
     error("numlua.polyfit expects 1-D x and y tensors or tables", 2)
   end
 
-  x = vector(x)
-  y = vector(y)
-  if x:numel() ~= y:numel() then
+  local function yarray(value)
+    if torch.is_tensor(value) then
+      if value:dim() ~= 1 and value:dim() ~= 2 then
+        error("numlua.polyfit expects 1-D or 2-D y", 2)
+      end
+      return value:to("float64")
+    elseif type(value) == "table" then
+      local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
+      if not ok or (converted:dim() ~= 1 and converted:dim() ~= 2) then
+        error("numlua.polyfit expects numeric 1-D or 2-D y", 2)
+      end
+      return converted
+    end
+    error("numlua.polyfit expects 1-D or 2-D y tensors or tables", 2)
+  end
+
+  x = xvector(x)
+  y = yarray(y)
+  if x:numel() ~= y:size(1) then
     error("numlua.polyfit: x and y must have the same length", 2)
   end
-  if type(degree) ~= "number" or degree % 1 ~= 0 or degree < 0 then
+  if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+      degree < 0 then
     error("numlua.polyfit: degree must be a non-negative integer", 2)
   end
   if x:numel() <= degree then
@@ -5619,11 +5640,12 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
   if full ~= nil and type(full) ~= "boolean" then
     error("numlua.polyfit: full must be a boolean or nil", 2)
   end
-  if covariance ~= nil and type(covariance) ~= "boolean" then
-    error("numlua.polyfit: cov must be a boolean or nil", 2)
+  if covariance ~= nil and covariance ~= true and covariance ~= false and
+      covariance ~= "unscaled" then
+    error("numlua.polyfit: cov must be a boolean, 'unscaled', or nil", 2)
   end
   rcond = rcond or 1e-15
-  if type(rcond) ~= "number" or rcond < 0 then
+  if type(rcond) ~= "number" or rcond ~= rcond or rcond < 0 then
     error("numlua.polyfit: rcond must be non-negative or nil", 2)
   end
 
@@ -5650,7 +5672,11 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
     end
     local scale = values:sqrt()
     design = design:mul(scale:reshape({ x:numel(), 1 }))
-    target = y:mul(scale)
+    if y:dim() == 1 then
+      target = y:mul(scale)
+    else
+      target = y:mul(scale:reshape({ x:numel(), 1 }))
+    end
   end
 
   local u, singular, vh = linalg.svd(design, false)
@@ -5664,34 +5690,43 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
   local coefficients = numlua.flip(ascending, 1)
   local residuals = torch.empty({ 0 }, { dtype = "float64" })
   if rank == degree + 1 and x:numel() > degree + 1 then
-    residuals = design:matmul(ascending):sub(target):pow(2):sum():reshape({})
+    local difference = design:matmul(ascending):sub(target):pow(2)
+    if y:dim() == 1 then
+      residuals = difference:sum():reshape({})
+    else
+      residuals = difference:sum(1):reshape({ y:size(2) })
+    end
   end
 
-  local coefficient_covariance
+  if full then
+    return coefficients, residuals, torch.tensor(rank, { dtype = "int64" }),
+      singular, rcond
+  end
   if covariance then
     if rank ~= degree + 1 or x:numel() <= degree + 1 then
       error("numlua.polyfit: covariance requires a full-rank fit with " ..
         "more points than coefficients", 2)
     end
     local normal = design:t():matmul(design)
-    coefficient_covariance = linalg.inv(normal):mul(
-      residuals:item() / (x:numel() - degree - 1))
-    coefficient_covariance = numlua.flip(
-      numlua.flip(coefficient_covariance, 1), 2)
-  end
-
-  if full then
-    local rank_tensor = torch.tensor(rank, { dtype = "int64" })
-    if covariance then
-      return coefficients, residuals, rank_tensor, singular,
-        coefficient_covariance
+    local base = numlua.flip(numlua.flip(linalg.inv(normal), 1), 2)
+    if y:dim() == 1 then
+      local factor = covariance == "unscaled" and 1 or
+        residuals:item() / (x:numel() - degree - 1)
+      return coefficients, base:mul(factor)
     end
-    return coefficients, residuals, rank_tensor, singular
+    local columns = y:size(2)
+    local expanded = base:unsqueeze(3):expand({ base:size(1),
+      base:size(2), columns })
+    local factors
+    if covariance == "unscaled" then
+      factors = torch.ones({ columns }, { dtype = "float64" })
+    else
+      factors = residuals:div(x:numel() - degree - 1)
+    end
+    return coefficients, expanded:mul(factors:reshape({ 1, 1, columns }))
   end
-  if covariance then return coefficients, coefficient_covariance end
   return coefficients
 end
-
 local function polynomial_values(value, name)
   local p = polynomial_coefficients(value, name)
   if p:numel() == 0 then
