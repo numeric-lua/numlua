@@ -2456,6 +2456,13 @@ Compatibility module table exposing aliases to the facade's I/O functions:
 `load`, `save`, `savez`, `savez_compressed`, `loadz`, `fromfile`, `tofile`,
 `loadtxt`, `savetxt`, `genfromtxt`, and `fromregex`.
 
+`numlua.lib.npyio.NpzFile(path_or_file[, options])` eagerly reads an `.npz`
+archive and returns an object with a sorted `files` table, member access
+(`archive.name`), `:get(key[, default])`, `:keys()`, `:values()`, `:items()`,
+`:close()`, and `:is_closed()`. Methods take precedence over member names;
+use `:get` for names that collide with method names. Accessing members after
+`close()` raises a closed-archive error; closing is idempotent.
+
 ### `numlua.save(path_or_file, tensor[, options])`
 
 Accepts a tensor, table, or number. Writes a NumPy `.npy` file in C order to a
@@ -3041,7 +3048,14 @@ fields `vstring`, `version`, `major`, `minor`, `bugfix`, `pre_release`, and
 accepting another version object or a version string. Invalid strings raise an
 error.
 
-### `numlua.show_config()`, `numlua.show_runtime()`, `numlua.get_include()`
+### `numlua.__version__`, `numlua.version`
+
+Version metadata aliases: `__version__` is `numlua.VERSION`, and `version` is a
+table with `version`, `full_version`, `short_version`, `release`, `git_revision`,
+and `git_revision_short` fields (git fields are `"unknown"` in this
+source-distributed facade).
+
+### `numlua.show_config()`, `numlua.show_runtime()`, `numlua.get_include()`### `numlua.show_config()`, `numlua.show_runtime()`, `numlua.get_include()`
 
 `show_config()` prints and returns a table with numlua/Lua/LuaJIT version and
 OS/architecture fields. `show_runtime()` prints and returns runtime fields

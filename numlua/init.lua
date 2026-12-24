@@ -16317,6 +16317,16 @@ end
 
 numlua.lib.format = npy.format
 
+numlua.__version__ = numlua.VERSION
+numlua.version = {
+  version = numlua.VERSION,
+  full_version = numlua.VERSION,
+  short_version = numlua.VERSION,
+  release = true,
+  git_revision = "unknown",
+  git_revision_short = "unknown",
+}
+
 numlua.lib.npyio = {
   load = numlua.load,
   save = numlua.save,
@@ -17304,6 +17314,86 @@ function numlua.flatiter(t)
     if index > #values then return nil end
     return values[index]
   end
+end
+
+numlua._npzfile_mt = {}
+numlua._npzfile_mt.__index = function(self, key)
+  local mt = numlua._npzfile_mt
+  if type(key) == "string" then
+    local method = mt[key]
+    if method ~= nil then return method end
+  end
+  if self._closed then
+    error("numlua.lib.npyio.NpzFile: archive is closed", 2)
+  end
+  local value = self._data[key]
+  if value ~= nil then return value end
+  error("numlua.lib.npyio.NpzFile: key '" .. tostring(key) .. "' not found",
+    2)
+end
+
+function numlua.lib.npyio.NpzFile(path, options)
+  local data = numlua.loadz(path, options)
+  local files = {}
+  for key in pairs(data) do files[#files + 1] = key end
+  table.sort(files)
+  return setmetatable({
+    _data = data,
+    files = files,
+    _closed = false,
+    _path = type(path) == "string" and path or nil,
+  }, numlua._npzfile_mt)
+end
+
+function numlua._npzfile_mt.get(self, key, default)
+  if self._closed then
+    error("numlua.lib.npyio.NpzFile: archive is closed", 2)
+  end
+  if type(key) ~= "string" then
+    error("numlua.lib.npyio.NpzFile: key must be a string", 2)
+  end
+  local value = self._data[key]
+  if value ~= nil then return value end
+  return default
+end
+
+function numlua._npzfile_mt.keys(self)
+  if self._closed then
+    error("numlua.lib.npyio.NpzFile: archive is closed", 2)
+  end
+  local result = {}
+  for index = 1, #self.files do result[index] = self.files[index] end
+  return result
+end
+
+function numlua._npzfile_mt.values(self)
+  if self._closed then
+    error("numlua.lib.npyio.NpzFile: archive is closed", 2)
+  end
+  local result = {}
+  for index = 1, #self.files do
+    result[index] = self._data[self.files[index]]
+  end
+  return result
+end
+
+function numlua._npzfile_mt.items(self)
+  if self._closed then
+    error("numlua.lib.npyio.NpzFile: archive is closed", 2)
+  end
+  local result = {}
+  for key, value in pairs(self._data) do result[key] = value end
+  return result
+end
+
+function numlua._npzfile_mt.close(self)
+  self._closed = true
+  self._data = {}
+  return true
+end
+
+function numlua._npzfile_mt.is_closed(self)
+  return self._closed
 end
 
 function numlua.iterable(value)
