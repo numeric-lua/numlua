@@ -5562,6 +5562,14 @@ function numlua.polyval(coefficients, x)
   if p:numel() == 0 then
     error("numlua.polyval expects at least one coefficient", 2)
   end
+  if type(x) == "table" and numlua._poly1d_mt ~= nil and
+      getmetatable(x) == numlua._poly1d_mt then
+    local result = numlua.poly1d(p:get(1))
+    for index = 2, p:numel() do
+      result = result * x + p:get(index)
+    end
+    return result
+  end
   local point
   if torch.is_tensor(x) then
     point = x
@@ -16694,15 +16702,21 @@ function numlua._poly1d_mt.__unm(self)
 end
 
 function numlua._poly1d_mt.__add(left, right)
-  return numlua.poly1d(numlua.polyadd(left._c, numlua.poly1d(right)._c))
+  local lhs = type(left) == "number" and numlua.poly1d(left) or left
+  local rhs = numlua.poly1d(right)
+  return numlua.poly1d(numlua.polyadd(lhs._c, rhs._c))
 end
 
 function numlua._poly1d_mt.__sub(left, right)
-  return numlua.poly1d(numlua.polysub(left._c, numlua.poly1d(right)._c))
+  local lhs = type(left) == "number" and numlua.poly1d(left) or left
+  local rhs = numlua.poly1d(right)
+  return numlua.poly1d(numlua.polysub(lhs._c, rhs._c))
 end
 
 function numlua._poly1d_mt.__mul(left, right)
-  return numlua.poly1d(numlua.polymul(left._c, numlua.poly1d(right)._c))
+  local lhs = type(left) == "number" and numlua.poly1d(left) or left
+  local rhs = numlua.poly1d(right)
+  return numlua.poly1d(numlua.polymul(lhs._c, rhs._c))
 end
 
 function numlua._poly1d_mt.__div(left, right)
@@ -16710,9 +16724,48 @@ function numlua._poly1d_mt.__div(left, right)
     if right == 0 then error("numlua.poly1d: division by zero", 2) end
     return numlua.poly1d(left._c:mul(1 / right))
   end
+  if type(left) == "number" then
+    local divisor = numlua.poly1d(right)
+    local values = divisor._c:totable()
+    local result = {}
+    for index = 1, #values do
+      if values[index] == 0 then
+        error("numlua.poly1d: division by zero coefficient", 2)
+      end
+      result[index] = left / values[index]
+    end
+    return numlua.poly1d(torch.tensor(result, { dtype = "float64" }))
+  end
   local divisor = numlua.poly1d(right)
   local quotient = numlua.polydiv(left._c, divisor._c)
   return numlua.poly1d(quotient)
+end
+
+function numlua._poly1d_mt.__newindex(self, key, value)
+  if type(key) ~= "number" then
+    error("numlua.poly1d: only numeric coefficient assignment is supported",
+      2)
+  end
+  if key ~= key or key % 1 ~= 0 then
+    error("numlua.poly1d: power must be an integer", 2)
+  end
+  if key < 0 then
+    error("numlua.poly1d: Does not support negative powers.", 2)
+  end
+  if type(value) ~= "number" then
+    error("numlua.poly1d: coefficient value must be a number", 2)
+  end
+  local order = self._c:numel() - 1
+  if key > order then
+    local values = self._c:totable()
+    local result = {}
+    for _ = 1, key - order do result[#result + 1] = 0 end
+    for index = 1, #values do result[#result + 1] = values[index] end
+    result[1] = value
+    self._c = torch.tensor(result, { dtype = "float64" })
+  else
+    self._c:set(order - key + 1, value)
+  end
 end
 
 function numlua._poly1d_mt.divmod(self, divisor)

@@ -675,7 +675,8 @@ numlua.unwrap(numlua.array({ 0, 3.5, 7 })) -- {0, -2.7832, -5.5664}
 
 Evaluates a polynomial with descending-degree coefficients using Horner's
 rule. `coefficients` is a 1-D tensor, table, or `poly1d` object; `x` may be a
-number, tensor, or table and keeps its shape. Two `float32` operands produce `float32`; other
+number, tensor, table, or `poly1d`. When `x` is a `poly1d`, `polyval` returns
+the composed `poly1d` object (NumPy-style polynomial composition). Two `float32` operands produce `float32`; other
 combinations produce `float64`.
 
 ### `numlua.polyfit(x, y, degree[, rcond[, full[, w[, cov]]]])`
@@ -726,8 +727,12 @@ all-zero input becomes `{0}`. Fields/aliases include `c`, `coef`, `coeffs`,
 `p[k]` returns the coefficient of `x^k` (0 outside `0..order`), and calling
 `p(x)` evaluates through `numlua.polyval` (tensor result). Operators `+`, `-`,
 `*`, unary `-`, scalar `/`, polynomial `/` (quotient only in the operator; use
-`p:divmod(q)` for quotient/remainder), and `^` are supported. Methods
-`deriv([order])` and `integ([order[, constant]])` return new `poly1d` objects.
+`p:divmod(q)` for quotient/remainder), and `^` are supported, including scalar
+left operands (`2 + p`, `2 - p`, `2 * p`, and coefficient-wise `2 / p`).
+Numeric coefficient assignment `p[k] = value` updates existing degrees and
+extends with leading zeros when `k > order`; negative powers raise an error.
+Methods `deriv([order])` and `integ([order[, constant]])` return new `poly1d`
+objects.
 Lua 5.1/LuaJIT tables do not honor a `__len` metamethod here, so use
 `p.order` rather than `#p`. Complex roots are unsupported through the shared
 real-root solver.
