@@ -2426,7 +2426,24 @@ returns positive trial counts. `gamma` uses the Marsaglia-Tsang method;
 `standard_gamma` fixes scale to 1, `beta` uses gamma ratios, and `chisquare`
 uses `gamma(df/2, 2)`. `standard_exponential` is `exponential(1)`.
 
-## NumPy `.npy` / `.npz` I/O
+### `numlua.random.default_rng([seed])`
+
+Creates an independent Generator backed by the internal xorshift32 state.
+`seed` may be an integer, another Generator (returned unchanged), or `nil`
+(copies the current global PRNG state without disturbing it). Methods use Lua
+colon syntax: `rng:random(size)` (and `random_sample`/`ranf`/`sample`),
+`rng:uniform(low, high, size)`, `rng:integers(low[, high[, size[, endpoint[,
+dtype]]]])`, `rng:bytes(length)`, `rng:normal(loc, scale, size)`,
+`rng:standard_normal(size)`, `rng:exponential(scale, size)`,
+`rng:poisson(lam, size)`, `rng:binomial(trials, probability, size)`,
+`rng:gamma(shape, scale, size)`, `rng:beta(alpha, beta, size)`,
+`rng:geometric(probability, size)`, `rng:choice(source[, size[, replace[,
+probabilities]]])`, `rng:shuffle(t[, axis])` (1-D only),
+`rng:permutation(source)`, `rng:get_state()`, `rng:set_state(state)`, and
+`rng:seed(seed)`. Calls temporarily swap the global PRNG state so each
+Generator advances independently.
+
+## NumPy `.npy` / `.npz` I/O## NumPy `.npy` / `.npz` I/O
 
 ### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`, `dtype_to_descr(rep)`, `descr_to_dtype(descr)`, `write_array_header_1_0(target, data)`, `write_array_header_2_0(target, data)`, `write_array(target, t[, options])`, `read_array(target[, options])`, `isfileobj(value)`
 

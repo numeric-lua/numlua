@@ -17396,6 +17396,145 @@ function numlua._npzfile_mt.is_closed(self)
   return self._closed
 end
 
+numlua._generator_mt = {}
+numlua._generator_mt.__index = numlua._generator_mt
+
+function numlua._generator_mt._invoke(self, func, ...)
+  local saved = numlua._rng.state
+  numlua._rng.state = self._state
+  local results = { pcall(func, ...) }
+  self._state = numlua._rng.state
+  numlua._rng.state = saved
+  if not results[1] then error(results[2], 0) end
+  return unpack(results, 2, table.maxn(results))
+end
+
+function numlua.random.default_rng(seed)
+  if type(seed) == "table" and getmetatable(seed) == numlua._generator_mt then
+    return seed
+  end
+  if seed ~= nil and (type(seed) ~= "number" or seed ~= seed or
+      seed % 1 ~= 0) then
+    error("numlua.random.default_rng expects an integer seed, Generator, " ..
+      "or nil", 2)
+  end
+  local saved = numlua._rng.state
+  if seed ~= nil then numlua._rng.seed(seed) end
+  local state = numlua._rng.state
+  numlua._rng.state = saved
+  return setmetatable({ _state = state }, numlua._generator_mt)
+end
+
+function numlua._generator_mt.random(self, size)
+  return self:_invoke(random_api.random_sample, size)
+end
+
+function numlua._generator_mt.random_sample(self, size)
+  return self:_invoke(random_api.random_sample, size)
+end
+
+function numlua._generator_mt.ranf(self, size)
+  return self:_invoke(random_api.random_sample, size)
+end
+
+function numlua._generator_mt.sample(self, size)
+  return self:_invoke(random_api.random_sample, size)
+end
+
+function numlua._generator_mt.uniform(self, low, high, size)
+  return self:_invoke(random_api.uniform, low, high, size)
+end
+
+function numlua._generator_mt.integers(self, low, high, size, endpoint, dtype)
+  if high == nil then high = low; low = 0 end
+  if endpoint ~= nil and type(endpoint) ~= "boolean" then
+    error("numlua.random.Generator.integers: endpoint must be boolean", 2)
+  end
+  if endpoint then high = high + 1 end
+  local result = self:_invoke(random_api.randint, low, high, size)
+  if dtype ~= nil then result = numlua.astype(result, dtype) end
+  return result
+end
+
+function numlua._generator_mt.bytes(self, length)
+  return self:_invoke(random_api.bytes, length)
+end
+
+function numlua._generator_mt.normal(self, loc, scale, size)
+  return self:_invoke(random_api.normal, loc, scale, size)
+end
+
+function numlua._generator_mt.standard_normal(self, size)
+  return self:_invoke(random_api.standard_normal, size)
+end
+
+function numlua._generator_mt.exponential(self, scale, size)
+  return self:_invoke(random_api.exponential, scale, size)
+end
+
+function numlua._generator_mt.poisson(self, lam, size)
+  return self:_invoke(random_api.poisson, lam, size)
+end
+
+function numlua._generator_mt.binomial(self, trials, probability, size)
+  return self:_invoke(random_api.binomial, trials, probability, size)
+end
+
+function numlua._generator_mt.gamma(self, shape, scale, size)
+  return self:_invoke(random_api.gamma, shape, scale, size)
+end
+
+function numlua._generator_mt.beta(self, alpha, beta, size)
+  return self:_invoke(random_api.beta, alpha, beta, size)
+end
+
+function numlua._generator_mt.geometric(self, probability, size)
+  return self:_invoke(random_api.geometric, probability, size)
+end
+
+function numlua._generator_mt.choice(self, source, size, replace, probabilities)
+  return self:_invoke(random_api.choice, source, size, replace, probabilities)
+end
+
+function numlua._generator_mt.shuffle(self, t, axis)
+  if axis ~= nil and axis ~= 1 then
+    error("numlua.random.Generator.shuffle supports only 1-D tensors", 2)
+  end
+  return self:_invoke(random_api.shuffle, t)
+end
+
+function numlua._generator_mt.permutation(self, source)
+  return self:_invoke(random_api.permutation, source)
+end
+
+function numlua._generator_mt.get_state(self)
+  return { algorithm = "xorshift32", state = self._state }
+end
+
+function numlua._generator_mt.set_state(self, state)
+  if type(state) ~= "table" then
+    error("numlua.random.Generator.set_state expects a state table", 2)
+  end
+  local value = state.state
+  if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+      value < 1 or value > 4294967295 then
+    error("numlua.random.Generator.set_state: state must be an integer in " ..
+      "[1, 4294967295]", 2)
+  end
+  self._state = value
+end
+
+function numlua._generator_mt.seed(self, seed)
+  if type(seed) ~= "number" or seed ~= seed or seed % 1 ~= 0 then
+    error("numlua.random.Generator.seed expects an integer", 2)
+  end
+  local saved = numlua._rng.state
+  numlua._rng.state = self._state
+  numlua._rng.seed(seed)
+  self._state = numlua._rng.state
+  numlua._rng.state = saved
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"

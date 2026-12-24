@@ -298,6 +298,8 @@ local iterator = numlua.lib.Arrayterator({ 1, 2, 3 }, 2)
 local first_block = iterator:blocks()()
 print("Arrayterator block: " .. first_block:numel())
 print("version metadata: " .. numlua.__version__)
+local rng = numlua.random.default_rng(42)
+print("default_rng: " .. rng:random({ 1 }):get(1))
 local fit_c, fit_res, fit_rank = numlua.polynomial.chebyshev.chebfit(
   { 0, 1, -1 }, { 1, 3, 3 }, 1, { full = true })
 print("chebfit rank: " .. fit_rank:item())
