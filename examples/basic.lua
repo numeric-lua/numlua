@@ -289,6 +289,9 @@ print("format descr: " .. numlua.lib.format.dtype_to_descr("float64"))
 print("random state: " .. numlua.random.get_state().algorithm)
 print("NumpyVersion: " .. numlua.lib.NumpyVersion("1.2.3").version)
 print("poly1d: " .. numlua.poly1d({ 1, 2, 3 })(2):item())
+local fit_c, fit_res, fit_rank = numlua.polynomial.chebyshev.chebfit(
+  { 0, 1, -1 }, { 1, 3, 3 }, 1, { full = true })
+print("chebfit rank: " .. fit_rank:item())
 print("fmax table: " .. numlua.fmax({ 0 / 0, 2 }, { 5, 1 }):get(1))
 print("roll multi:\n" .. numlua.roll(numlua.array({
   { 1, 2, 3 }, { 4, 5, 6 },

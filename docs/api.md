@@ -726,7 +726,7 @@ Lua 5.1/LuaJIT tables do not honor a `__len` metamethod here, so use
 `p.order` rather than `#p`. Complex roots are unsupported through the shared
 real-root solver.
 
-### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
+### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
 
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
 results are `float64`). `chebval` evaluates with Clenshaw's algorithm, accepts scalar/table/tensor
@@ -743,8 +743,9 @@ Chebyshev Vandermonde matrix; `chebtrim(c[, tol])` drops trailing coefficients w
 broadcast point arrays (lower-rank coefficient arrays are padded with trailing
 singleton dimensions), `chebgrid2d`/`chebgrid3d` evaluate tensor-product grids
 from 1-D axes, and `chebfit(x, y, deg[, options])` returns the Chebyshev
-least-squares coefficients (`options.w` weights and `options.rcond` are
-supported). `chebvander2d`/`chebvander3d` return flattened tensor-product
+least-squares coefficients (`options.w` weights, `options.rcond`, and
+`options.full` are supported; `full=true` returns coefficients plus residuals,
+rank, singular values, and rcond). `chebvander2d`/`chebvander3d` return flattened tensor-product
 pseudo-Vandermonde columns ordered with the last degree varying fastest. `chebroots` converts to the monomial basis and uses the
 real-root solver; `chebweight` returns `1/sqrt(1-x^2)`; `chebgauss(deg)` returns
 Gauss-Chebyshev nodes/weights; `chebinterpolate(func, deg[, args])` interpolates at first-kind Chebyshev
@@ -771,7 +772,9 @@ Legendre Vandermonde matrix. `legder`/`legint` differentiate and integrate
 `legline(off, scl)` returns the linear series (omitting the slope when zero),
 and `legtrim(c[, tol])` removes trailing coefficients within tolerance.
 `legweight` returns ones, `leggauss(deg)` returns Gauss-Legendre nodes/weights,
-`legfit(x, y, deg[, options])` fits with optional `w`/`rcond`,
+`legfit(x, y, deg[, options])` fits with optional `w`/`rcond`/`full`
+(`full=true` returns coefficients plus residuals, rank, singular values, and
+rcond),
 `leg2poly`/`poly2leg` convert to/from ascending power coefficients,
 `legval2d`/`legval3d`/`legvalnd` evaluate multidimensional series with
 coefficient padding, `leggrid2d`/`leggrid3d` evaluate tensor-product grids, and
@@ -800,7 +803,9 @@ constants/lower bound; `hermline(off, scl)` returns `off + scl*x` in the Hermite
 basis (omitting the slope when zero); and `hermtrim(c[, tol])` removes trailing
 coefficients within tolerance; `herm2poly`/`poly2herm` convert to/from ascending power coefficients;
 `hermweight` returns `exp(-x^2)`, `hermgauss(deg)` returns Gauss-Hermite
-nodes/weights, and `hermfit(x, y, deg[, options])` fits with optional `w`/`rcond`;
+nodes/weights, and `hermfit(x, y, deg[, options])` fits with optional `w`/`rcond`/`full`
+(`full=true` returns coefficients plus residuals, rank, singular values, and
+rcond);
 `hermfromroots` builds a series from real roots, `hermroots` returns real roots
 via the monomial basis, and `hermcompanion` returns NumPy's scaled companion
 matrix. Basis constants `hermdomain`, `hermzero`, `hermone`, and
@@ -825,7 +830,9 @@ times with optional scale and integration constants/lower bound;
 and `lagtrim(c[, tol])` removes trailing coefficients within tolerance;
 `lag2poly`/`poly2lag` convert to/from ascending power coefficients;
 `lagweight` returns `exp(-x)`, `laggauss(deg)` returns Gauss-Laguerre
-nodes/weights, and `lagfit(x, y, deg[, options])` fits with optional `w`/`rcond`;
+nodes/weights, and `lagfit(x, y, deg[, options])` fits with optional `w`/`rcond`/`full`
+(`full=true` returns coefficients plus residuals, rank, singular values, and
+rcond);
 `lagfromroots` builds a series from real roots, `lagroots` returns real roots
 via the monomial basis, and `lagcompanion` returns the Laguerre companion
 matrix. Basis constants `lagdomain`, `lagzero`, `lagone`, and `lagx` are `float64` tensors.
@@ -850,7 +857,8 @@ the slope when zero); and `hermetrim(c[, tol])` removes trailing coefficients wi
 `herme2poly`/`poly2herme` convert to/from ascending power coefficients;
 `hermeweight` returns `exp(-x^2/2)`, `hermegauss(deg)` returns Gauss-Hermite
 probabilists nodes/weights, and `hermefit(x, y, deg[, options])` fits with
-optional `w`/`rcond`;
+optional `w`/`rcond`/`full` (`full=true` returns coefficients plus residuals,
+rank, singular values, and rcond);
 `hermefromroots` builds a series from real roots, `hermeroots` returns real
 roots via the monomial basis, and `hermecompanion` returns NumPy's scaled
 companion matrix. Basis constants `hermedomain`, `hermezero`, `hermeone`, and `hermex` are `float64`
@@ -876,7 +884,8 @@ with optional scale and integration constants/lower bound;
 `polyline(off, scl)` builds a linear series, `polytrim(c[, tol])` drops
 trailing coefficients, `polyfromroots` builds monomial coefficients from real
 roots, `polyroots` returns real roots, and `polycompanion` returns the standard companion matrix; `polyfit(x, y, deg[,
-options])` fits with optional `w`/`rcond`; and `poly2cheb`/`cheb2poly` convert
+options])` fits with optional `w`/`rcond`/`full` (`full=true` returns
+coefficients plus residuals, rank, singular values, and rcond); and `poly2cheb`/`cheb2poly` convert
 between power and Chebyshev bases. Results are `float64`.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
@@ -1044,7 +1053,7 @@ Installs an optional custom formatter for `numlua.array_str` (`repr=false`) or
 must return a string; passing `nil` resets the hook. Options passed directly to
 `array_str`/`array_repr` bypass the hooks and use the built-in formatting.
 
-### `numlua.format_float_positional(value[, options])`, `numlua.format_float_scientific(value[, options])`### `numlua.format_float_positional(value[, options])`, `numlua.format_float_scientific(value[, options])`
+### `numlua.format_float_positional(value[, options])`, `numlua.format_float_scientific(value[, options])`
 
 Format one number with `precision` (default `6`), `trim` (`"k"`, `"0"`, or
 `"-"`), optional `sign`, `unique` (shortest round-trip), and

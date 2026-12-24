@@ -10216,7 +10216,7 @@ function cheb_api.chebfit(x, y, degree, options)
   end
   options = options or {}
   for key in pairs(options) do
-    if key ~= "w" and key ~= "rcond" then
+    if key ~= "w" and key ~= "rcond" and key ~= "full" then
       error("numlua.polynomial.chebyshev.chebfit: unknown option '" ..
         tostring(key) .. "'", 2)
     end
@@ -10246,10 +10246,7 @@ function cheb_api.chebfit(x, y, degree, options)
       values = values:mul(weights:reshape({ point:size(1), 1 }))
     end
   end
-  if options.rcond ~= nil then
-    return numlua.linalg.lstsq(matrix, values, options.rcond)
-  end
-  return numlua.linalg.lstsq(matrix, values)
+  return numlua._polyfit_solve(matrix, values, options)
 end
 
 local function cheb_to_power_coefficients(c)
@@ -10915,7 +10912,7 @@ function leg_api.legfit(x, y, degree, options)
   end
   options = options or {}
   for key in pairs(options) do
-    if key ~= "w" and key ~= "rcond" then
+    if key ~= "w" and key ~= "rcond" and key ~= "full" then
       error("numlua.polynomial.legendre.legfit: unknown option '" ..
         tostring(key) .. "'", 2)
     end
@@ -10945,10 +10942,7 @@ function leg_api.legfit(x, y, degree, options)
       values = values:mul(weights:reshape({ point:size(1), 1 }))
     end
   end
-  if options.rcond ~= nil then
-    return numlua.linalg.lstsq(matrix, values, options.rcond)
-  end
-  return numlua.linalg.lstsq(matrix, values)
+  return numlua._polyfit_solve(matrix, values, options)
 end
 
 function leg_api.poly2leg(coefficients)
@@ -12643,7 +12637,7 @@ function numlua.polynomial.hermite.hermfit(x, y, degree, options)
   end
   options = options or {}
   for key in pairs(options) do
-    if key ~= "w" and key ~= "rcond" then
+    if key ~= "w" and key ~= "rcond" and key ~= "full" then
       error("numlua.polynomial.hermite.hermfit: unknown option '" ..
         tostring(key) .. "'", 2)
     end
@@ -12673,10 +12667,7 @@ function numlua.polynomial.hermite.hermfit(x, y, degree, options)
       values = values:mul(weights:reshape({ point:size(1), 1 }))
     end
   end
-  if options.rcond ~= nil then
-    return numlua.linalg.lstsq(matrix, values, options.rcond)
-  end
-  return numlua.linalg.lstsq(matrix, values)
+  return numlua._polyfit_solve(matrix, values, options)
 end
 
 numlua.polynomial = numlua.polynomial or {}
@@ -13695,7 +13686,7 @@ function numlua.polynomial.laguerre.lagfit(x, y, degree, options)
   end
   options = options or {}
   for key in pairs(options) do
-    if key ~= "w" and key ~= "rcond" then
+    if key ~= "w" and key ~= "rcond" and key ~= "full" then
       error("numlua.polynomial.laguerre.lagfit: unknown option '" ..
         tostring(key) .. "'", 2)
     end
@@ -13725,10 +13716,7 @@ function numlua.polynomial.laguerre.lagfit(x, y, degree, options)
       values = values:mul(weights:reshape({ point:size(1), 1 }))
     end
   end
-  if options.rcond ~= nil then
-    return numlua.linalg.lstsq(matrix, values, options.rcond)
-  end
-  return numlua.linalg.lstsq(matrix, values)
+  return numlua._polyfit_solve(matrix, values, options)
 end
 
 numlua.polynomial = numlua.polynomial or {}
@@ -14735,7 +14723,7 @@ function numlua.polynomial.hermite_e.hermefit(x, y, degree, options)
   end
   options = options or {}
   for key in pairs(options) do
-    if key ~= "w" and key ~= "rcond" then
+    if key ~= "w" and key ~= "rcond" and key ~= "full" then
       error("numlua.polynomial.hermite_e.hermefit: unknown option '" ..
         tostring(key) .. "'", 2)
     end
@@ -14765,10 +14753,7 @@ function numlua.polynomial.hermite_e.hermefit(x, y, degree, options)
       values = values:mul(weights:reshape({ point:size(1), 1 }))
     end
   end
-  if options.rcond ~= nil then
-    return numlua.linalg.lstsq(matrix, values, options.rcond)
-  end
-  return numlua.linalg.lstsq(matrix, values)
+  return numlua._polyfit_solve(matrix, values, options)
 end
 
 numlua.polynomial = numlua.polynomial or {}
@@ -15308,7 +15293,7 @@ function numlua.polynomial.polynomial.polyfit(x, y, degree, options)
   end
   options = options or {}
   for key in pairs(options) do
-    if key ~= "w" and key ~= "rcond" then
+    if key ~= "w" and key ~= "rcond" and key ~= "full" then
       error("numlua.polynomial.polynomial.polyfit: unknown option '" ..
         tostring(key) .. "'", 2)
     end
@@ -15338,10 +15323,7 @@ function numlua.polynomial.polynomial.polyfit(x, y, degree, options)
       values = values:mul(weights:reshape({ point:size(1), 1 }))
     end
   end
-  if options.rcond ~= nil then
-    return numlua.linalg.lstsq(matrix, values, options.rcond)
-  end
-  return numlua.linalg.lstsq(matrix, values)
+  return numlua._polyfit_solve(matrix, values, options)
 end
 
 function numlua.polynomial.polynomial.poly2cheb(coefficients)
@@ -16735,6 +16717,40 @@ function numlua._poly1d_mt.integ(self, order, constant)
     coeffs = numlua.polyint(coeffs, value)
   end
   return numlua.poly1d(coeffs)
+end
+
+function numlua._polyfit_solve(matrix, values, options)
+  local prefix = "numlua.polynomial.fit"
+  if options.full ~= nil and type(options.full) ~= "boolean" then
+    error(prefix .. ": full must be a boolean or nil", 2)
+  end
+  local rcond = options.rcond == nil and 1e-15 or options.rcond
+  if type(rcond) ~= "number" or rcond ~= rcond or rcond < 0 then
+    error(prefix .. ": rcond must be a non-negative number or nil", 2)
+  end
+  local coefficients = numlua.linalg.lstsq(matrix, values, rcond)
+  if not options.full then return coefficients end
+  local u, singular, vh = numlua.linalg.svd(matrix, false)
+  local largest = singular:numel() > 0 and singular:max():item() or 0
+  local cutoff = rcond * (largest > 0 and largest or 1)
+  local rank = 0
+  for index = 1, singular:numel() do
+    if singular:get(index) > cutoff then rank = rank + 1 end
+  end
+  local rows, columns = matrix:size(1), matrix:size(2)
+  local residuals
+  if rows > columns and rank == columns then
+    local difference = matrix:matmul(coefficients):sub(values):pow(2)
+    if difference:dim() == 1 then
+      residuals = difference:sum():reshape({ 1 })
+    else
+      residuals = difference:sum(1):reshape({ difference:size(2) })
+    end
+  else
+    residuals = torch.empty({ 0 }, { dtype = "float64" })
+  end
+  return coefficients, residuals, torch.tensor(rank, { dtype = "int64" }),
+    singular, rcond
 end
 
 function numlua.iterable(value)

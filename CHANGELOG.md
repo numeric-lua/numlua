@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Add full=true least-squares diagnostics to polynomial-module fits.
+
+### Tests
+
+- 1691 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_fit_full.lua` covers polynomial-module fit full diagnostics.
+
 ## [0.31.0] — 2026-12-23
 
 ### Added
