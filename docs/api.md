@@ -2487,6 +2487,13 @@ archive and returns an object with a sorted `files` table, member access
 use `:get` for names that collide with method names. Accessing members after
 `close()` raises a closed-archive error; closing is idempotent.
 
+`numlua.lib.npyio.DataSource(root)` provides local relative-path helpers:
+`root` field, `:abspath(relative)`, `:exists(relative)`,
+`:open(relative[, mode])` (tracks the opened handle), `:close()` (closes all
+tracked handles and blocks further opens/loads/saves), `:load(relative[,
+options])`, and `:save(relative, tensor[, options])`. Absolute paths passed to
+`:abspath` are returned unchanged; remote URLs are not supported.
+
 ### `numlua.save(path_or_file, tensor[, options])`
 
 Accepts a tensor, table, or number. Writes a NumPy `.npy` file in C order to a

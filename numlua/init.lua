@@ -17656,6 +17656,82 @@ function numlua._generator_mt.tomaxint(self, size)
   return self:_invoke(random_api.tomaxint, size)
 end
 
+numlua._datasource_mt = {}
+numlua._datasource_mt.__index = numlua._datasource_mt
+
+function numlua.lib.npyio.DataSource(root)
+  if type(root) ~= "string" or root == "" then
+    error("numlua.lib.npyio.DataSource expects a non-empty root path", 2)
+  end
+  return setmetatable({
+    root = root,
+    _handles = {},
+    _closed = false,
+  }, numlua._datasource_mt)
+end
+
+function numlua._datasource_mt.abspath(self, relative)
+  if type(relative) ~= "string" or relative == "" then
+    error("numlua.lib.npyio.DataSource.abspath expects a non-empty path", 2)
+  end
+  if relative:sub(1, 1) == "/" then return relative end
+  local root = self.root:gsub("/+$", "")
+  if root == "" then root = "/" end
+  if root == "/" then return "/" .. relative end
+  return root .. "/" .. relative
+end
+
+function numlua._datasource_mt.exists(self, relative)
+  local path = self:abspath(relative)
+  local handle = io.open(path, "rb")
+  if handle == nil then return false end
+  handle:close()
+  return true
+end
+
+function numlua._datasource_mt.open(self, relative, mode)
+  if self._closed then
+    error("numlua.lib.npyio.DataSource: source is closed", 2)
+  end
+  mode = mode == nil and "r" or mode
+  if type(mode) ~= "string" or mode == "" then
+    error("numlua.lib.npyio.DataSource.open: mode must be a string", 2)
+  end
+  local path = self:abspath(relative)
+  local handle, open_error = io.open(path, mode)
+  if handle == nil then
+    error("numlua.lib.npyio.DataSource.open: cannot open '" .. path ..
+      "': " .. tostring(open_error), 2)
+  end
+  self._handles[handle] = path
+  return handle
+end
+
+function numlua._datasource_mt.close(self)
+  for handle in pairs(self._handles) do
+    if io.type(handle) == "file" then
+      pcall(function() handle:close() end)
+    end
+  end
+  self._handles = {}
+  self._closed = true
+  return true
+end
+
+function numlua._datasource_mt.load(self, relative, options)
+  if self._closed then
+    error("numlua.lib.npyio.DataSource: source is closed", 2)
+  end
+  return numlua.load(self:abspath(relative), options)
+end
+
+function numlua._datasource_mt.save(self, relative, tensor, options)
+  if self._closed then
+    error("numlua.lib.npyio.DataSource: source is closed", 2)
+  end
+  return numlua.save(self:abspath(relative), tensor, options)
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"
