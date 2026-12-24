@@ -12,15 +12,17 @@
 - Add numlua.testing assertion helpers.
 - Add testing assert_almost_equal/assert_array_less/assert_string_equal/
   assert_raises_regex/assert_approx_equal helpers.
+- Add lib.Arrayterator buffered iteration and flatiter helpers.
 
 ### Tests
 
-- 1711 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1716 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
   `test_testing_helpers.lua` covers numlua.testing assertions;
-  `test_testing_helpers_more.lua` covers additional testing helpers.
+  `test_testing_helpers_more.lua` covers additional testing helpers;
+  `test_arrayterator_flatiter.lua` covers Arrayterator/flatiter iteration.
 
 ## [0.31.0] — 2026-12-23
 

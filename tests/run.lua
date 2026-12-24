@@ -352,6 +352,7 @@ local files = {
   "test_poly1d_more.lua",
   "test_testing_helpers.lua",
   "test_testing_helpers_more.lua",
+  "test_arrayterator_flatiter.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

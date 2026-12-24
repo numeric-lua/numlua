@@ -17109,6 +17109,203 @@ function numlua.testing.assert_approx_equal(actual, desired, significant)
   return true
 end
 
+numlua._arrayterator_mt = {}
+numlua._arrayterator_mt.__index = numlua._arrayterator_mt
+
+function numlua.lib.Arrayterator(var, buf_size)
+  var = shape_array_like(var, "lib.Arrayterator")
+  if buf_size ~= nil and (type(buf_size) ~= "number" or buf_size ~= buf_size or
+      buf_size % 1 ~= 0 or buf_size < 1) then
+    error("numlua.lib.Arrayterator: buf_size must be a positive integer or " ..
+      "nil", 2)
+  end
+  local ndim = var:dim()
+  local start, stop, step, shape = {}, {}, {}, {}
+  for dim = 1, ndim do
+    start[dim] = 1
+    stop[dim] = var:size(dim)
+    step[dim] = 1
+    shape[dim] = var:size(dim)
+  end
+  return setmetatable({
+    var = var,
+    buf_size = buf_size,
+    start = start,
+    stop = stop,
+    step = step,
+    shape = shape,
+    ndim = ndim,
+    size = var:numel(),
+  }, numlua._arrayterator_mt)
+end
+
+function numlua._arrayterator_mt._slice_tensor(self, starts, stops, steps)
+  local result = self.var
+  for dim = 1, self.ndim do
+    local indices = {}
+    for value = starts[dim], stops[dim], steps[dim] do
+      indices[#indices + 1] = value
+    end
+    if #indices == 0 then
+      error("numlua.lib.Arrayterator: empty slices are not supported", 2)
+    end
+    local full = #indices == result:size(dim) and steps[dim] == 1 and
+      indices[1] == 1
+    if not full then
+      result = result:index_select(dim,
+        torch.tensor(indices, { dtype = "int64" }))
+    end
+  end
+  return result
+end
+
+function numlua._arrayterator_mt.tensor(self)
+  return self:_slice_tensor(self.start, self.stop, self.step)
+end
+
+function numlua._arrayterator_mt.slice(self, axis, start_value, stop_value,
+    step_value)
+  if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 or axis == 0 then
+    error("numlua.lib.Arrayterator.slice: axis must be a non-zero integer", 2)
+  end
+  local dim = axis > 0 and axis or self.ndim + axis + 1
+  if dim < 1 or dim > self.ndim then
+    error("numlua.lib.Arrayterator.slice: axis is out of range", 2)
+  end
+  local length = self.shape[dim]
+  local function normalize(value, default)
+    if value == nil then return default end
+    if type(value) ~= "number" or value ~= value or value % 1 ~= 0 then
+      error("numlua.lib.Arrayterator.slice: slice bounds must be integers", 2)
+    end
+    if value < 0 then value = length + value + 1 end
+    if value < 1 or value > length then
+      error("numlua.lib.Arrayterator.slice: slice bound is out of range", 2)
+    end
+    return value
+  end
+  start_value = normalize(start_value, 1)
+  stop_value = normalize(stop_value, length)
+  step_value = step_value == nil and 1 or step_value
+  if type(step_value) ~= "number" or step_value ~= step_value or
+      step_value % 1 ~= 0 or step_value < 1 then
+    error("numlua.lib.Arrayterator.slice: step must be a positive integer", 2)
+  end
+  if start_value > stop_value then
+    error("numlua.lib.Arrayterator.slice: empty slices are not supported", 2)
+  end
+  local start, stop, step, shape = {}, {}, {}, {}
+  for index = 1, self.ndim do
+    start[index] = self.start[index]
+    stop[index] = self.stop[index]
+    step[index] = self.step[index]
+    shape[index] = self.shape[index]
+  end
+  start[dim] = self.start[dim] + (start_value - 1) * self.step[dim]
+  stop[dim] = self.start[dim] + (stop_value - 1) * self.step[dim]
+  step[dim] = self.step[dim] * step_value
+  shape[dim] = math.floor((stop[dim] - start[dim]) / step[dim]) + 1
+  local size = 1
+  for index = 1, self.ndim do size = size * shape[index] end
+  return setmetatable({
+    var = self.var,
+    buf_size = self.buf_size,
+    start = start,
+    stop = stop,
+    step = step,
+    shape = shape,
+    ndim = self.ndim,
+    size = size,
+  }, numlua._arrayterator_mt)
+end
+
+function numlua._arrayterator_mt.blocks(self)
+  if self.ndim == 0 then
+    local yielded = false
+    return function()
+      if yielded then return nil end
+      yielded = true
+      return self.var
+    end
+  end
+  local total = 1
+  for dim = 1, self.ndim do total = total * self.shape[dim] end
+  local block_size = {}
+  local remaining = self.buf_size or total
+  for dim = self.ndim, 1, -1 do
+    if remaining == 0 then
+      block_size[dim] = 1
+    elseif remaining <= self.shape[dim] then
+      block_size[dim] = remaining
+      remaining = math.floor(remaining / self.shape[dim])
+    else
+      block_size[dim] = self.shape[dim]
+      remaining = math.floor(remaining / self.shape[dim])
+    end
+  end
+  local ranges = {}
+  local empty = false
+  for dim = 1, self.ndim do
+    local list = {}
+    local start = self.start[dim]
+    while start <= self.stop[dim] do
+      local available = math.floor(
+        (self.stop[dim] - start) / self.step[dim]) + 1
+      local count = math.min(block_size[dim], available)
+      local last = start + (count - 1) * self.step[dim]
+      list[#list + 1] = { start, last }
+      start = last + self.step[dim]
+    end
+    if #list == 0 then empty = true end
+    ranges[dim] = list
+  end
+  if empty then return function() return nil end end
+  local counters = {}
+  for dim = 1, self.ndim do counters[dim] = 1 end
+  local done = false
+  return function()
+    if done then return nil end
+    local starts, stops = {}, {}
+    for dim = 1, self.ndim do
+      local range = ranges[dim][counters[dim]]
+      starts[dim] = range[1]
+      stops[dim] = range[2]
+    end
+    local block = self:_slice_tensor(starts, stops, self.step)
+    local dim = self.ndim
+    while dim >= 1 do
+      counters[dim] = counters[dim] + 1
+      if counters[dim] <= #ranges[dim] then break end
+      counters[dim] = 1
+      dim = dim - 1
+    end
+    if dim < 1 then done = true end
+    return block
+  end
+end
+
+function numlua._arrayterator_mt.flat(self)
+  local data = self:tensor()
+  local values = data:reshape({ data:numel() }):totable()
+  local index = 0
+  return function()
+    index = index + 1
+    if index > #values then return nil end
+    return values[index]
+  end
+end
+
+function numlua.flatiter(t)
+  t = shape_array_like(t, "flatiter")
+  local values = t:contiguous():reshape({ t:numel() }):totable()
+  local index = 0
+  return function()
+    index = index + 1
+    if index > #values then return nil end
+    return values[index]
+  end
+end
+
 function numlua.iterable(value)
   local kind = type(value)
   return kind == "table" or kind == "string"

@@ -1895,7 +1895,20 @@ returns a table of normalized axes, and rejects duplicates unless
 addresses of a contiguous tensor/table/number (via luatorch's pointer helper);
 non-contiguous views require materializing with `contiguous()` first.
 
-### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`
+### `numlua.lib.Arrayterator(var[, buf_size])`, `numlua.flatiter(t)`
+
+`Arrayterator` wraps a tensor for buffered block iteration over sub-arrays.
+Fields include `var`, `buf_size`, `start`, `stop`, `step`, `shape`, `ndim`, and
+`size` (1-based inclusive bounds internally). `:tensor()` materializes the
+current view, `:slice(axis, start[, stop[, step]])` returns a sub-iterator
+using 1-based bounds relative to the current shape, `:blocks()` returns an
+iterator yielding blocks of at most `buf_size` elements (greedy partitioning
+from the last axis, mirroring NumPy's Arrayterator), and `:flat()` yields
+individual values. Negative slice bounds count from the end; positive steps
+only and empty slices are rejected. `numlua.flatiter(t)` returns a Lua iterator
+function yielding the flattened C-order elements of a tensor/table/number.
+
+### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`
 
 `may_share_memory` checks whether the byte-bound intervals of two contiguous
 tensors overlap (conservative). `shares_memory` returns false immediately for
