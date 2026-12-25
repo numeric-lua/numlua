@@ -2406,8 +2406,8 @@ Checks a dtype against NumPy-style kind strings (`"bool"`, `"signed integer"`,
 `seed(seed)`, `rand(...)`, `randn(...)`, `uniform(low, high[, size])`,
 `randint(low, high[, size])`, `normal([loc[, scale[, size]]])`,
 `binomial(trials, probability[, size])`,
-`choice(source[, size[, replace[, probabilities]]])`, `shuffle(t)`,
-`permutation(source)`, `standard_normal([size])`, `random_sample([size])`,
+`choice(source[, size[, replace[, probabilities]]])`, `shuffle(t[, axis])`,
+`permutation(source[, axis])`, `standard_normal([size])`, `random_sample([size])`,
 `exponential([scale[, size]])`, `poisson(lam[, size])`,
 `geometric(probability[, size])`, `gamma(shape[, scale[, size]])`,
 `standard_gamma(shape[, size])`, `beta(alpha, beta[, size])`,
@@ -2440,8 +2440,9 @@ tensor with no dimensions). `uniform` defaults to `[0, 1)` and accepts a
 number/table size. `randint` uses an exclusive `high` and returns `int64`.
 `normal` adds a location/scale transform; `binomial` counts Bernoulli trials.
 `choice` samples from a 1-D tensor/table (or `1..n` for an integer) with
-optional weights and replacement. `shuffle` mutates a 1-D tensor, and
-`permutation` returns a shuffled copy (or `1..n` for an integer). `gamma`
+optional weights and replacement. `shuffle` mutates a tensor along `axis`
+(default axis 1; 1-based/negative), and `permutation` returns a shuffled copy
+(or `1..n` for an integer) using the same axis rules. `gamma`
 uses Marsaglia-Tsang; `standard_gamma` fixes scale to 1, `beta` uses gamma
 ratios, `chisquare` uses `gamma(df/2, 2)`, and `standard_exponential` is
 `exponential(1)`. `logistic`/`laplace`/`rayleigh` use inverse-CDF sampling;
@@ -2474,8 +2475,8 @@ dtype]]]])`, `rng:bytes(length)`, `rng:normal(loc, scale, size)`,
 `rng:poisson(lam, size)`, `rng:binomial(trials, probability, size)`,
 `rng:gamma(shape, scale, size)`, `rng:beta(alpha, beta, size)`,
 `rng:geometric(probability, size)`, `rng:choice(source[, size[, replace[,
-probabilities]]])`, `rng:shuffle(t[, axis])` (1-D only),
-`rng:permutation(source)`, `rng:get_state()`, `rng:set_state(state)`, and
+probabilities]]])`, `rng:shuffle(t[, axis])`,
+`rng:permutation(source[, axis])`, `rng:get_state()`, `rng:set_state(state)`, and
 `rng:seed(seed)`. It also exposes the remaining distribution wrappers:
 `standard_gamma`, `chisquare`, `standard_exponential`, `logistic`, `laplace`,
 `rayleigh`, `gumbel`, `standard_cauchy`, `standard_t`, `f`, `pareto`, `weibull`,
@@ -3122,15 +3123,15 @@ table with `version`, `full_version`, `short_version`, `release`, `git_revision`
 and `git_revision_short` fields (git fields are `"unknown"` in this
 source-distributed facade).
 
-### `numlua.show_config()`, `numlua.show_runtime([mode])`, `numlua.get_include()`
+### `numlua.show_config([mode])`, `numlua.show_runtime([mode])`, `numlua.get_include()`
 
 `show_config()` prints and returns a table with numlua/Lua/LuaJIT version and
-OS/architecture fields. `show_runtime()` prints and returns runtime fields
-including Lua/LuaJIT versions, OS/architecture, `memory_kb`, and (when
-available) tensor memory statistics; `mode = "dicts"` returns the table without
-printing, while `mode = "stdout"` or omitted prints the lines.
-`get_include()` returns the directory containing the loaded `numlua/init.lua`
-as a header-path compatibility helper.
+OS/architecture fields; `mode = "dicts"` returns the table without printing,
+while `mode = "stdout"` or omitted prints the lines. `show_runtime()` prints
+and returns runtime fields including Lua/LuaJIT versions, OS/architecture,
+`memory_kb`, and (when available) tensor memory statistics with the same mode
+rules. `get_include()` returns the directory containing the loaded
+`numlua/init.lua` as a header-path compatibility helper.
 
 ## Testing helpers
 
@@ -3286,8 +3287,9 @@ dtype, or backend constraints are forwarded as-is.
   `noncentral_chisquare`/`noncentral_f` use a Poisson mixture,
   `random_integers` includes its upper bound, and `tomaxint` returns 31-bit
   integers. `multivariate_hypergeometric` samples without replacement across
-  category counts; `bytes` returns a binary Lua string. `shuffle` supports
-  only 1-D tensors, and `permutation` returns `1..n` for an integer source.
+  category counts; `bytes` returns a binary Lua string. `shuffle` mutates
+  along an optional 1-based axis (default first axis), and `permutation`
+  returns a shuffled copy (or `1..n` for an integer source).
 - `array2string`/`array_str` use a simple bracketed layout without NumPy's
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened

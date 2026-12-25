@@ -85,7 +85,7 @@ test("Generator choice/shuffle/permutation methods", function()
   local perm = rng:permutation(5):totable()
   table.sort(perm)
   assert_near(perm, { 1, 2, 3, 4, 5 }, 0)
-  assert_error(function() rng:shuffle(t, 2) end, "1-D")
+  assert_error(function() rng:shuffle(t, 2) end, "out of range")
 end)
 
 test("Generator state and seed methods replay streams", function()

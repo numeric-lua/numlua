@@ -322,6 +322,9 @@ print("quantile axes: " .. numlua.quantile(
 print("average keepdims: " .. numlua.average(
   numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "float64" }),
   1, nil, false, true):get(1, 1))
+local shuffling = numlua.arange(6, { dtype = "int64" }):reshape({ 2, 3 })
+numlua.random.shuffle(shuffling, 2)
+print("shuffle axis: " .. shuffling:size(2))
 local fit_c, fit_res, fit_rank = numlua.polynomial.chebyshev.chebfit(
   { 0, 1, -1 }, { 1, 3, 3 }, 1, { full = true })
 print("chebfit rank: " .. fit_rank:item())

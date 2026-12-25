@@ -8823,32 +8823,69 @@ function random_api.choice(source, size, replace, probabilities)
   return torch.tensor(sampled, { dtype = values:dtype() }):reshape(shape)
 end
 
-function random_api.shuffle(t)
+function random_api.shuffle(t, axis)
   if not torch.is_tensor(t) then
     error("numlua.random.shuffle expects a tensor", 2)
   end
-  if t:dim() ~= 1 then
-    error("numlua.random.shuffle supports only 1-D tensors", 2)
+  if t:dim() < 1 then
+    error("numlua.random.shuffle expects at least a 1-D tensor", 2)
   end
-  local values = t:totable()
-  for index = #values, 2, -1 do
+  local dim = 1
+  if axis ~= nil then
+    if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 or
+        axis == 0 then
+      error("numlua.random.shuffle: axis must be a non-zero integer or nil", 2)
+    end
+    local ndim = t:dim()
+    dim = axis > 0 and axis or ndim + axis + 1
+    if dim < 1 or dim > ndim then
+      error("numlua.random.shuffle: axis is out of range", 2)
+    end
+  end
+  local size = t:size(dim)
+  if size <= 1 then return t end
+  local indices = {}
+  for index = 1, size do indices[index] = index end
+  for index = size, 2, -1 do
     local chosen = math.random(index)
-    values[index], values[chosen] = values[chosen], values[index]
+    indices[index], indices[chosen] = indices[chosen], indices[index]
   end
-  t:copy_(torch.tensor(values, { dtype = t:dtype() }))
+  local shuffled = t:index_select(dim,
+    torch.tensor(indices, { dtype = "int64" }))
+  t:copy_(shuffled)
   return t
 end
 
-function random_api.permutation(source)
+function random_api.permutation(source, axis)
   if type(source) == "number" then
     if source % 1 ~= 0 or source < 0 then
       error("numlua.random.permutation: integer source must be non-negative", 2)
     end
-    if source == 0 then return torch.empty({ 0 }, { dtype = "int64" }) end
-    source = torch.arange(1, source + 1, { dtype = "int64" })
+    local values
+    if source == 0 then
+      values = torch.empty({ 0 }, { dtype = "int64" })
+    else
+      values = torch.arange(1, source + 1, { dtype = "int64" })
+    end
+    return random_api.shuffle(values, axis)
   end
-  local values = random_values(source, "permutation"):clone()
-  return random_api.shuffle(values)
+  local values
+  if torch.is_tensor(source) then
+    values = source
+  elseif type(source) == "table" then
+    local ok, converted = pcall(torch.tensor, source)
+    if not ok then
+      error("numlua.random.permutation expects numeric input", 3)
+    end
+    values = converted
+  else
+    error("numlua.random.permutation expects a tensor, table, or " ..
+      "non-negative integer source", 2)
+  end
+  if values:dim() < 1 then
+    error("numlua.random.permutation expects at least a 1-D source", 2)
+  end
+  return random_api.shuffle(values:clone(), axis)
 end
 
 function random_api.standard_normal(size)
@@ -16940,7 +16977,10 @@ function numlua.set_string_function(callback, repr)
   end
 end
 
-function numlua.show_config()
+function numlua.show_config(mode)
+  if mode ~= nil and mode ~= "stdout" and mode ~= "dicts" then
+    error("numlua.show_config: mode must be 'stdout', 'dicts', or nil", 2)
+  end
   local info = {
     numlua_version = numlua.VERSION,
     lua_version = _VERSION,
@@ -16948,6 +16988,7 @@ function numlua.show_config()
     os = jit and jit.os or nil,
     arch = jit and jit.arch or nil,
   }
+  if mode == "dicts" then return info end
   print("numlua:", info.numlua_version)
   print("lua:", info.lua_version)
   if info.luajit_version then print("luajit:", info.luajit_version) end
@@ -17886,14 +17927,11 @@ function numlua._generator_mt.choice(self, source, size, replace, probabilities)
 end
 
 function numlua._generator_mt.shuffle(self, t, axis)
-  if axis ~= nil and axis ~= 1 then
-    error("numlua.random.Generator.shuffle supports only 1-D tensors", 2)
-  end
-  return self:_invoke(random_api.shuffle, t)
+  return self:_invoke(random_api.shuffle, t, axis)
 end
 
-function numlua._generator_mt.permutation(self, source)
-  return self:_invoke(random_api.permutation, source)
+function numlua._generator_mt.permutation(self, source, axis)
+  return self:_invoke(random_api.permutation, source, axis)
 end
 
 function numlua._generator_mt.get_state(self)
