@@ -169,8 +169,9 @@ optional trailing options table accepts:
 | `sparse` | `false` | keep size-1 axes away from each input's own axis |
 | `copy` | `true` | allocate independent storage; `false` returns expanded views |
 
-Each output keeps its input dtype. A single input returns a one-element table
-with that input's shape. At least one 1-D input is required, and
+Outputs are promoted to the common dtype of all inputs (via luatorch
+promotion) before expansion. A single input returns a one-element table with
+that input's shape. At least one 1-D input is required, and
 `indexing`/`sparse`/`copy` must have their documented types.
 
 ```lua
@@ -515,14 +516,16 @@ non-floating input to `float64` first. `axis` may also be a non-empty table of
 unique axes; the reduction divides the summed axes by the product of their
 sizes.
 
-### `numlua.average(t[, axis[, weights[, returned]]])`
+### `numlua.average(t[, axis[, weights[, returned[, keepdims]]]])`
 
 Accepts a tensor, table, or number. Weighted mean along a 1-based axis,
 following `np.average`. Without weights it matches `mean`. Weights may be 1-D
 and match the selected axis, or have the input's full shape; when `axis` is
 omitted or is a non-empty table of unique axes, weights must match the full
 input shape. A zero sum of weights raises a `numlua.average:` error. With
-`returned = true`, the call also returns the sum-of-weights tensor.
+`returned = true`, the call also returns the sum-of-weights tensor. When
+`keepdims` is true, reduced axes are retained with size 1 for all axis modes
+including table axes and weighted averages.
 
 ### `numlua.cov(m[, y[, rowvar[, ddof[, fweights[, aweights]]]]])`, `numlua.corrcoef`
 
@@ -958,7 +961,8 @@ the same trailing method.
 ### `numlua.iqr(t[, axis[, keepdims]])`
 
 Interquartile range, `quantile(0.75) - quantile(0.25)`, using the same axis and
-`keepdims` rules as `quantile`. A no-axis scalar result is a 0-D tensor.
+`keepdims` rules as `quantile`, including non-empty table axes. A no-axis
+scalar result is a 0-D tensor.
 
 ### `numlua.searchsorted(sorted, values[, side[, sorter]])`
 
@@ -2368,7 +2372,7 @@ also accepted when no other options are supplied.
 ### Scalar type aliases, `numlua.typecodes`, and `numlua.sctypeDict`
 
 Supported NumPy scalar type names are exposed as dtype-string aliases:
-`bool_`, `int8`/`byte`, `uint8`/`ubyte`, `int16`/`short`, `int32`/`intc`,
+`bool`/`bool_`, `int8`/`byte`, `uint8`/`ubyte`, `int16`/`short`, `int32`/`intc`,
 `int64`/`int_`/`intp`/`long`/`longlong`, `float16`/`half`,
 `float32`/`single`, and `float64`/`double`. Type-category aliases `generic`,
 `number`, `integer`, `signedinteger`, `unsignedinteger`, `floating`, and
@@ -3118,13 +3122,15 @@ table with `version`, `full_version`, `short_version`, `release`, `git_revision`
 and `git_revision_short` fields (git fields are `"unknown"` in this
 source-distributed facade).
 
-### `numlua.show_config()`, `numlua.show_runtime()`, `numlua.get_include()`### `numlua.show_config()`, `numlua.show_runtime()`, `numlua.get_include()`
+### `numlua.show_config()`, `numlua.show_runtime([mode])`, `numlua.get_include()`
 
 `show_config()` prints and returns a table with numlua/Lua/LuaJIT version and
 OS/architecture fields. `show_runtime()` prints and returns runtime fields
 including Lua/LuaJIT versions, OS/architecture, `memory_kb`, and (when
-available) tensor memory statistics. `get_include()` returns the directory
-containing the loaded `numlua/init.lua` as a header-path compatibility helper.
+available) tensor memory statistics; `mode = "dicts"` returns the table without
+printing, while `mode = "stdout"` or omitted prints the lines.
+`get_include()` returns the directory containing the loaded `numlua/init.lua`
+as a header-path compatibility helper.
 
 ## Testing helpers
 
@@ -3429,10 +3435,11 @@ dtype, or backend constraints are forwarded as-is.
   denominators are not rounded, and NaN slices return NaN without emitting
   NumPy's runtime warning. Integer/bool `var`/`std` and the NaN statistics
   promote to `float64`, while floating input keeps its dtype.
-- `meshgrid` requires 1-D inputs and does not apply NumPy's mixed-dtype result
-  promotion: each output keeps its own input dtype. `copy = false` returns
-  expanded views instead of independent writable arrays, and the options table
-  is a Lua extension rather than NumPy keyword arguments.
+- `meshgrid` requires 1-D inputs and promotes mixed dtypes with luatorch's
+  promotion table (which can differ from NumPy's full promotion table).
+  `copy = false` returns expanded views (or materialized promoted values when a
+  cast is needed), and the options table is a Lua extension rather than NumPy
+  keyword arguments.
 - `gradient` defaults to `edge_order = 1` and accepts `{ edge_order = 2 }` as
   its fourth argument; second-order edges need at least three elements. Spacing
   may be uniform, a coordinate vector for one selected axis, or one entry per

@@ -24,10 +24,12 @@
 - Add axis-table support to max/min/any/all/count_nonzero.
 - Add axis-table support to quantile/percentile/nanquantile/nanpercentile and
   average.
+- Add average keepdims, iqr table axes, meshgrid dtype promotion, show_runtime
+  mode, and bool dtype alias.
 
 ### Tests
 
-- 1766 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1771 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -43,7 +45,8 @@
   `test_reduction_axis_tables_more.lua` covers more reductions with axis tables;
   `test_reduction_axis_tables_extra.lua` covers remaining table-axis reductions;
   `test_reduction_axis_tables_boolean.lua` covers max/min/any/all/count_nonzero;
-  `test_quantile_average_axis_tables.lua` covers quantile/percentile/average axes.
+  `test_quantile_average_axis_tables.lua` covers quantile/percentile/average axes;
+  `test_average_meshgrid_misc.lua` covers average/iqr/meshgrid/show_runtime/bool.
 
 ## [0.31.0] — 2026-12-23
 

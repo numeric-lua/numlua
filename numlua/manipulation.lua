@@ -441,6 +441,16 @@ function M.meshgrid(...)
     inputs[index] = meshgrid_input(inputs[index], index)
     size[index] = inputs[index]:size(1)
   end
+  local promoted = inputs[1]:dtype_id()
+  for index = 2, #inputs do
+    promoted = torch.promote_types(promoted, inputs[index]:dtype_id())
+  end
+  local promoted_name = torch.dtype_name(promoted)
+  for index = 1, #inputs do
+    if inputs[index]:dtype_id() ~= promoted then
+      inputs[index] = inputs[index]:to(promoted_name)
+    end
+  end
 
   local rank = #inputs
   local target = {}

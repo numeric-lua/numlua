@@ -363,6 +363,7 @@ local files = {
   "test_reduction_axis_tables_extra.lua",
   "test_reduction_axis_tables_boolean.lua",
   "test_quantile_average_axis_tables.lua",
+  "test_average_meshgrid_misc.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

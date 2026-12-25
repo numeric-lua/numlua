@@ -3737,18 +3737,25 @@ end
 -- average follows np.average: an optional axis, optional weights (1-D along
 -- the axis or the input's full shape), and a `returned` flag that also gives
 -- the sum of weights.  The arithmetic delegates to ATen.
-function numlua.average(t, axis, weights, returned)
+function numlua.average(t, axis, weights, returned, keepdims)
   t = shape_array_like(t, "average")
   if returned ~= nil and type(returned) ~= "boolean" then
     error("numlua.average: returned must be a boolean or nil", 2)
   end
+  if keepdims ~= nil and type(keepdims) ~= "boolean" then
+    error("numlua.average: keepdims must be a boolean or nil", 2)
+  end
+  local keep = keepdims == true
   if type(axis) == "table" then
     local axes = numlua._axes_util.normalize(axis, t:dim(), "average")
     if weights == nil then
-      local value = numlua.mean(t, axis)
+      local value = numlua.mean(t, axis, keep)
       if not returned then return value end
+      if t:dim() == 0 then
+        return value, torch.tensor(1, { dtype = "float64" })
+      end
       local ones = torch.ones(t:sizes(), { dtype = "float64" })
-      return value, numlua.sum(ones, axis)
+      return value, numlua.sum(ones, axis, keep)
     end
     if not torch.is_tensor(weights) then
       if type(weights) == "table" then
@@ -3773,11 +3780,11 @@ function numlua.average(t, axis, weights, returned)
           "axis is a table", 2)
       end
     end
-    local denominator = numlua.sum(weights, axis)
+    local denominator = numlua.sum(weights, axis, keep)
     if denominator:eq(0):any():item() then
       error("numlua.average: sum of weights must not be zero", 2)
     end
-    local value = numlua.sum(t:mul(weights), axis):div(denominator)
+    local value = numlua.sum(t:mul(weights), axis, keep):div(denominator)
     if returned then return value, denominator end
     return value
   end
@@ -3794,15 +3801,13 @@ function numlua.average(t, axis, weights, returned)
   end
 
   if weights == nil then
-    local value = numlua.mean(t, axis)
+    local value = numlua.mean(t, axis, keep)
     if not returned then return value end
-    local count
     if t:dim() == 0 then
-      count = torch.tensor(1, { dtype = "float64" })
-    else
-      count = torch.ones(t:sizes(), { dtype = "float64" }):sum(axis)
+      return value, torch.tensor(1, { dtype = "float64" })
     end
-    return value, count
+    local ones = torch.ones(t:sizes(), { dtype = "float64" })
+    return value, numlua.sum(ones, axis, keep)
   end
 
   if not torch.is_tensor(weights) then
@@ -3847,11 +3852,11 @@ function numlua.average(t, axis, weights, returned)
     end
   end
 
-  local denominator = weights:sum(dim)
+  local denominator = numlua.sum(weights, dim, keep)
   if denominator:eq(0):any():item() then
     error("numlua.average: sum of weights must not be zero", 2)
   end
-  local value = t:mul(weights):sum(dim):div(denominator)
+  local value = numlua.sum(t:mul(weights), dim, keep):div(denominator)
   if returned then return value, denominator end
   return value
 end
@@ -5561,7 +5566,7 @@ end
 
 function numlua.iqr(t, axis, keepdims)
   t = shape_array_like(t, "iqr")
-  check_axis(axis, "iqr")
+  if type(axis) ~= "table" then check_axis(axis, "iqr") end
   check_keepdims(keepdims, "iqr")
   local upper = numlua.quantile(t, 0.75, axis, keepdims)
   local lower = numlua.quantile(t, 0.25, axis, keepdims)
@@ -16242,6 +16247,7 @@ numlua.sctypeDict = {
 }
 
 numlua.bool_ = "bool"
+numlua.bool = "bool"
 numlua.int8 = "int8"
 numlua.int16 = "int16"
 numlua.int32 = "int32"
@@ -16950,7 +16956,10 @@ function numlua.show_config()
   return info
 end
 
-function numlua.show_runtime()
+function numlua.show_runtime(mode)
+  if mode ~= nil and mode ~= "stdout" and mode ~= "dicts" then
+    error("numlua.show_runtime: mode must be 'stdout', 'dicts', or nil", 2)
+  end
   local info = {
     lua_version = _VERSION,
     luajit_version = jit and jit.version or nil,
@@ -16965,6 +16974,7 @@ function numlua.show_runtime()
     info.tensor_count = stats.tensor_count
     info.tensor_bytes = stats.allocated_bytes
   end
+  if mode == "dicts" then return info end
   print("lua:", info.lua_version)
   if info.luajit_version then print("luajit:", info.luajit_version) end
   if info.os then print("os:", info.os) end
