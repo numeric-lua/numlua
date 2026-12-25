@@ -1,0 +1,76 @@
+--
+-- Axis-table support for sum/prod/mean/ptp/nanmin/nanmax.
+--
+
+local numlua = require("numlua")
+
+test("sum supports axis tables", function()
+  local t = numlua.arange(24, { dtype = "float64" }):reshape({ 2, 3, 4 })
+  local result = numlua.sum(t, { 1, 3 })
+  assert_near(result:sizes(), { 3 })
+  assert_near(result:totable(), { 60, 92, 124 }, 1e-9)
+  local keep = numlua.sum(t, { 2, 3 }, true)
+  assert_near(keep:sizes(), { 2, 1, 1 })
+  assert_near(keep:get(1, 1, 1), 66, 1e-9)
+  assert_near(keep:get(2, 1, 1), 210, 1e-9)
+  assert_error(function() numlua.sum(t, { 1, 1 }) end, "repeated axis")
+  assert_error(function() numlua.sum(t, {}) end, "empty")
+end)
+
+test("prod supports axis tables", function()
+  local t = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  assert_tensor(numlua.prod(t, { 2 }), { 6, 120 })
+  assert_near(numlua.prod(t, { 1, 2 }):item(), 720, 1e-9)
+  local keep = numlua.prod(t, { 2 }, true)
+  assert_near(keep:sizes(), { 2, 1 })
+  assert_near(keep:get(1, 1), 6, 1e-9)
+  assert_error(function() numlua.prod(t, { 0 }) end, "non-zero")
+end)
+
+test("mean supports axis tables and integer promotion", function()
+  local t = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  assert_near(numlua.mean(t, { 1, 2 }):item(), 3.5, 1e-9)
+  assert_near(numlua.mean(t, { 2 }):totable(), { 2, 5 }, 1e-9)
+  local keep = numlua.mean(t, { 1, 2 }, true)
+  assert_near(keep:sizes(), { 1, 1 })
+  local ints = numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "int64" })
+  local im = numlua.mean(ints, { 1, 2 })
+  assert_eq(im:dtype(), "float64")
+  assert_near(im:item(), 2.5, 1e-9)
+  assert_error(function() numlua.mean(t, { 3 }) end, "out of bounds")
+end)
+
+test("ptp supports axis tables", function()
+  local t = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  assert_near(numlua.ptp(t, { 2 }):totable(), { 2, 2 }, 1e-9)
+  assert_near(numlua.ptp(t, { 1, 2 }):item(), 5, 1e-9)
+  local keep = numlua.ptp(t, { 1, 2 }, true)
+  assert_near(keep:sizes(), { 1, 1 })
+  local b = numlua.array({ { false, true }, { true, true } })
+  local bp = numlua.ptp(b, { 1, 2 })
+  assert_eq(bp:dtype(), "int64")
+  assert_near(bp:item(), 1, 1e-9)
+  assert_error(function() numlua.ptp(t, { 2, 2 }) end, "repeated axis")
+end)
+
+test("nanmin/nanmax support axis tables", function()
+  local t = numlua.array({ { 1, 0 / 0, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  assert_near(numlua.nanmin(t, { 1, 2 }):item(), 1, 1e-9)
+  assert_near(numlua.nanmax(t, { 1, 2 }):item(), 6, 1e-9)
+  local mins = numlua.nanmin(t, { 1 })
+  assert_near(mins:totable(), { 1, 5, 3 }, 1e-9)
+  local maxes = numlua.nanmax(t, { 1 })
+  assert_near(maxes:totable(), { 4, 5, 6 }, 1e-9)
+  local n = numlua.array({ { 0 / 0, 0 / 0 }, { 4, 5 } },
+    { dtype = "float64" })
+  local nm = numlua.nanmin(n, { 2 })
+  assert_true(nm:get(1) ~= nm:get(1))
+  assert_near(nm:get(2), 4, 1e-9)
+  local keep = numlua.nanmax(t, { 1, 2 }, true)
+  assert_near(keep:sizes(), { 1, 1 })
+  assert_error(function() numlua.nanmin(t, { 1, 4 }) end, "out of bounds")
+end)

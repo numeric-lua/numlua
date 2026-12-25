@@ -3453,9 +3453,17 @@ end
 
 function numlua.sum(t, axis, keepdims)
   t = shape_array_like(t, "sum")
-  check_axis(axis, "sum")
+  if type(axis) ~= "table" then
+    check_axis(axis, "sum")
+    check_keepdims(keepdims, "sum")
+    return t:sum(axis, keepdims)
+  end
   check_keepdims(keepdims, "sum")
-  return t:sum(axis, keepdims)
+  local axes = numlua._axes_util.normalize(axis, t:dim(), "sum")
+  local result = t
+  for index = 1, #axes do result = result:sum(axes[index], true) end
+  if not keepdims then result = numlua._axes_util.squeeze_axes(result, axes) end
+  return result
 end
 
 local function insert_position(obj, size, name)
@@ -3708,12 +3716,22 @@ end
 -- then reduce.  Floating inputs keep their dtype.
 function numlua.mean(t, axis, keepdims)
   t = shape_array_like(t, "mean")
-  check_axis(axis, "mean")
-  check_keepdims(keepdims, "mean")
-  if not t:is_floating_point() then
-    t = t:to("float64")
+  if type(axis) ~= "table" then
+    check_axis(axis, "mean")
+    check_keepdims(keepdims, "mean")
+    if not t:is_floating_point() then
+      t = t:to("float64")
+    end
+    return t:mean(axis, keepdims)
   end
-  return t:mean(axis, keepdims)
+  check_keepdims(keepdims, "mean")
+  local axes = numlua._axes_util.normalize(axis, t:dim(), "mean")
+  if not t:is_floating_point() then t = t:to("float64") end
+  local count = 1
+  for index = 1, #axes do count = count * t:size(axes[index]) end
+  local result = numlua._axes_util.sum_keep(t, axes):div(count)
+  if not keepdims then result = numlua._axes_util.squeeze_axes(result, axes) end
+  return result
 end
 
 -- average follows np.average: an optional axis, optional weights (1-D along
@@ -3924,9 +3942,17 @@ end
 -- the reduction, including the empty-reduction identity of 1.
 function numlua.prod(t, axis, keepdims)
   t = shape_array_like(t, "prod")
-  check_axis(axis, "prod")
+  if type(axis) ~= "table" then
+    check_axis(axis, "prod")
+    check_keepdims(keepdims, "prod")
+    return t:prod(axis, keepdims)
+  end
   check_keepdims(keepdims, "prod")
-  return t:prod(axis, keepdims)
+  local axes = numlua._axes_util.normalize(axis, t:dim(), "prod")
+  local result = t
+  for index = 1, #axes do result = result:prod(axes[index], true) end
+  if not keepdims then result = numlua._axes_util.squeeze_axes(result, axes) end
+  return result
 end
 
 function numlua.max(t, axis, keepdims)
@@ -4025,10 +4051,14 @@ end
 -- define bool subtraction; the result is an int64 tensor.
 function numlua.ptp(t, axis, keepdims)
   t = shape_array_like(t, "ptp")
-  check_axis(axis, "ptp")
+  if type(axis) ~= "table" then check_axis(axis, "ptp") end
   check_keepdims(keepdims, "ptp")
   if t:dtype() == "bool" then
     t = t:to("int64")
+  end
+  if type(axis) == "table" then
+    local minimum, maximum = numlua.minmax(t, axis, keepdims)
+    return maximum:sub(minimum)
   end
   return numlua.max(t, axis, keepdims):sub(numlua.min(t, axis, keepdims))
 end
@@ -4155,8 +4185,38 @@ end
 
 local function nan_extremum(t, axis, keepdims, minimum, name)
   t = shape_array_like(t, name)
-  check_axis(axis, name)
+  if type(axis) ~= "table" then check_axis(axis, name) end
   check_keepdims(keepdims, name)
+  if type(axis) == "table" then
+    local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+    if not t:is_floating_point() then
+      local result = t
+      for index = 1, #axes do
+        result = minimum and numlua.min(result, axes[index], true)
+          or numlua.max(result, axes[index], true)
+      end
+      if not keepdims then
+        result = numlua._axes_util.squeeze_axes(result, axes)
+      end
+      return result
+    end
+    local fill = minimum and math.huge or -math.huge
+    local missing = nan_mask(t)
+    local cleaned = t:masked_fill(missing, fill)
+    local result = cleaned
+    local valid = missing:logical_not():to("float64")
+    for index = 1, #axes do
+      local dim = axes[index]
+      result = minimum and numlua.min(result, dim, true)
+        or numlua.max(result, dim, true)
+      valid = numlua._axes_util.sum_keep(valid, { dim })
+    end
+    result = result:masked_fill(valid:eq(0), 0 / 0)
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
+  end
   if not t:is_floating_point() then
     return minimum and numlua.min(t, axis, keepdims)
       or numlua.max(t, axis, keepdims)

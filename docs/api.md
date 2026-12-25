@@ -491,6 +491,10 @@ rule for an integer section count and its boundary-table rule otherwise.
 
 ### `numlua.sum(t[, axis[, keepdims]])`
 
+`sum` reduces over `axis`, which may be `nil`, a number, or a non-empty table of
+unique 1-based/negative axes; table reductions preserve or squeeze all selected
+axes according to `keepdims`.
+
 `sum`, `mean`, `prod`, `max`, `min`, `var`, `std`, `ptp`, `argmax`, `argmin`,
 and their `nan*` counterparts (including `nanvar`/`nanstd`/`nancumsum`/
 `nancumprod`/`nanmedian`/`nanquantile`/`nanpercentile`) plus `iqr`/`cov`/
@@ -507,7 +511,9 @@ removed unless `keepdims` is true. `keepdims` must be a boolean when provided.
 
 `mean` returns `float32` for `float32` input and `float64` for `float64` input.
 Because ATen refuses to infer a dtype for integer/bool `mean`, numlua promotes
-non-floating input to `float64` first.
+non-floating input to `float64` first. `axis` may also be a non-empty table of
+unique axes; the reduction divides the summed axes by the product of their
+sizes.
 
 ### `numlua.average(t[, axis[, weights[, returned]]])`
 
@@ -534,8 +540,9 @@ deviations and clips round-off to `[-1, 1]`.
 ### `numlua.prod(t[, axis[, keepdims]])`
 
 Multiplies elements over the selected axis, with the same `axis`/`keepdims`
-rules as `sum`. An empty reduction returns the multiplicative identity `1`.
-The dtype follows ATen's product reduction; bool input produces `int64`.
+rules as `sum` (including non-empty axis tables). An empty reduction returns
+the multiplicative identity `1`. The dtype follows ATen's product reduction;
+bool input produces `int64`.
 
 ### `numlua.var(t[, axis[, keepdims[, ddof]]])`, `numlua.std`
 
@@ -552,8 +559,8 @@ dtype. `keepdims` follows the other reductions. `std` is the square root of
 
 NaN-aware counterparts of `sum`, `prod`, `mean`, `min`, `max`, `var`, and
 `std`. They accept the same `axis`/`keepdims` arguments; the variance pair also
-accepts `ddof` and table axes. `nanvar`/`nanstd` accept a non-empty table of
-unique axes. `nansum` treats NaN as zero and `nanprod` treats NaN as one, so
+accepts `ddof`, and `nanvar`/`nanstd`/`nanmin`/`nanmax` accept a non-empty table
+of unique axes. `nansum` treats NaN as zero and `nanprod` treats NaN as one, so
 an all-NaN product reduces to `1`; the other reductions ignore NaN values and
 return NaN when a slice has no valid values. Integer input follows
 the ordinary reduction aliases (no promotion for `nansum`/`nanprod`/`nanmin`/
@@ -614,8 +621,9 @@ squeeze all selected axes according to `keepdims`.
 
 ### `numlua.ptp(t[, axis[, keepdims]])`
 
-Returns the peak-to-peak range `max - min` over the selected axis, using the
-same `axis`/`keepdims` rules as `max`/`min`. The dtype follows the subtraction,
+Returns the peak-to-peak range `max - min` over the selected axis (or
+non-empty table of unique axes), using the same `axis`/`keepdims` rules as
+`max`/`min`. The dtype follows the subtraction,
 so it matches the input for numeric dtypes; bool input is cast to `int64`.
 NaN values propagate through the extrema.
 
@@ -3402,9 +3410,9 @@ dtype, or backend constraints are forwarded as-is.
   result must keep the input rank or drop exactly one dimension (which is
   restored at the same position); NumPy's scalar and table return spellings
   are not accepted by `np.apply_over_axes`, which expects an ndarray.
-- `var`/`std`, `nanvar`/`nanstd`, and `minmax` accept a non-empty table of
-  unique axes (empty tables are rejected); other reductions accept one axis at
-  a time. `ddof` must be finite (NumPy permits any value); variance
+- `var`/`std`, `nanvar`/`nanstd`, `minmax`, `sum`, `prod`, `mean`, `ptp`, and
+  `nanmin`/`nanmax` accept a non-empty table of unique axes (empty tables are
+  rejected); other reductions accept one axis at a time. `ddof` must be finite (NumPy permits any value); variance
   denominators are not rounded, and NaN slices return NaN without emitting
   NumPy's runtime warning. Integer/bool `var`/`std` and the NaN statistics
   promote to `float64`, while floating input keeps its dtype.

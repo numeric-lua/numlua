@@ -19,10 +19,11 @@
 - Add lib.npyio.DataSource local path helpers.
 - Add N-D and axis-aware trim_zeros (NumPy 2.2 parity).
 - Add axis-table support to minmax/var/std/nanvar/nanstd.
+- Add axis-table support to sum/prod/mean/ptp/nanmin/nanmax.
 
 ### Tests
 
-- 1746 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1751 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -34,7 +35,8 @@
   `test_random_generator_more.lua` covers remaining Generator distributions;
   `test_datasource.lua` covers DataSource path helpers;
   `test_trim_zeros_nd.lua` covers N-D trim_zeros axes/trim modes;
-  `test_reduction_axis_tables.lua` covers table-axis reductions.
+  `test_reduction_axis_tables.lua` covers table-axis reductions;
+  `test_reduction_axis_tables_more.lua` covers more reductions with axis tables.
 
 ## [0.31.0] — 2026-12-23
 
