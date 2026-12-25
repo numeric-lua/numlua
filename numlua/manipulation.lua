@@ -122,7 +122,18 @@ function M.broadcast_to(t, shape)
   return t:expand(shape)
 end
 
+local function poly1d_tensor(value)
+  if type(value) ~= "table" then return nil end
+  local mt = getmetatable(value)
+  if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+    return rawget(value, "_c")
+  end
+  return nil
+end
+
 local function broadcast_input(value, index)
+  local poly = poly1d_tensor(value)
+  if poly ~= nil then return poly end
   if torch.is_tensor(value) then return value end
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)
@@ -140,6 +151,8 @@ local function broadcast_input(value, index)
 end
 
 local function array_input(value, name)
+  local poly = poly1d_tensor(value)
+  if poly ~= nil then return poly end
   if torch.is_tensor(value) then return value end
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)
@@ -391,7 +404,10 @@ end
 
 local function meshgrid_input(value, index)
   local result
-  if torch.is_tensor(value) then
+  local poly = poly1d_tensor(value)
+  if poly ~= nil then
+    result = poly
+  elseif torch.is_tensor(value) then
     result = value
   elseif type(value) == "table" then
     local ok, converted = pcall(torch.tensor, value)

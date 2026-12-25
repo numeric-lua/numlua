@@ -18,6 +18,12 @@ local function tensor(value, name)
 end
 
 local function array_input(value, name)
+  if type(value) == "table" then
+    local mt = getmetatable(value)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      return rawget(value, "_c")
+    end
+  end
   if torch.is_tensor(value) then return value end
   if type(value) == "number" or type(value) == "boolean" then
     return torch.tensor(value)

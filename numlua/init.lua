@@ -33,6 +33,10 @@ local function shape_array_like(t, name)
     return torch.tensor(t)
   end
   if type(t) == "table" then
+    local mt = getmetatable(t)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      return rawget(t, "_c")
+    end
     local ok, converted = pcall(torch.tensor, t)
     if not ok then
       error("numlua." .. name .. ": input is not numeric", 2)
@@ -93,12 +97,17 @@ local function check_tensor_list(tensors, name)
     elseif type(value) == "number" or type(value) == "boolean" then
       converted[i] = torch.tensor(value)
     elseif type(value) == "table" then
-      local ok, tensor = pcall(torch.tensor, value)
-      if not ok then
-        error(string.format("numlua.%s: element %d is not numeric", name, i),
-          3)
+      local mt = getmetatable(value)
+      if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+        converted[i] = rawget(value, "_c")
+      else
+        local ok, tensor = pcall(torch.tensor, value)
+        if not ok then
+          error(string.format("numlua.%s: element %d is not numeric", name, i),
+            3)
+        end
+        converted[i] = tensor
       end
-      converted[i] = tensor
     else
       error(string.format(
         "numlua.%s: element %d is not a tensor (got %s)",
@@ -150,13 +159,20 @@ end
 
 function numlua.array(value, opts)
   local clean, ndmin, copy, order = tensor_options(opts, "array")
+  local source = value
+  if type(source) == "table" then
+    local mt = getmetatable(source)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      source = rawget(source, "_c")
+    end
+  end
   local result
-  if torch.is_tensor(value) then
-    if clean.dtype ~= nil then result = value:to(clean.dtype)
-    elseif copy == false then result = value
-    else result = value:clone() end
+  if torch.is_tensor(source) then
+    if clean.dtype ~= nil then result = source:to(clean.dtype)
+    elseif copy == false then result = source
+    else result = source:clone() end
   else
-    result = torch.tensor(value, clean)
+    result = torch.tensor(source, clean)
   end
   if order == "C" then result = result:contiguous() end
   return apply_ndmin(result, ndmin)
@@ -167,13 +183,20 @@ end
 function numlua.asarray(value, opts)
   local clean, ndmin, copy, order = tensor_options(opts, "asarray")
   if copy == nil then copy = false end
+  local source = value
+  if type(source) == "table" then
+    local mt = getmetatable(source)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      source = rawget(source, "_c")
+    end
+  end
   local result
-  if torch.is_tensor(value) then
-    if clean.dtype ~= nil then result = value:to(clean.dtype)
-    elseif copy == false then result = value
-    else result = value:clone() end
+  if torch.is_tensor(source) then
+    if clean.dtype ~= nil then result = source:to(clean.dtype)
+    elseif copy == false then result = source
+    else result = source:clone() end
   else
-    result = torch.tensor(value, clean)
+    result = torch.tensor(source, clean)
   end
   if order == "C" then result = result:contiguous() end
   return apply_ndmin(result, ndmin)
@@ -17035,7 +17058,7 @@ function numlua.get_include()
   return directory
 end
 
-numlua._poly1d_mt = {}
+numlua._poly1d_mt = { __numlua_poly1d = true }
 
 function numlua._poly1d_mt.__index(self, key)
   if type(key) == "number" then

@@ -290,6 +290,7 @@ print("random state: " .. numlua.random.get_state().algorithm)
 print("NumpyVersion: " .. numlua.lib.NumpyVersion("1.2.3").version)
 print("poly1d: " .. numlua.poly1d({ 1, 2, 3 })(2):item())
 print("poly1d reverse: " .. (2 + numlua.poly1d({ 1, 2, 3 }))[0])
+print("poly1d sum: " .. numlua.sum(numlua.poly1d({ 1, 2, 3 })):item())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
