@@ -518,10 +518,10 @@ sizes.
 ### `numlua.average(t[, axis[, weights[, returned]]])`
 
 Accepts a tensor, table, or number. Weighted mean along a 1-based axis,
-following `np.average`. Without weights it
-matches `mean`. Weights may be 1-D and match the selected axis, or have the
-input's full shape; when `axis` is omitted, weights must match the full input
-shape. A zero sum of weights raises a `numlua.average:` error. With
+following `np.average`. Without weights it matches `mean`. Weights may be 1-D
+and match the selected axis, or have the input's full shape; when `axis` is
+omitted or is a non-empty table of unique axes, weights must match the full
+input shape. A zero sum of weights raises a `numlua.average:` error. With
 `returned = true`, the call also returns the sum-of-weights tensor.
 
 ### `numlua.cov(m[, y[, rowvar[, ddof[, fweights[, aweights]]]]])`, `numlua.corrcoef`
@@ -579,7 +579,9 @@ reduced dimension is removed unless `keepdims` is true; integer input follows
 NaN-aware quantiles. `q` is a number in `[0, 1]` or a non-empty table; NaN
 values are removed per slice and an all-NaN slice yields NaN. A scalar q with
 no axis returns a 0-D tensor; with an axis the reduced dimension follows the
-usual `keepdims` rules. A q table stacks results along the first result axis.
+usual `keepdims` rules, and `axis` may be a non-empty table of unique axes
+(selected dimensions are combined by transpose/flatten). A q table stacks
+results along the first result axis.
 `method` is `"linear"` (default), `"lower"`, `"higher"`, `"midpoint"`,
 `"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`, `"weibull"`,
 `"median_unbiased"`, `"normal_unbiased"`, `"inverted_cdf"`,
@@ -945,8 +947,9 @@ half their length (all axes by default) and accept tensors, tables, or numbers.
 Returns the `q`-quantile using the selected interpolation method. `q` may be a
 number in `[0, 1]` or a non-empty table of probabilities; a table returns a
 tensor with the quantile axis first. With no axis the input is flattened and a
-Lua number is returned. With an axis the reduced axis is removed unless
-`keepdims` is true. `method` is `"linear"` (default), `"lower"`, `"higher"`,
+Lua number is returned. With an axis (or a non-empty table of unique axes,
+combined by transpose/flatten) the reduced axis is removed unless `keepdims`
+is true. `method` is `"linear"` (default), `"lower"`, `"higher"`,
 `"midpoint"`, `"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`,
 `"weibull"`, `"median_unbiased"`, `"normal_unbiased"`, `"inverted_cdf"`,
 `"averaged_inverted_cdf"`, or `"closest_observation"`; `percentile` accepts
@@ -1095,7 +1098,8 @@ uses an exponent.
 ### `numlua.percentile(t, q[, axis[, keepdims]])`
 
 Percent-scaled alias for `numlua.quantile`; `q` is in `[0, 100]` and may also
-be a table of percentages.
+be a table of percentages. `axis` follows `quantile`, including non-empty
+table axes.
 
 ### `numlua.compress(condition, t[, axis])`
 
@@ -3418,7 +3422,8 @@ dtype, or backend constraints are forwarded as-is.
   are not accepted by `np.apply_over_axes`, which expects an ndarray.
 - `var`/`std`, `nanvar`/`nanstd`, `minmax`, `sum`, `prod`, `mean`, `ptp`,
   `nansum`/`nanprod`/`nanmean`, `nanmin`/`nanmax`, `median`, `nanmedian`,
-  `max`/`min`, `any`/`all`, and `count_nonzero` accept a non-empty table of
+  `max`/`min`, `any`/`all`, `count_nonzero`, `quantile`/`percentile`/
+  `nanquantile`/`nanpercentile`, and `average` accept a non-empty table of
   unique axes (empty tables are rejected); other reductions accept one axis at
   a time. `ddof` must be finite (NumPy permits any value); variance
   denominators are not rounded, and NaN slices return NaN without emitting

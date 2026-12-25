@@ -3739,10 +3739,49 @@ end
 -- the sum of weights.  The arithmetic delegates to ATen.
 function numlua.average(t, axis, weights, returned)
   t = shape_array_like(t, "average")
-  axis = check_axis(axis, "average")
   if returned ~= nil and type(returned) ~= "boolean" then
     error("numlua.average: returned must be a boolean or nil", 2)
   end
+  if type(axis) == "table" then
+    local axes = numlua._axes_util.normalize(axis, t:dim(), "average")
+    if weights == nil then
+      local value = numlua.mean(t, axis)
+      if not returned then return value end
+      local ones = torch.ones(t:sizes(), { dtype = "float64" })
+      return value, numlua.sum(ones, axis)
+    end
+    if not torch.is_tensor(weights) then
+      if type(weights) == "table" then
+        local ok, converted = pcall(torch.tensor, weights)
+        if not ok then
+          error("numlua.average: weights are not numeric: " ..
+            tostring(converted), 2)
+        end
+        weights = converted
+      else
+        error("numlua.average expects weights to be a tensor, table, or nil",
+          2)
+      end
+    end
+    if weights:dim() ~= t:dim() then
+      error("numlua.average: weights must match the input shape when " ..
+        "axis is a table", 2)
+    end
+    for index = 1, t:dim() do
+      if weights:size(index) ~= t:size(index) then
+        error("numlua.average: weights must match the input shape when " ..
+          "axis is a table", 2)
+      end
+    end
+    local denominator = numlua.sum(weights, axis)
+    if denominator:eq(0):any():item() then
+      error("numlua.average: sum of weights must not be zero", 2)
+    end
+    local value = numlua.sum(t:mul(weights), axis):div(denominator)
+    if returned then return value, denominator end
+    return value
+  end
+  axis = check_axis(axis, "average")
   local dim
   if axis ~= nil then
     local ndim = t:dim()
@@ -4657,6 +4696,17 @@ end
 
 function numlua.nanquantile(t, q, axis, keepdims, method)
   t = shape_array_like(t, "nanquantile")
+  if type(axis) == "table" then
+    check_keepdims(keepdims, "nanquantile")
+    local flat, remaining_shape, target_shape =
+      numlua._axes_util.combine_axes(t, axis, "nanquantile")
+    local result = numlua.nanquantile(flat, q, 2, keepdims, method)
+    local shape = {}
+    if type(q) == "table" then shape[1] = #q end
+    local base = keepdims and target_shape or remaining_shape
+    for index = 1, #base do shape[#shape + 1] = base[index] end
+    return result:reshape(shape)
+  end
   check_axis(axis, "nanquantile")
   check_keepdims(keepdims, "nanquantile")
   check_nanquantile_q(q, "nanquantile")
@@ -4767,6 +4817,17 @@ end
 
 function numlua.quantile(t, q, axis, keepdims, method)
   t = shape_array_like(t, "quantile")
+  if type(axis) == "table" then
+    check_keepdims(keepdims, "quantile")
+    local flat, remaining_shape, target_shape =
+      numlua._axes_util.combine_axes(t, axis, "quantile")
+    local result = numlua.quantile(flat, q, 2, keepdims, method)
+    local shape = {}
+    if type(q) == "table" then shape[1] = #q end
+    local base = keepdims and target_shape or remaining_shape
+    for index = 1, #base do shape[#shape + 1] = base[index] end
+    return result:reshape(shape)
+  end
   check_axis(axis, "quantile")
   check_keepdims(keepdims, "quantile")
   method = method or "linear"
@@ -18083,6 +18144,37 @@ end
 function numlua._axes_util.sum_keep(t, axes)
   for index = 1, #axes do t = t:sum(axes[index], true) end
   return t
+end
+
+function numlua._axes_util.combine_axes(t, axis, name)
+  local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+  local selected = {}
+  for index = 1, #axes do selected[axes[index]] = true end
+  local order, remaining_shape = {}, {}
+  for dim = 1, t:dim() do
+    if not selected[dim] then
+      order[#order + 1] = dim
+      remaining_shape[#remaining_shape + 1] = t:size(dim)
+    end
+  end
+  local count = 1
+  for index = 1, #axes do
+    order[#order + 1] = axes[index]
+    count = count * t:size(axes[index])
+  end
+  if count == 0 then
+    error("numlua." .. name .. ": cannot reduce an empty axis", 3)
+  end
+  local rows = 1
+  for index = 1, #remaining_shape do
+    rows = rows * remaining_shape[index]
+  end
+  local target_shape = {}
+  for dim = 1, t:dim() do
+    target_shape[dim] = selected[dim] and 1 or t:size(dim)
+  end
+  local moved = numlua.transpose(t, order)
+  return moved:reshape({ rows, count }), remaining_shape, target_shape
 end
 
 function numlua._axes_util.squeeze_axes(t, axes)
