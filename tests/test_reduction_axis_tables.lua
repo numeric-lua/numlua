@@ -1,0 +1,83 @@
+--
+-- Axis-table support for minmax/var/std/nanvar/nanstd.
+--
+
+local numlua = require("numlua")
+
+test("minmax supports axis tables", function()
+  local t = { { 1, 5 }, { 4, 2 } }
+  local amin, amax = numlua.minmax(t, { 1 })
+  assert_tensor(amin, { 1, 2 })
+  assert_tensor(amax, { 4, 5 })
+  local allmin, allmax = numlua.minmax(t, { 1, 2 })
+  assert_near(allmin:item(), 1, 1e-9)
+  assert_near(allmax:item(), 5, 1e-9)
+  local kmin, kmax = numlua.minmax(t, { 1, 2 }, true)
+  assert_near(kmin:sizes(), { 1, 1 })
+  assert_near(kmax:sizes(), { 1, 1 })
+  assert_error(function() numlua.minmax(t, { 1, 1 }) end, "repeated axis")
+  assert_error(function() numlua.minmax(t, {}) end, "empty")
+  assert_error(function() numlua.minmax(t, { 3 }) end, "out of bounds")
+end)
+
+test("var supports multiple axes and ddof", function()
+  local t = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  local row = numlua.var(t, { 2 })
+  assert_near(row:totable(), { 2 / 3, 2 / 3 }, 1e-9)
+  local all = numlua.var(t, { 1, 2 })
+  assert_near(all:item(), 35 / 12, 1e-9)
+  local keep = numlua.var(t, { 1, 2 }, true)
+  assert_near(keep:sizes(), { 1, 1 })
+  assert_near(keep:item(), 35 / 12, 1e-9)
+  local unbiased = numlua.var(t, { 1, 2 }, false, 1)
+  assert_near(unbiased:item(), 3.5, 1e-9)
+  assert_error(function() numlua.var(t, { 1, 1 }) end, "repeated axis")
+end)
+
+test("std supports multiple axes and ddof", function()
+  local t = numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  local all = numlua.std(t, { 1, 2 })
+  assert_near(all:item(), math.sqrt(35 / 12), 1e-9)
+  local rows = numlua.std(t, { 2 })
+  assert_near(rows:totable(), { math.sqrt(2 / 3), math.sqrt(2 / 3) }, 1e-9)
+  local keep = numlua.std(t, { 1, 2 }, true, 1)
+  assert_near(keep:sizes(), { 1, 1 })
+  assert_near(keep:item(), math.sqrt(3.5), 1e-9)
+  assert_error(function() numlua.std(t, { 0 }) end, "non-zero")
+end)
+
+test("nanvar supports multiple axes", function()
+  local t = numlua.array({ { 1, 0 / 0, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  local all = numlua.nanvar(t, { 1, 2 })
+  assert_near(all:item(), 2.96, 1e-9)
+  local keep = numlua.nanvar(t, { 1, 2 }, true)
+  assert_near(keep:sizes(), { 1, 1 })
+  assert_near(keep:item(), 2.96, 1e-9)
+  local cols = numlua.nanvar(t, { 1 })
+  assert_shape(cols, { 3 })
+  assert_near(cols:get(1), 2.25, 1e-9)
+  assert_near(cols:get(2), 0, 1e-9)
+  assert_near(cols:get(3), 2.25, 1e-9)
+  local all_nan = numlua.nanvar({ { 0 / 0, 0 / 0 }, { 0 / 0, 0 / 0 } },
+    { 1, 2 })
+  assert_true(all_nan:item() ~= all_nan:item())
+  assert_error(function() numlua.nanvar(t, { 2, 2 }) end, "repeated axis")
+end)
+
+test("nanstd supports multiple axes", function()
+  local t = numlua.array({ { 1, 0 / 0, 3 }, { 4, 5, 6 } },
+    { dtype = "float64" })
+  local all = numlua.nanstd(t, { 1, 2 })
+  assert_near(all:item(), math.sqrt(2.96), 1e-9)
+  local cols = numlua.nanstd(t, { 1 })
+  assert_near(cols:get(1), 1.5, 1e-9)
+  assert_near(cols:get(2), 0, 1e-9)
+  assert_near(cols:get(3), 1.5, 1e-9)
+  local keep = numlua.nanstd(t, { 1, 2 }, true, 0)
+  assert_near(keep:sizes(), { 1, 1 })
+  assert_near(keep:item(), math.sqrt(2.96), 1e-9)
+  assert_error(function() numlua.nanstd(t, { 1, 3 }) end, "out of bounds")
+end)

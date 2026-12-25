@@ -542,15 +542,18 @@ The dtype follows ATen's product reduction; bool input produces `int64`.
 Return the variance or standard deviation as a tensor, including a 0-D tensor
 for an all-axis reduction. `ddof` defaults to `0` (population variance), unlike
 luatorch's unbiased default; any finite number is accepted, and denominators
-`N - ddof` are computed from the reduced axis. Integer and bool input promotes
-to `float64`, while floating input keeps its dtype. `keepdims` follows the
-other reductions. `std` is the square root of `var`.
+`N - ddof` are computed from the reduced axis or the product of selected table
+axes. `axis` may be `nil`, a number, or a non-empty table of unique axes.
+Integer and bool input promotes to `float64`, while floating input keeps its
+dtype. `keepdims` follows the other reductions. `std` is the square root of
+`var`.
 
 ### `numlua.nansum`, `numlua.nanprod`, `numlua.nanmean`, `numlua.nanmin`, `numlua.nanmax`, `numlua.nanvar`, `numlua.nanstd`
 
 NaN-aware counterparts of `sum`, `prod`, `mean`, `min`, `max`, `var`, and
 `std`. They accept the same `axis`/`keepdims` arguments; the variance pair also
-accepts `ddof`. `nansum` treats NaN as zero and `nanprod` treats NaN as one, so
+accepts `ddof` and table axes. `nanvar`/`nanstd` accept a non-empty table of
+unique axes. `nansum` treats NaN as zero and `nanprod` treats NaN as one, so
 an all-NaN product reduces to `1`; the other reductions ignore NaN values and
 return NaN when a slice has no valid values. Integer input follows
 the ordinary reduction aliases (no promotion for `nansum`/`nanprod`/`nanmin`/
@@ -602,6 +605,12 @@ reduction and floating input keeps its dtype.
 
 Return values only. With `axis`, luatorch also computes indices, but `numlua`
 discards them.
+
+### `numlua.minmax(t[, axis[, keepdims]])`
+
+Returns the minimum and maximum as two tensors. `axis` may be `nil`, a number,
+or a non-empty table of unique 1-based/negative axes; table reductions keep or
+squeeze all selected axes according to `keepdims`.
 
 ### `numlua.ptp(t[, axis[, keepdims]])`
 
@@ -3393,8 +3402,9 @@ dtype, or backend constraints are forwarded as-is.
   result must keep the input rank or drop exactly one dimension (which is
   restored at the same position); NumPy's scalar and table return spellings
   are not accepted by `np.apply_over_axes`, which expects an ndarray.
-- `var`/`std` and the `nan*` reductions accept one axis at a time, like the
-  other reductions. `ddof` must be finite (NumPy permits any value); variance
+- `var`/`std`, `nanvar`/`nanstd`, and `minmax` accept a non-empty table of
+  unique axes (empty tables are rejected); other reductions accept one axis at
+  a time. `ddof` must be finite (NumPy permits any value); variance
   denominators are not rounded, and NaN slices return NaN without emitting
   NumPy's runtime warning. Integer/bool `var`/`std` and the NaN statistics
   promote to `float64`, while floating input keeps its dtype.

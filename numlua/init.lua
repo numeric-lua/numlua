@@ -4001,8 +4001,22 @@ end
 
 function numlua.minmax(t, axis, keepdims)
   t = shape_array_like(t, "minmax")
-  local minimum = numlua.min(t, axis, keepdims)
-  local maximum = numlua.max(t, axis, keepdims)
+  if type(axis) ~= "table" then
+    local minimum = numlua.min(t, axis, keepdims)
+    local maximum = numlua.max(t, axis, keepdims)
+    return minimum, maximum
+  end
+  check_keepdims(keepdims, "minmax")
+  local axes = numlua._axes_util.normalize(axis, t:dim(), "minmax")
+  local minimum, maximum = t, t
+  for index = 1, #axes do
+    minimum = numlua.min(minimum, axes[index], true)
+    maximum = numlua.max(maximum, axes[index], true)
+  end
+  if not keepdims then
+    minimum = numlua._axes_util.squeeze_axes(minimum, axes)
+    maximum = numlua._axes_util.squeeze_axes(maximum, axes)
+  end
   return minimum, maximum
 end
 
@@ -4057,6 +4071,19 @@ local function variance(t, axis, keepdims, ddof, name)
   if not t:is_floating_point() then
     t = t:to("float64")
   end
+  if type(axis) == "table" then
+    local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+    local count = 1
+    for index = 1, #axes do count = count * t:size(axes[index]) end
+    local mean = numlua._axes_util.sum_keep(t, axes):div(count)
+    local difference = t:sub(mean)
+    local total = numlua._axes_util.sum_keep(difference:mul(difference), axes)
+    local result = total:div(count - ddof)
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
+  end
   if ddof == 0 or ddof == 1 then
     return t:var(axis, ddof == 1, keepdims)
   end
@@ -4068,14 +4095,14 @@ end
 
 function numlua.var(t, axis, keepdims, ddof)
   t = shape_array_like(t, "var")
-  check_axis(axis, "var")
+  if type(axis) ~= "table" then check_axis(axis, "var") end
   check_keepdims(keepdims, "var")
   return variance(t, axis, keepdims, ddof, "var")
 end
 
 function numlua.std(t, axis, keepdims, ddof)
   t = shape_array_like(t, "std")
-  check_axis(axis, "std")
+  if type(axis) ~= "table" then check_axis(axis, "std") end
   check_keepdims(keepdims, "std")
   return variance(t, axis, keepdims, ddof, "std"):sqrt()
 end
@@ -4157,6 +4184,22 @@ local function nan_variance(t, axis, keepdims, ddof, name)
   end
   local missing = nan_mask(t)
   local valid = missing:logical_not()
+  if type(axis) == "table" then
+    local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+    local cleaned = t:masked_fill(missing, 0)
+    local total_values = numlua._axes_util.sum_keep(cleaned, axes)
+    local count = numlua._axes_util.sum_keep(valid:to("float64"), axes)
+    local mean = total_values:div(count)
+    local difference = t:sub(mean)
+    local total = numlua._axes_util.sum_keep(
+      difference:mul(difference):masked_fill(missing, 0), axes)
+    local result = total:div(count:sub(ddof))
+    result = result:masked_fill(count:eq(0), 0 / 0)
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
+  end
   local mean = numlua.nanmean(t, axis, true)
   local difference = t:sub(mean)
   local total = difference:mul(difference):masked_fill(missing, 0)
@@ -4168,14 +4211,14 @@ end
 
 function numlua.nanvar(t, axis, keepdims, ddof)
   t = shape_array_like(t, "nanvar")
-  check_axis(axis, "nanvar")
+  if type(axis) ~= "table" then check_axis(axis, "nanvar") end
   check_keepdims(keepdims, "nanvar")
   return nan_variance(t, axis, keepdims, ddof, "nanvar")
 end
 
 function numlua.nanstd(t, axis, keepdims, ddof)
   t = shape_array_like(t, "nanstd")
-  check_axis(axis, "nanstd")
+  if type(axis) ~= "table" then check_axis(axis, "nanstd") end
   check_keepdims(keepdims, "nanstd")
   return nan_variance(t, axis, keepdims, ddof, "nanstd"):sqrt()
 end
@@ -17815,6 +17858,49 @@ function numlua._datasource_mt.save(self, relative, tensor, options)
     error("numlua.lib.npyio.DataSource: source is closed", 2)
   end
   return numlua.save(self:abspath(relative), tensor, options)
+end
+
+numlua._axes_util = {}
+
+function numlua._axes_util.normalize(axis, ndim, name)
+  if type(axis) ~= "table" then
+    error("numlua." .. name .. ": axis must be a table of integers", 3)
+  end
+  if #axis == 0 then
+    error("numlua." .. name .. ": axis table must not be empty", 3)
+  end
+  local result, seen = {}, {}
+  for index = 1, #axis do
+    local value = axis[index]
+    if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+        value == 0 then
+      error("numlua." .. name .. ": axis entries must be non-zero integers",
+        3)
+    end
+    local dim = value < 0 and ndim + value + 1 or value
+    if dim < 1 or dim > ndim then
+      error("numlua." .. name .. ": axis is out of bounds", 3)
+    end
+    if seen[dim] then
+      error("numlua." .. name .. ": repeated axis", 3)
+    end
+    seen[dim] = true
+    result[#result + 1] = dim
+  end
+  return result
+end
+
+function numlua._axes_util.sum_keep(t, axes)
+  for index = 1, #axes do t = t:sum(axes[index], true) end
+  return t
+end
+
+function numlua._axes_util.squeeze_axes(t, axes)
+  local sorted = {}
+  for index = 1, #axes do sorted[index] = axes[index] end
+  table.sort(sorted, function(a, b) return a > b end)
+  for index = 1, #sorted do t = t:squeeze(sorted[index]) end
+  return t
 end
 
 function numlua.iterable(value)

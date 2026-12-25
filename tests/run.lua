@@ -358,6 +358,7 @@ local files = {
   "test_random_generator_more.lua",
   "test_datasource.lua",
   "test_trim_zeros_nd.lua",
+  "test_reduction_axis_tables.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
