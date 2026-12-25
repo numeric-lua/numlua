@@ -360,6 +360,7 @@ local files = {
   "test_trim_zeros_nd.lua",
   "test_reduction_axis_tables.lua",
   "test_reduction_axis_tables_more.lua",
+  "test_reduction_axis_tables_extra.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

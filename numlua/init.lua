@@ -4151,32 +4151,53 @@ end
 
 function numlua.nansum(t, axis, keepdims)
   t = shape_array_like(t, "nansum")
-  check_axis(axis, "nansum")
+  if type(axis) ~= "table" then check_axis(axis, "nansum") end
   check_keepdims(keepdims, "nansum")
   if not t:is_floating_point() then
     return numlua.sum(t, axis, keepdims)
   end
-  return t:masked_fill(nan_mask(t), 0):sum(axis, keepdims)
+  local masked = t:masked_fill(nan_mask(t), 0)
+  if type(axis) == "table" then
+    return numlua.sum(masked, axis, keepdims)
+  end
+  return masked:sum(axis, keepdims)
 end
 
 -- nanprod treats every NaN as the multiplicative identity, so all-NaN slices
 -- produce 1, matching NumPy.  Non-floating input has no NaNs and uses prod.
 function numlua.nanprod(t, axis, keepdims)
   t = shape_array_like(t, "nanprod")
-  check_axis(axis, "nanprod")
+  if type(axis) ~= "table" then check_axis(axis, "nanprod") end
   check_keepdims(keepdims, "nanprod")
   if not t:is_floating_point() then
     return numlua.prod(t, axis, keepdims)
   end
-  return t:masked_fill(nan_mask(t), 1):prod(axis, keepdims)
+  local masked = t:masked_fill(nan_mask(t), 1)
+  if type(axis) == "table" then
+    return numlua.prod(masked, axis, keepdims)
+  end
+  return masked:prod(axis, keepdims)
 end
 
 function numlua.nanmean(t, axis, keepdims)
   t = shape_array_like(t, "nanmean")
-  check_axis(axis, "nanmean")
+  if type(axis) ~= "table" then check_axis(axis, "nanmean") end
   check_keepdims(keepdims, "nanmean")
   if not t:is_floating_point() then
     return numlua.mean(t, axis, keepdims)
+  end
+  if type(axis) == "table" then
+    local axes = numlua._axes_util.normalize(axis, t:dim(), "nanmean")
+    local missing = nan_mask(t)
+    local cleaned = t:masked_fill(missing, 0)
+    local total = numlua._axes_util.sum_keep(cleaned, axes)
+    local count = numlua._axes_util.sum_keep(
+      missing:logical_not():to("float64"), axes):to(t:dtype())
+    local result = total:div(count)
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
   end
   local total = t:masked_fill(nan_mask(t), 0):sum(axis, keepdims)
   local count = valid_nan_count(t, axis, keepdims):to(t:dtype())
@@ -4324,10 +4345,42 @@ end
 -- luatorch.  Both delegate the reduction kernel to luatorch.
 function numlua.median(t, axis, keepdims)
   t = shape_array_like(t, "median")
-  check_axis(axis, "median")
   check_keepdims(keepdims, "median")
-  local value = t:median(axis, keepdims)
-  return value
+  if type(axis) ~= "table" then
+    check_axis(axis, "median")
+    return t:median(axis, keepdims)
+  end
+  local axes = numlua._axes_util.normalize(axis, t:dim(), "median")
+  local selected_set = {}
+  for index = 1, #axes do selected_set[axes[index]] = true end
+  local order, remaining_shape, remaining = {}, {}, 0
+  for dim = 1, t:dim() do
+    if not selected_set[dim] then
+      order[#order + 1] = dim
+      remaining_shape[#remaining_shape + 1] = t:size(dim)
+    end
+  end
+  local count = 1
+  for index = 1, #axes do
+    order[#order + 1] = axes[index]
+    count = count * t:size(axes[index])
+  end
+  if count == 0 then
+    error("numlua.median: cannot reduce an empty axis", 2)
+  end
+  local rows = 1
+  for index = 1, #remaining_shape do rows = rows * remaining_shape[index] end
+  local moved = numlua.transpose(t, order)
+  local flat = moved:reshape({ rows, count })
+  local result = numlua.median(flat, 2, false):reshape(remaining_shape)
+  if keepdims then
+    local target = {}
+    for dim = 1, t:dim() do
+      target[dim] = selected_set[dim] and 1 or t:size(dim)
+    end
+    result = result:reshape(target)
+  end
+  return result
 end
 
 local function median_of_sorted(sorted)
@@ -4343,8 +4396,43 @@ end
 -- slice, so this path materializes and sorts each slice.
 function numlua.nanmedian(t, axis, keepdims)
   t = shape_array_like(t, "nanmedian")
-  check_axis(axis, "nanmedian")
+  if type(axis) ~= "table" then check_axis(axis, "nanmedian") end
   check_keepdims(keepdims, "nanmedian")
+  if type(axis) == "table" then
+    local axes = numlua._axes_util.normalize(axis, t:dim(), "nanmedian")
+    local selected_set = {}
+    for index = 1, #axes do selected_set[axes[index]] = true end
+    local order, remaining_shape = {}, {}
+    for dim = 1, t:dim() do
+      if not selected_set[dim] then
+        order[#order + 1] = dim
+        remaining_shape[#remaining_shape + 1] = t:size(dim)
+      end
+    end
+    local count = 1
+    for index = 1, #axes do
+      order[#order + 1] = axes[index]
+      count = count * t:size(axes[index])
+    end
+    if count == 0 then
+      error("numlua.nanmedian: cannot reduce an empty axis", 2)
+    end
+    local rows = 1
+    for index = 1, #remaining_shape do
+      rows = rows * remaining_shape[index]
+    end
+    local moved = numlua.transpose(t, order)
+    local flat = moved:reshape({ rows, count })
+    local result = numlua.nanmedian(flat, 2, false):reshape(remaining_shape)
+    if keepdims then
+      local target = {}
+      for dim = 1, t:dim() do
+        target[dim] = selected_set[dim] and 1 or t:size(dim)
+      end
+      result = result:reshape(target)
+    end
+    return result
+  end
   local function delegated()
     local result = numlua.median(t, axis, keepdims)
     if type(result) == "number" then

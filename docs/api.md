@@ -559,8 +559,8 @@ dtype. `keepdims` follows the other reductions. `std` is the square root of
 
 NaN-aware counterparts of `sum`, `prod`, `mean`, `min`, `max`, `var`, and
 `std`. They accept the same `axis`/`keepdims` arguments; the variance pair also
-accepts `ddof`, and `nanvar`/`nanstd`/`nanmin`/`nanmax` accept a non-empty table
-of unique axes. `nansum` treats NaN as zero and `nanprod` treats NaN as one, so
+accepts `ddof`, and all of `nansum`/`nanprod`/`nanmean`/`nanmin`/`nanmax`/
+`nanvar`/`nanstd` accept a non-empty table of unique axes. `nansum` treats NaN as zero and `nanprod` treats NaN as one, so
 an all-NaN product reduces to `1`; the other reductions ignore NaN values and
 return NaN when a slice has no valid values. Integer input follows
 the ordinary reduction aliases (no promotion for `nansum`/`nanprod`/`nanmin`/
@@ -926,7 +926,9 @@ reduced axis is removed unless `keepdims` is true.
 
 Returns the median. With no axis this is a Lua number; with an axis it returns
 a tensor with the reduced axis removed unless `keepdims` is true (when
-supported by the underlying luatorch median path).
+supported by the underlying luatorch median path). `axis` may also be a
+non-empty table of unique axes; selected dimensions are transposed to the end
+and flattened before the median kernel, preserving the remaining axis order.
 
 ### `numlua.fft.fftshift(t[, axes])`, `numlua.fft.ifftshift(t[, axes])`, `numlua.fft.fftfreq(n[, d])`, `numlua.fft.rfftfreq(n[, d])`
 
@@ -3410,9 +3412,10 @@ dtype, or backend constraints are forwarded as-is.
   result must keep the input rank or drop exactly one dimension (which is
   restored at the same position); NumPy's scalar and table return spellings
   are not accepted by `np.apply_over_axes`, which expects an ndarray.
-- `var`/`std`, `nanvar`/`nanstd`, `minmax`, `sum`, `prod`, `mean`, `ptp`, and
-  `nanmin`/`nanmax` accept a non-empty table of unique axes (empty tables are
-  rejected); other reductions accept one axis at a time. `ddof` must be finite (NumPy permits any value); variance
+- `var`/`std`, `nanvar`/`nanstd`, `minmax`, `sum`, `prod`, `mean`, `ptp`,
+  `nansum`/`nanprod`/`nanmean`, `nanmin`/`nanmax`, `median`, and `nanmedian`
+  accept a non-empty table of unique axes (empty tables are rejected); other
+  reductions accept one axis at a time. `ddof` must be finite (NumPy permits any value); variance
   denominators are not rounded, and NaN slices return NaN without emitting
   NumPy's runtime warning. Integer/bool `var`/`std` and the NaN statistics
   promote to `float64`, while floating input keeps its dtype.
