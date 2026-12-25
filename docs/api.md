@@ -611,7 +611,9 @@ reduction and floating input keeps its dtype.
 ### `numlua.min(t[, axis[, keepdims]])`
 
 Return values only. With `axis`, luatorch also computes indices, but `numlua`
-discards them.
+discards them. `axis` may be `nil`, a number, or a non-empty table of unique
+1-based/negative axes; table reductions preserve or squeeze all selected axes
+according to `keepdims`.
 
 ### `numlua.minmax(t[, axis[, keepdims]])`
 
@@ -1305,14 +1307,16 @@ assert(not numlua.array_equiv(numlua.array({ 1, 2 }),
 
 Return a `bool` tensor. With no `axis`, the result is a 0-D tensor (or an
 all-ones shape when `keepdims` is true). With an `axis`, the reduced axis is
-removed unless `keepdims` is true. Axes are 1-based and may be negative. NaN
-values are truthy, like NumPy.
+removed unless `keepdims` is true; `axis` may also be a non-empty table of
+unique axes. Axes are 1-based and may be negative. NaN values are truthy, like
+NumPy.
 
 ### `numlua.count_nonzero(t[, axis[, keepdims]])`
 
 Returns an `int64` tensor with the number of elements that are not equal to
 zero. With no `axis`, the result is a 0-D tensor; with an `axis`, that axis is
-reduced and removed unless `keepdims` is true. NaN counts as nonzero.
+reduced and removed unless `keepdims` is true. `axis` may also be a non-empty
+table of unique axes. NaN counts as nonzero.
 
 ```lua
 local t = numlua.array({ { 0, 1, 0 }, { 2, 0, 3 } })
@@ -3413,9 +3417,10 @@ dtype, or backend constraints are forwarded as-is.
   restored at the same position); NumPy's scalar and table return spellings
   are not accepted by `np.apply_over_axes`, which expects an ndarray.
 - `var`/`std`, `nanvar`/`nanstd`, `minmax`, `sum`, `prod`, `mean`, `ptp`,
-  `nansum`/`nanprod`/`nanmean`, `nanmin`/`nanmax`, `median`, and `nanmedian`
-  accept a non-empty table of unique axes (empty tables are rejected); other
-  reductions accept one axis at a time. `ddof` must be finite (NumPy permits any value); variance
+  `nansum`/`nanprod`/`nanmean`, `nanmin`/`nanmax`, `median`, `nanmedian`,
+  `max`/`min`, `any`/`all`, and `count_nonzero` accept a non-empty table of
+  unique axes (empty tables are rejected); other reductions accept one axis at
+  a time. `ddof` must be finite (NumPy permits any value); variance
   denominators are not rounded, and NaN slices return NaN without emitting
   NumPy's runtime warning. Integer/bool `var`/`std` and the NaN statistics
   promote to `float64`, while floating input keeps its dtype.

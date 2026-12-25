@@ -21,10 +21,11 @@
 - Add axis-table support to minmax/var/std/nanvar/nanstd.
 - Add axis-table support to sum/prod/mean/ptp/nanmin/nanmax.
 - Add axis-table support to nansum/nanprod/nanmean/median/nanmedian.
+- Add axis-table support to max/min/any/all/count_nonzero.
 
 ### Tests
 
-- 1756 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1761 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -38,7 +39,8 @@
   `test_trim_zeros_nd.lua` covers N-D trim_zeros axes/trim modes;
   `test_reduction_axis_tables.lua` covers table-axis reductions;
   `test_reduction_axis_tables_more.lua` covers more reductions with axis tables;
-  `test_reduction_axis_tables_extra.lua` covers remaining table-axis reductions.
+  `test_reduction_axis_tables_extra.lua` covers remaining table-axis reductions;
+  `test_reduction_axis_tables_boolean.lua` covers max/min/any/all/count_nonzero.
 
 ## [0.31.0] — 2026-12-23
 

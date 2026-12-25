@@ -3957,6 +3957,16 @@ end
 
 function numlua.max(t, axis, keepdims)
   t = shape_array_like(t, "max")
+  if type(axis) == "table" then
+    check_keepdims(keepdims, "max")
+    local axes = numlua._axes_util.normalize(axis, t:dim(), "max")
+    local result = t
+    for index = 1, #axes do result = numlua.max(result, axes[index], true) end
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
+  end
   check_axis(axis, "max")
   check_keepdims(keepdims, "max")
   -- luatorch returns (values, indices) for a dimensional max; numlua's max
@@ -3966,6 +3976,16 @@ end
 
 function numlua.min(t, axis, keepdims)
   t = shape_array_like(t, "min")
+  if type(axis) == "table" then
+    check_keepdims(keepdims, "min")
+    local axes = numlua._axes_util.normalize(axis, t:dim(), "min")
+    local result = t
+    for index = 1, #axes do result = numlua.min(result, axes[index], true) end
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
+  end
   check_axis(axis, "min")
   check_keepdims(keepdims, "min")
   return (t:min(axis, keepdims))
@@ -7548,6 +7568,18 @@ end
 
 local function logical_reduction(t, axis, keepdims, name)
   t = shape_array_like(t, name)
+  if type(axis) == "table" then
+    check_keepdims(keepdims, name)
+    local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+    local result = t
+    for index = 1, #axes do
+      result = numlua[name](result, axes[index], true)
+    end
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
+  end
   check_axis(axis, name)
   check_keepdims(keepdims, name)
   local result = t[name](t, axis, keepdims)
@@ -7575,6 +7607,16 @@ end
 -- sum reduction supplies the count kernel.
 function numlua.count_nonzero(t, axis, keepdims)
   t = shape_array_like(t, "count_nonzero")
+  if type(axis) == "table" then
+    check_keepdims(keepdims, "count_nonzero")
+    local axes = numlua._axes_util.normalize(axis, t:dim(), "count_nonzero")
+    local result = t:ne(0)
+    for index = 1, #axes do result = result:sum(axes[index], true) end
+    if not keepdims then
+      result = numlua._axes_util.squeeze_axes(result, axes)
+    end
+    return result
+  end
   check_axis(axis, "count_nonzero")
   check_keepdims(keepdims, "count_nonzero")
   return t:ne(0):sum(axis, keepdims)

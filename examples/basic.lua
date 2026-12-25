@@ -314,6 +314,8 @@ print("sum axis table: " .. numlua.sum(
 print("median axis table: " .. numlua.median(
   numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "float64" }),
   { 1, 2 }):item())
+print("count_nonzero axes: " .. numlua.count_nonzero(
+  { { 1, 0 }, { 0, 2 } }, { 1, 2 }):item())
 local fit_c, fit_res, fit_rank = numlua.polynomial.chebyshev.chebfit(
   { 0, 1, -1 }, { 1, 3, 3 }, 1, { full = true })
 print("chebfit rank: " .. fit_rank:item())
