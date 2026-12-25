@@ -303,6 +303,8 @@ print("default_rng: " .. rng:random({ 1 }):get(1))
 print("default_rng gamma: " .. rng:gamma(2, 1, { 1 }):get(1))
 local data_source = numlua.lib.npyio.DataSource("examples")
 print("DataSource path: " .. data_source:abspath("basic.lua"))
+print("trim_zeros 2D: " .. numlua.trim_zeros(
+  { { 0, 0, 0 }, { 0, 5, 0 }, { 0, 0, 0 } }):numel())
 local fit_c, fit_res, fit_rank = numlua.polynomial.chebyshev.chebfit(
   { 0, 1, -1 }, { 1, 3, 3 }, 1, { full = true })
 print("chebfit rank: " .. fit_rank:item())

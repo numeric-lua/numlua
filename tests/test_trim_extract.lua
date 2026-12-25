@@ -18,7 +18,9 @@ end)
 
 test("trim_zeros validates shape and trim mode", function()
   assert_error(function() numlua.trim_zeros("x") end, "expects a tensor")
-  assert_error(function() numlua.trim_zeros(numlua.zeros(2, 2)) end, "1-D")
+  assert_error(function()
+    numlua.trim_zeros(numlua.zeros(2, 2), "fb", 3)
+  end, "out of bounds")
   assert_error(function() numlua.trim_zeros(numlua.zeros(2), "x") end,
     "trim")
 end)

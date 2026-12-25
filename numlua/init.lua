@@ -6753,27 +6753,112 @@ end
 
 -- trim_zeros removes leading/trailing zero (or false) values from a 1-D
 -- tensor.  `trim` is "fb" (default), "bf", "f", or "b".
-function numlua.trim_zeros(filt, trim)
+function numlua.trim_zeros(filt, trim, axis)
   filt = shape_array_like(filt, "trim_zeros")
-  if filt:dim() ~= 1 then
-    error("numlua.trim_zeros expects a 1-D tensor", 2)
-  end
   trim = trim or "fb"
+  if type(trim) ~= "string" then
+    error("numlua.trim_zeros: trim must be 'fb', 'bf', 'f', or 'b'", 2)
+  end
+  trim = trim:lower()
   if trim ~= "fb" and trim ~= "bf" and trim ~= "f" and trim ~= "b" then
     error("numlua.trim_zeros: trim must be 'fb', 'bf', 'f', or 'b'", 2)
   end
-  local values = filt:totable()
-  local function zero(value) return value == 0 or value == false end
-  local first, last = 1, #values
-  while first <= #values and zero(values[first]) do first = first + 1 end
-  while last >= 1 and zero(values[last]) do last = last - 1 end
-  if trim == "f" then
-    last = #values
-  elseif trim == "b" then
-    first = 1
+  local ndim = filt:dim()
+  local selected = {}
+  if axis == nil then
+    for dim = 1, ndim do selected[dim] = dim end
+  elseif type(axis) == "number" then
+    if axis ~= axis or axis % 1 ~= 0 or axis == 0 then
+      error("numlua.trim_zeros: axis must be a non-zero integer or table", 2)
+    end
+    local dim = axis < 0 and ndim + axis + 1 or axis
+    if dim < 1 or dim > ndim then
+      error("numlua.trim_zeros: axis is out of bounds", 2)
+    end
+    selected[1] = dim
+  elseif type(axis) == "table" then
+    local seen = {}
+    for index = 1, #axis do
+      local value = axis[index]
+      if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+          value == 0 then
+        error("numlua.trim_zeros: axis entries must be non-zero integers", 2)
+      end
+      local dim = value < 0 and ndim + value + 1 or value
+      if dim < 1 or dim > ndim then
+        error("numlua.trim_zeros: axis is out of bounds", 2)
+      end
+      if seen[dim] then
+        error("numlua.trim_zeros: repeated axis", 2)
+      end
+      seen[dim] = true
+      selected[#selected + 1] = dim
+    end
+  else
+    error("numlua.trim_zeros: axis must be a non-zero integer, table, or nil",
+      2)
   end
-  if first > last then return filt:narrow(1, 1, 0) end
-  return filt:narrow(1, first, last - first + 1)
+  if ndim == 0 then return filt end
+  if #selected == 0 then return filt end
+
+  local mask
+  if filt:dtype() == "bool" then
+    mask = filt
+  else
+    mask = filt:ne(0)
+  end
+  local starts, stops = {}, {}
+  local any_nonzero = false
+  for dim = 1, ndim do starts[dim] = 1; stops[dim] = filt:size(dim) end
+  local bounds_start, bounds_stop = {}, {}
+  for dim = 1, ndim do
+    local reduced = mask
+    for other = 1, ndim do
+      if other ~= dim then
+        reduced = numlua.any(reduced, other, true)
+      end
+    end
+    local flat = reduced:reshape({ filt:size(dim) }):totable()
+    local first, last = nil, nil
+    for index = 1, #flat do
+      if flat[index] then
+        first = first or index
+        last = index
+      end
+    end
+    bounds_start[dim] = first
+    bounds_stop[dim] = last
+    if first ~= nil then any_nonzero = true end
+  end
+  local selected_set = {}
+  for index = 1, #selected do selected_set[selected[index]] = true end
+  if not any_nonzero then
+    for index = 1, #selected do
+      local dim = selected[index]
+      starts[dim] = 1
+      stops[dim] = 0
+    end
+  else
+    for index = 1, #selected do
+      local dim = selected[index]
+      local first = bounds_start[dim]
+      local last = bounds_stop[dim]
+      if first == nil then
+        starts[dim] = 1
+        stops[dim] = 0
+      else
+        starts[dim] = trim:find("f", 1, true) and first or 1
+        stops[dim] = trim:find("b", 1, true) and last or filt:size(dim)
+      end
+    end
+  end
+  local result = filt
+  for dim = 1, ndim do
+    local length = stops[dim] - starts[dim] + 1
+    if length < 0 then length = 0 end
+    result = result:narrow(dim, starts[dim], length)
+  end
+  return result
 end
 
 function numlua.argmax(t, axis, keepdims)

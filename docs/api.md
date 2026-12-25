@@ -1098,12 +1098,17 @@ numlua.compress({ true, false, true }, t, 2) -- {{10, 30}, {40, 60}}
 `numlua.extract(condition, t)` is the flattened form: both operands are
 raveled in C order and a short condition selects a prefix, like `np.extract`.
 
-### `numlua.trim_zeros(t[, trim])`
+### `numlua.trim_zeros(t[, trim[, axis]])`
 
-Accepts a tensor, table, or number and removes leading and/or trailing zeros
-from a 1-D tensor. `trim` is `"fb"`
-(default), `"bf"`, `"f"`, or `"b"`; booleans use `false` as zero. The result is
-a view, and an all-zero input returns an empty 1-D tensor.
+Accepts a tensor, table, or number and removes leading and/or trailing
+all-zero slices, matching NumPy 2.2 `trim_zeros`. `trim` is `"fb"` (default),
+`"bf"`, `"f"`, or `"b"`; booleans use `false` as zero and NaN counts as
+nonzero. With `axis = nil`, trims every axis to the bounding box of nonzero
+values. With an integer axis or table of axes (1-based, negative allowed),
+trims only those axes (`"f"` trims the front/low-index edge, `"b"` the
+back/high-index edge). Results are views; all-zero selected axes have length
+zero, an empty axis table returns the input unchanged, and 0-D input is
+returned unchanged.
 
 ### `numlua.argmin(t[, axis[, keepdims]])`
 
@@ -1696,7 +1701,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.slice(start, stop[, step])` | 1-based inclusive slice object for `delete` |
 | `numlua.s_(...)` / `numlua.index_exp(...)` | aliases for `numlua.slice` (1-based inclusive) |
 | `numlua.insert(t, positions, values[, axis])` | tensor/table/number; insert at one or more 1-based positions or a `numlua.slice` |
-| `numlua.trim_zeros(t[, trim])` | trim leading/trailing zeros |
+| `numlua.trim_zeros(t[, trim[, axis]])` | trim leading/trailing all-zero slices on all or selected axes |
 | `numlua.apply_along_axis(func, axis, t[, ...])` | tensor/table/number; call `func` on each 1-D slice along `axis` (materialized) |
 | `numlua.apply_over_axes(func, t, axes[, ...])` | tensor/table/number; apply `func` over axes, restoring each reduced axis |
 | `numlua.put(t, indices, values[, mode])` | tensor/table/number; flat in-place writes; modes `"raise"`, `"wrap"`, `"clip"` |
@@ -3341,8 +3346,9 @@ dtype, or backend constraints are forwarded as-is.
   size. `delete` accepts integer/table indices, not slice objects; `insert`
   supports one scalar 1-based position at a time.
 - `choose` uses 0-based integer indices and accepts `raise`/`wrap`/`clip`
-  modes; `extract` flattens both operands and
-  permits a shorter condition prefix; `trim_zeros` is 1-D only.
+  modes; `extract` flattens both operands and permits a shorter condition
+  prefix; `trim_zeros` supports N-D bounding-box and per-axis trimming with
+  1-based axes.
 - `nanmedian`/`nanquantile`/`nanpercentile` materialize each slice's valid
   values; the median follows `median`'s integer-input dtype behavior, q tables
   stack along the first result axis, and all-NaN slices return NaN.
