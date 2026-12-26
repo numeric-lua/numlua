@@ -803,6 +803,15 @@ function linalg.kron(a, b)
   if a:dim() > 2 or b:dim() > 2 then
     error("numlua.linalg.kron supports 1-D and 2-D operands", 2)
   end
+  local numlua = package.loaded["numlua"]
+  local promoted
+  if numlua ~= nil and numlua.result_type ~= nil then
+    promoted = numlua.result_type(a:dtype(), b:dtype())
+  else
+    promoted = torch.dtype_name(torch.promote_types(a:dtype_id(), b:dtype_id()))
+  end
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
   if a:dim() == 1 and b:dim() == 1 then
     if a:numel() == 0 or b:numel() == 0 then
       return torch.empty({ 0 }, { dtype = b:dtype() })

@@ -297,6 +297,9 @@ print("fromstring like: " .. numlua.fromstring("4,5", "int32", -1, ",",
 print("append promote: " .. numlua.append(
   numlua.array({ 1 }, { dtype = "int32" }),
   numlua.array({ 2 }, { dtype = "float32" })):dtype())
+print("dot promote: " .. numlua.dot(
+  numlua.array({ 1, 2 }, { dtype = "int32" }),
+  numlua.array({ 3, 4 }, { dtype = "float32" })):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

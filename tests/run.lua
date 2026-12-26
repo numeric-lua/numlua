@@ -369,6 +369,7 @@ local files = {
   "test_poly1d_io_ufunc.lua",
   "test_io_like_memmap.lua",
   "test_combine_promotion.lua",
+  "test_product_promotion.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

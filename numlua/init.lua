@@ -7789,6 +7789,9 @@ function numlua.dot(a, b)
   if a:dim() == 0 or b:dim() == 0 then
     error("numlua.dot expects at least 1-D tensors", 2)
   end
+  local promoted = numlua.result_type(a:dtype(), b:dtype())
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
   return a:matmul(b)
 end
 
@@ -8083,6 +8086,9 @@ function numlua.inner(a, b)
   if a:dim() == 0 or b:dim() == 0 then
     error("numlua.inner expects at least 1-D tensors", 2)
   end
+  local promoted = numlua.result_type(a:dtype(), b:dtype())
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
   local length = a:size(a:dim())
   if b:size(b:dim()) ~= length then
     error(string.format(
@@ -8113,6 +8119,9 @@ end
 function numlua.outer(a, b)
   a = shape_array_like(a, "outer")
   b = shape_array_like(b, "outer")
+  local promoted = numlua.result_type(a:dtype(), b:dtype())
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
   return a:reshape(-1):outer(b:reshape(-1))
 end
 
@@ -8141,6 +8150,9 @@ function numlua.cross(a, b, axis)
   if a:size(normalized) ~= 3 or b:size(normalized) ~= 3 then
     error("numlua.cross expects the selected axis to have length 3", 2)
   end
+  local promoted = numlua.result_type(a:dtype(), b:dtype())
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
   return torch.cross(a, b, normalized)
 end
 
