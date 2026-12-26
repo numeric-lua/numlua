@@ -14,6 +14,10 @@ local function check_operand(value, name, side)
     return value
   end
   if type(value) == "table" then
+    local mt = getmetatable(value)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      return rawget(value, "_c")
+    end
     local ok, converted = pcall(torch.tensor, value)
     if not ok then
       error(string.format("numlua.%s: %s operand is not numeric", name,
@@ -133,6 +137,11 @@ local function unary(value, name)
     return tensor[method](tensor)
   end
   if type(value) == "table" then
+    local mt = getmetatable(value)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      local tensor = rawget(value, "_c")
+      return tensor[method](tensor)
+    end
     local ok, tensor = pcall(torch.tensor, value)
     if not ok then
       error(string.format("numlua.%s: input is not numeric", name), 3)
@@ -171,6 +180,10 @@ local function logical_operand(value, name, side)
     return torch.tensor(value)
   end
   if type(value) == "table" then
+    local mt = getmetatable(value)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      return rawget(value, "_c"):ne(0)
+    end
     local ok, converted = pcall(torch.tensor, value)
     if not ok then
       error(string.format("numlua.%s: %s operand is not numeric", name,

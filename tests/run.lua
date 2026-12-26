@@ -366,6 +366,7 @@ local files = {
   "test_average_meshgrid_misc.lua",
   "test_shuffle_axis_showconfig.lua",
   "test_poly1d_arraylike.lua",
+  "test_poly1d_io_ufunc.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

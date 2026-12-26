@@ -441,11 +441,16 @@ local function check_archive(path, tensor, name)
       if type(value) == "number" or type(value) == "boolean" then
         tensor[key] = torch.tensor(value)
       elseif type(value) == "table" then
-        local ok, converted = pcall(torch.tensor, value)
-        if not ok then
-          error("numlua." .. name .. ": " .. key .. " is not numeric", 2)
+        local mt = getmetatable(value)
+        if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+          tensor[key] = rawget(value, "_c")
+        else
+          local ok, converted = pcall(torch.tensor, value)
+          if not ok then
+            error("numlua." .. name .. ": " .. key .. " is not numeric", 2)
+          end
+          tensor[key] = converted
         end
-        tensor[key] = converted
       else
         error("numlua." .. name .. ": " .. key .. " is not a Tensor", 2)
       end

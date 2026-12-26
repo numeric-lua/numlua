@@ -7507,6 +7507,10 @@ local function closeness_operand(value, name, argument)
     return torch.tensor(value)
   end
   if type(value) == "table" then
+    local mt = getmetatable(value)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      return rawget(value, "_c")
+    end
     local ok, converted = pcall(torch.tensor, value)
     if not ok then
       error(string.format("numlua.%s: %s is not numeric", name, argument), 3)
@@ -7607,6 +7611,10 @@ local function equality_operand(value, name, argument)
     return torch.tensor(value)
   end
   if type(value) == "table" then
+    local mt = getmetatable(value)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      return rawget(value, "_c")
+    end
     local ok, converted = pcall(torch.tensor, value)
     if not ok then
       error(string.format("numlua.%s: %s is not numeric", name, argument), 3)

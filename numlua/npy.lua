@@ -297,11 +297,16 @@ function npy.save(path, tensor, options)
     if type(tensor) == "number" or type(tensor) == "boolean" then
       tensor = torch.tensor(tensor)
     elseif type(tensor) == "table" then
-      local ok, converted = pcall(torch.tensor, tensor)
-      if not ok then
-        error("numlua.save: input is not numeric", 2)
+      local mt = getmetatable(tensor)
+      if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+        tensor = rawget(tensor, "_c")
+      else
+        local ok, converted = pcall(torch.tensor, tensor)
+        if not ok then
+          error("numlua.save: input is not numeric", 2)
+        end
+        tensor = converted
       end
-      tensor = converted
     else
       error("numlua.save expects a tensor, got " .. type(tensor), 2)
     end
@@ -873,11 +878,16 @@ function npy.tofile(target, tensor, options)
     if type(tensor) == "number" or type(tensor) == "boolean" then
       tensor = torch.tensor(tensor)
     elseif type(tensor) == "table" then
-      local ok, converted = pcall(torch.tensor, tensor)
-      if not ok then
-        error("numlua.tofile: input is not numeric", 2)
+      local mt = getmetatable(tensor)
+      if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+        tensor = rawget(tensor, "_c")
+      else
+        local ok, converted = pcall(torch.tensor, tensor)
+        if not ok then
+          error("numlua.tofile: input is not numeric", 2)
+        end
+        tensor = converted
       end
-      tensor = converted
     else
       error("numlua.tofile expects a tensor, got " .. type(tensor), 2)
     end

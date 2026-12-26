@@ -28,10 +28,11 @@
   mode, and bool dtype alias.
 - Add N-D axis shuffle/permutation and show_config mode.
 - Accept poly1d objects as array-like inputs across facade modules.
+- Accept poly1d in comparisons, ufuncs, and npy/npz writers.
 
 ### Tests
 
-- 1781 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1786 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -50,7 +51,8 @@
   `test_quantile_average_axis_tables.lua` covers quantile/percentile/average axes;
   `test_average_meshgrid_misc.lua` covers average/iqr/meshgrid/show_runtime/bool;
   `test_shuffle_axis_showconfig.lua` covers N-D shuffles and show_config modes;
-  `test_poly1d_arraylike.lua` covers poly1d array-like coercion.
+  `test_poly1d_arraylike.lua` covers poly1d array-like coercion;
+  `test_poly1d_io_ufunc.lua` covers poly1d comparisons/ufuncs/IO.
 
 ## [0.31.0] — 2026-12-23
 

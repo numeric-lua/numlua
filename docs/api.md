@@ -762,7 +762,10 @@ Lua 5.1/LuaJIT tables do not honor a `__len` metamethod here, so use
 real-root solver. As with NumPy's `__array__`, `poly1d` objects are accepted as
 array-like inputs by `array`/`asarray`, core shape/reduction helpers,
 manipulation helpers (including `concatenate`/`stack`/`broadcast_arrays`/
-`meshgrid`), and `linalg` array-input helpers, using their coefficient tensor.
+`meshgrid`), `linalg` array-input helpers, comparison helpers
+(`isclose`/`allclose`/`array_equal`/`array_equiv`), elementwise ufuncs, and
+the npy/npz writers (`save`/`tofile`/`savez`/`savez_compressed`), using their
+coefficient tensor.
 
 ### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
 
