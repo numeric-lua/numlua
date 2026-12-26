@@ -38,10 +38,12 @@
 - Promote non-floating/mixed dtypes across linalg decomposition and solve helpers.
 - Add `.gz` text I/O for loadtxt/genfromtxt/fromregex/savetxt when zlib is
   available and expose the top-level `memmap` alias.
+- Make flatiter a callable object with base/index/reset/copy, add linewidth
+  alias and formatter category/all fallbacks, and add ULP assertion helpers.
 
 ### Tests
 
-- 1821 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1826 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -70,7 +72,8 @@
   `test_linear_promotion.lua` covers vecdot/matvec/vecmat/solve/trapezoid
   promotion;
   `test_linalg_int_promotion.lua` covers linalg integer/mixed dtype promotion;
-  `test_gzip_text_memmap.lua` covers gzip text I/O and top-level memmap.
+  `test_gzip_text_memmap.lua` covers gzip text I/O and top-level memmap;
+  `test_flatiter_print_ulp.lua` covers flatiter/printoptions/ULP helpers.
 
 ## [0.31.0] — 2026-12-23
 

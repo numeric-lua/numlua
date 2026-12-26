@@ -1067,8 +1067,11 @@ Accepts a tensor, table, or number and formats it as a simple bracketed string
 rather than `tensor(...)`.
 Options are `precision` (default `8`), `separator` (default `" "`), `prefix`,
 `suffix`, `threshold` (default `0`, disabled), `edgeitems` (default `3`),
-`max_line_width` (default `nil`, disabled), `sign` (`"-"`, `"+"`, or `" "`),
-`formatter` (a function or dtype-name-to-function table), `nanstr`/`infstr`
+`max_line_width` (default `nil`, disabled; `linewidth` is accepted as an
+alias and must agree if both are supplied), `sign` (`"-"`, `"+"`, or `" "`),
+`formatter` (a function or table mapping dtype names, `"int"`/`"float"`/
+`"bool"` categories, and `"all"` fallbacks to functions; precedence is exact
+dtype, then category, then `"all"`), `nanstr`/`infstr`
 (default `"nan"`/`"inf"`), and `floatmode` (`"fixed"`, `"unique"`,
 `"maxprec"`, or `"maxprec_equal"`). `array_str` is an
 alias. Multi-dimensional rows are separated by newlines; `threshold`
@@ -1086,8 +1089,10 @@ non-`float32` tensors, and `false` suppresses it.
 
 Updates or returns the process-wide defaults used by `array2string`,
 `array_str`, and `array_repr`: `precision`, `separator`, `prefix`, `suffix`,
-`threshold`, `edgeitems`, `max_line_width`, `sign`, `formatter`, `nanstr`,
-`infstr`, and `floatmode`. Passing `nil` resets the defaults.
+`threshold`, `edgeitems`, `max_line_width` (with `linewidth` accepted as an
+alias), `sign`, `formatter`, `nanstr`, `infstr`, and `floatmode`.
+`get_printoptions()` also mirrors `max_line_width` under `linewidth`. Passing
+`nil` resets the defaults.
 
 ### `numlua.printoptions(options[, callback])`
 
@@ -1964,8 +1969,12 @@ using 1-based bounds relative to the current shape, `:blocks()` returns an
 iterator yielding blocks of at most `buf_size` elements (greedy partitioning
 from the last axis, mirroring NumPy's Arrayterator), and `:flat()` yields
 individual values. Negative slice bounds count from the end; positive steps
-only and empty slices are rejected. `numlua.flatiter(t)` returns a Lua iterator
-function yielding the flattened C-order elements of a tensor/table/number.
+only and empty slices are rejected. `numlua.flatiter(t)` returns a callable
+iterator object yielding the flattened C-order elements of a
+tensor/table/number when called (`it()`) or via `it:next()`. It exposes the
+original `base` tensor, a 0-based cursor `index` (number of elements already
+returned), `it:reset()` to rewind, and `it:copy()` for an independent iterator
+at the same cursor position.
 
 ### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`
 
@@ -3222,6 +3231,21 @@ matches the Lua pattern `pattern`, and returns the error message string.
 Asserts scalar numeric values agree to `significant` digits (default `7`),
 handling matching NaNs/infinities and returning `true` or raising.
 
+### `numlua.testing.assert_array_max_ulp(a, b[, maxulp[, dtype]])`
+
+Computes the ULP distance between corresponding elements of two same-shaped
+arrays using `float16`/`float32`/`float64` precision (optional `dtype` casts
+first; mixed dtypes promote with `numlua.result_type`). Default `maxulp = 1`.
+Raises if any element exceeds `maxulp` and otherwise returns the differences as
+a `float64` tensor with the input shape. Matching NaNs have distance 0; a
+single NaN or infinities produce an infinite distance unless identical.
+
+### `numlua.testing.assert_array_almost_equal_nulp(x, y[, nulp])`
+
+Checks NumPy's spacing formula `abs(x - y) <= nulp * spacing(max(abs(x),
+abs(y)))` elementwise (after promoting to a common floating dtype), raising
+with an ULP error when violated and returning `true` otherwise.
+
 ## Errors
 
 Invalid arguments raise ordinary Lua errors with a `numlua.<function>:` prefix
@@ -3334,9 +3358,10 @@ dtype, or backend constraints are forwarded as-is.
   full alignment; `set_printoptions` changes process-wide defaults and
   `printoptions` scopes them. `threshold`/`edgeitems` summarize flattened
   output, or recursively N-D axes, and `max_line_width` wraps flat/nested
-  rows. `formatter` callbacks
-  customize values, `nanstr`/`infstr` rename non-finite values, and `floatmode`
-  selects fixed/unique rendering. `format_float_positional`/
+  rows. `linewidth` aliases `max_line_width`; `formatter` callbacks customize
+  values by exact dtype, `"int"`/`"float"`/`"bool"` category, or `"all"`
+  fallback; `nanstr`/`infstr` rename non-finite values, and `floatmode` selects
+  fixed/unique rendering. `format_float_positional`/
   `format_float_scientific` produce standalone float strings. `fromregex` uses Lua patterns and one
   capture (or the whole match) per value, or up to four same-dtype columns from
   a dtype table.

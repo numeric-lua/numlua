@@ -636,8 +636,9 @@ end
 -- string; when omitted, the first result's Lua type drives tensor inference.
 local ARRAY2STRING_OPTIONS = {
   precision = true, separator = true, prefix = true, suffix = true,
-  threshold = true, edgeitems = true, max_line_width = true, sign = true,
-  formatter = true, nanstr = true, infstr = true, floatmode = true,
+  threshold = true, edgeitems = true, max_line_width = true, linewidth = true,
+  sign = true, formatter = true, nanstr = true, infstr = true,
+  floatmode = true,
 }
 
 local PRINT_OPTIONS = {
@@ -669,6 +670,7 @@ end
 function numlua.get_printoptions()
   local result = {}
   for key, value in pairs(PRINT_OPTIONS) do result[key] = value end
+  result.linewidth = result.max_line_width
   return result
 end
 
@@ -686,6 +688,16 @@ function numlua.set_printoptions(options)
   local updated = {}
   for key, value in pairs(PRINT_OPTIONS) do updated[key] = value end
   for key, value in pairs(options) do updated[key] = value end
+  if updated.linewidth ~= nil then
+    nonnegative_integer(updated.linewidth, "set_printoptions", "linewidth")
+    if updated.max_line_width ~= nil and
+        updated.max_line_width ~= updated.linewidth then
+      error("numlua.set_printoptions: linewidth and max_line_width disagree",
+        2)
+    end
+    updated.max_line_width = updated.linewidth
+  end
+  updated.linewidth = nil
   nonnegative_integer(updated.precision, "set_printoptions", "precision")
   nonnegative_integer(updated.threshold, "set_printoptions", "threshold")
   nonnegative_integer(updated.edgeitems, "set_printoptions", "edgeitems")
@@ -726,17 +738,23 @@ function numlua.set_printoptions(options)
 end
 
 function numlua.printoptions(options, callback)
-  local previous = numlua.get_printoptions()
+  local previous = {}
+  for key, value in pairs(PRINT_OPTIONS) do previous[key] = value end
+  local function restore()
+    local restored = {}
+    for key, value in pairs(previous) do restored[key] = value end
+    PRINT_OPTIONS = restored
+  end
   numlua.set_printoptions(options)
   if callback == nil then
-    return function() numlua.set_printoptions(previous) end
+    return restore
   end
   if type(callback) ~= "function" then
-    numlua.set_printoptions(previous)
+    restore()
     error("numlua.printoptions: callback must be a function or nil", 2)
   end
   local results = { pcall(callback) }
-  numlua.set_printoptions(previous)
+  restore()
   if not results[1] then error(results[2], 0) end
   return unpack(results, 2)
 end
@@ -747,6 +765,14 @@ function numlua.array2string(t, options)
   local settings = {}
   for key, value in pairs(PRINT_OPTIONS) do settings[key] = value end
   for key, value in pairs(options) do settings[key] = value end
+  if settings.linewidth ~= nil then
+    nonnegative_integer(settings.linewidth, "array2string", "linewidth")
+    if settings.max_line_width ~= nil and
+        settings.max_line_width ~= settings.linewidth then
+      error("numlua.array2string: linewidth and max_line_width disagree", 2)
+    end
+    settings.max_line_width = settings.linewidth
+  end
   nonnegative_integer(settings.precision, "array2string", "precision")
   nonnegative_integer(settings.threshold, "array2string", "threshold")
   nonnegative_integer(settings.edgeitems, "array2string", "edgeitems")
@@ -778,18 +804,20 @@ function numlua.array2string(t, options)
       2)
   end
   local dtype = t:dtype()
+  local integer = dtype == "int64" or dtype == "int32" or dtype == "int16"
+    or dtype == "int8" or dtype == "uint8"
+  local category = dtype == "bool" and "bool" or
+    (integer and "int" or "float")
   local formatter = settings.formatter
   if type(formatter) == "table" then
     for key, value in pairs(formatter) do
       if type(key) ~= "string" or type(value) ~= "function" then
-        error("numlua.array2string: formatter table must map dtype names " ..
-          "to functions", 2)
+        error("numlua.array2string: formatter table must map dtype names, " ..
+          "categories, or 'all' to functions", 2)
       end
     end
-    formatter = formatter[dtype]
+    formatter = formatter[dtype] or formatter[category] or formatter.all
   end
-  local integer = dtype == "int64" or dtype == "int32" or dtype == "int16"
-    or dtype == "int8" or dtype == "uint8"
   local function format_value(value)
     if type(value) == "string" then return value end
     if formatter ~= nil then
@@ -17681,6 +17709,184 @@ function numlua.testing.assert_approx_equal(actual, desired, significant)
   return true
 end
 
+numlua._ulp_util = {}
+
+function numlua._ulp_util.parameters(dtype)
+  if dtype == "float16" then
+    return 11, 5, 15
+  elseif dtype == "float32" then
+    return 24, 8, 127
+  end
+  return 53, 11, 1023
+end
+
+function numlua._ulp_util.precision(dtype)
+  if dtype == "float16" then return 11 end
+  if dtype == "float32" then return 24 end
+  return 53
+end
+
+function numlua._ulp_util.ordered(x, precision)
+  precision = precision or 53
+  if x ~= x or x == math.huge or x == -math.huge then return nil end
+  if x == 0 then return 0, 0, false end
+  local negative = x < 0
+  local ax = math.abs(x)
+  local _, bits, bias = numlua._ulp_util.parameters(
+    precision == 11 and "float16" or (precision == 24 and "float32"
+      or "float64"))
+  local fbits = precision - 1
+  local m, e = math.frexp(ax)
+  local exponent = 0
+  local fraction
+  if ax >= 2 ^ (1 - bias) then
+    exponent = e + bias - 1
+    fraction = m * 2 ^ precision - 2 ^ fbits
+  else
+    exponent = 0
+    fraction = m * 2 ^ (e - (1 - bias - fbits))
+  end
+  local hi, lo
+  if fbits >= 32 then
+    hi = exponent * 2 ^ (fbits - 32) + math.floor(fraction / 4294967296)
+    lo = fraction % 4294967296
+  else
+    local total = exponent * 2 ^ fbits + fraction
+    hi = math.floor(total / 4294967296)
+    lo = total % 4294967296
+  end
+  return hi, lo, negative
+end
+
+function numlua._ulp_util.spacing(x, precision)
+  precision = precision or 53
+  local _, _, bias = numlua._ulp_util.parameters(
+    precision == 11 and "float16" or (precision == 24 and "float32"
+      or "float64"))
+  local fbits = precision - 1
+  if x ~= x or x == math.huge or x == -math.huge then return nil end
+  local ax = math.abs(x)
+  if ax < 2 ^ (1 - bias) then return 2 ^ (1 - bias - fbits) end
+  local _, e = math.frexp(ax)
+  return 2 ^ (e - precision)
+end
+
+function numlua._ulp_util.distance(a, b, precision)
+  precision = precision or 53
+  if a == b then return 0 end
+  if a ~= a and b ~= b then return 0 end
+  if a ~= a or b ~= b then return math.huge end
+  if a == math.huge or a == -math.huge or b == math.huge or
+      b == -math.huge then
+    return math.huge
+  end
+  local ah, al, an = numlua._ulp_util.ordered(a, precision)
+  local bh, bl, bn = numlua._ulp_util.ordered(b, precision)
+  if an == bn then
+    local dh, dl = ah - bh, al - bl
+    if dl < 0 then dl = dl + 4294967296; dh = dh - 1 end
+    return math.abs(dh * 4294967296 + dl)
+  end
+  local lo = al + bl
+  local carry = 0
+  if lo >= 4294967296 then lo = lo - 4294967296; carry = 1 end
+  return (ah + bh + carry) * 4294967296 + lo
+end
+
+function numlua._ulp_util.pair_shapes(a, b, name)
+  local ashape, bshape = a:sizes(), b:sizes()
+  if #ashape ~= #bshape then
+    error("numlua.testing." .. name .. ": shapes are not equal", 3)
+  end
+  for index = 1, #ashape do
+    if ashape[index] ~= bshape[index] then
+      error("numlua.testing." .. name .. ": shapes are not equal", 3)
+    end
+  end
+end
+
+function numlua._ulp_util.pair_float(a, b, name)
+  local common = numlua.result_type(a:dtype(), b:dtype())
+  if common ~= "float16" and common ~= "float32" and common ~= "float64" then
+    common = "float64"
+  end
+  if a:dtype() ~= common then a = a:to(common) end
+  if b:dtype() ~= common then b = b:to(common) end
+  return a, b
+end
+
+function numlua.testing.assert_array_max_ulp(a, b, maxulp, dtype)
+  maxulp = maxulp == nil and 1 or maxulp
+  if type(maxulp) ~= "number" or maxulp ~= maxulp or maxulp < 0 then
+    error("numlua.testing.assert_array_max_ulp: maxulp must be " ..
+      "non-negative", 2)
+  end
+  local left = shape_array_like(a, "testing.assert_array_max_ulp")
+  local right = shape_array_like(b, "testing.assert_array_max_ulp")
+  if dtype ~= nil then
+    if type(dtype) ~= "string" and type(dtype) ~= "number" then
+      error("numlua.testing.assert_array_max_ulp: dtype must be a dtype or " ..
+        "nil", 2)
+    end
+    left = left:to(dtype)
+    right = right:to(dtype)
+  end
+  left, right = numlua._ulp_util.pair_float(left, right,
+    "assert_array_max_ulp")
+  numlua._ulp_util.pair_shapes(left, right, "assert_array_max_ulp")
+  local precision = numlua._ulp_util.precision(left:dtype())
+  local flat_left = left:contiguous():reshape({ left:numel() }):totable()
+  local flat_right = right:contiguous():reshape({ right:numel() }):totable()
+  local diffs = {}
+  local max_difference = 0
+  for index = 1, #flat_left do
+    local difference = numlua._ulp_util.distance(flat_left[index],
+      flat_right[index], precision)
+    diffs[index] = difference
+    if difference > max_difference then max_difference = difference end
+  end
+  if max_difference > maxulp then
+    error(string.format(
+      "Arrays are not almost equal up to %g ULP (max difference is %g ULP)",
+      maxulp, max_difference), 2)
+  end
+  if #diffs == 0 then
+    return torch.empty(left:sizes(), { dtype = "float64" })
+  end
+  return torch.tensor(diffs, { dtype = "float64" }):reshape(left:sizes())
+end
+
+function numlua.testing.assert_array_almost_equal_nulp(x, y, nulp)
+  nulp = nulp == nil and 1 or nulp
+  if type(nulp) ~= "number" or nulp ~= nulp or nulp % 1 ~= 0 or nulp < 0 then
+    error("numlua.testing.assert_array_almost_equal_nulp: nulp must be a " ..
+      "non-negative integer", 2)
+  end
+  local left = shape_array_like(x,
+    "testing.assert_array_almost_equal_nulp")
+  local right = shape_array_like(y,
+    "testing.assert_array_almost_equal_nulp")
+  left, right = numlua._ulp_util.pair_float(left, right,
+    "assert_array_almost_equal_nulp")
+  numlua._ulp_util.pair_shapes(left, right,
+    "assert_array_almost_equal_nulp")
+  local precision = numlua._ulp_util.precision(left:dtype())
+  local flat_left = left:contiguous():reshape({ left:numel() }):totable()
+  local flat_right = right:contiguous():reshape({ right:numel() }):totable()
+  for index = 1, #flat_left do
+    local a, b = flat_left[index], flat_right[index]
+    if a ~= b then
+      local maxabs = math.max(math.abs(a), math.abs(b))
+      local spacing = numlua._ulp_util.spacing(maxabs, precision)
+      local allowed = (spacing == nil) and math.huge or (nulp * spacing)
+      if not (math.abs(a - b) <= allowed) then
+        error(string.format("Arrays are not equal to %d ULP", nulp), 2)
+      end
+    end
+  end
+  return true
+end
+
 numlua._arrayterator_mt = {}
 numlua._arrayterator_mt.__index = numlua._arrayterator_mt
 
@@ -17870,15 +18076,38 @@ end
 -- Eager top-level compatibility alias for the lib.format wrapper.
 numlua.memmap = npy.format.open_memmap
 
+numlua._flatiter_mt = {}
+numlua._flatiter_mt.__index = numlua._flatiter_mt
+
+function numlua._flatiter_mt.next(self)
+  self.index = self.index + 1
+  if self.index > #self._values then return nil end
+  return self._values[self.index]
+end
+
+function numlua._flatiter_mt.__call(self)
+  return self:next()
+end
+
+function numlua._flatiter_mt.reset(self)
+  self.index = 0
+  return self
+end
+
+function numlua._flatiter_mt.copy(self)
+  local copy = numlua.flatiter(self.base)
+  copy.index = self.index
+  return copy
+end
+
 function numlua.flatiter(t)
   t = shape_array_like(t, "flatiter")
   local values = t:contiguous():reshape({ t:numel() }):totable()
-  local index = 0
-  return function()
-    index = index + 1
-    if index > #values then return nil end
-    return values[index]
-  end
+  return setmetatable({
+    base = t,
+    _values = values,
+    index = 0,
+  }, numlua._flatiter_mt)
 end
 
 numlua._npzfile_mt = {}
