@@ -47,11 +47,12 @@ Like `array`, but an existing tensor is preserved unless `copy`, `dtype`, or
 `order` requires a conversion. `copy` defaults to `false`; `ndmin`/`order`
 follow `array`.
 
-### `numlua.fromiter(iterator, dtype[, count])`
+### `numlua.fromiter(iterator, dtype[, count[, like]])`
 
 Builds a 1-D tensor by calling a zero-argument Lua `iterator` until it returns
 `nil` or `count` values have been collected. `dtype` is required. A short
-iterator is accepted and simply returns fewer than `count` values.
+iterator is accepted and simply returns fewer than `count` values. `like` is
+accepted for NumPy compatibility and must be a table or `nil`.
 
 ### `numlua.zeros(...)`
 
@@ -764,8 +765,8 @@ array-like inputs by `array`/`asarray`, core shape/reduction helpers,
 manipulation helpers (including `concatenate`/`stack`/`broadcast_arrays`/
 `meshgrid`), `linalg` array-input helpers, comparison helpers
 (`isclose`/`allclose`/`array_equal`/`array_equiv`), elementwise ufuncs, and
-the npy/npz writers (`save`/`tofile`/`savez`/`savez_compressed`), using their
-coefficient tensor.
+the npy/npz writers (`save`/`tofile`/`savez`/`savez_compressed`), and
+`savetxt`, using their coefficient tensor.
 
 ### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
 
@@ -2495,7 +2496,7 @@ independently.
 
 ## NumPy `.npy` / `.npz` I/O## NumPy `.npy` / `.npz` I/O
 
-### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`, `dtype_to_descr(rep)`, `descr_to_dtype(descr)`, `write_array_header_1_0(target, data)`, `write_array_header_2_0(target, data)`, `write_array(target, t[, options])`, `read_array(target[, options])`, `isfileobj(value)`
+### `numlua.lib.format.magic(major, minor)`, `read_magic(source)`, `read_array_header_1_0(source[, max_header_size])`, `read_array_header_2_0(source[, max_header_size])`, `header_data_from_array_1_0(t)`, `dtype_to_descr(rep)`, `descr_to_dtype(descr)`, `write_array_header_1_0(target, data)`, `write_array_header_2_0(target, data)`, `write_array(target, t[, options])`, `read_array(target[, options])`, `isfileobj(value)`, `open_memmap(filename[, options])`
 
 NPY format-inspection helpers mirroring `numpy.lib.format`. `magic(major,
 minor)` returns the 8-byte `\x93NUMPY` prefix for versions `1.0`, `2.0`, or
@@ -2515,7 +2516,12 @@ position, or write a self-contained magic+header prefix when given a path.
 and payload), delegating to `numlua.save` semantics; `read_array(target[,
 options])` reads a complete NPY array through `numlua.load`; `isfileobj(value)`
 reports whether a value is an open Lua file handle or a table with callable
-`read`/`write` methods.
+`read`/`write` methods. `open_memmap(filename[, options])` is an eager
+compatibility wrapper (no OS memory map/write-through): modes `"r"`, `"r+"`,
+and `"c"` load the existing file, while `"w+"` creates a zero `.npy` using
+`shape` and optional `dtype`/`version` (C-order only; `fortran_order=true` is
+rejected). Options accept `mode`, `dtype`, `shape`, `fortran_order`, `version`,
+and `max_header_size`; file handles are rejected.
 
 ### `numlua.lib.npyio`
 
@@ -2801,10 +2807,11 @@ the real size mismatch instead.
 
 ## Text and CSV I/O
 
-### `numlua.frombuffer(data, dtype[, count[, offset]])`
+### `numlua.frombuffer(data, dtype[, count[, offset[, like]]])`
 
 Decodes a little-endian Lua byte string into a 1-D tensor. The default dtype
-is `float64`. Supported dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`,
+is `float64`. `like` is accepted for NumPy compatibility and must be a table or
+`nil`. Supported dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`,
 `float64`, and `bool`, including NumPy spellings such as `|u1`, `<i2`, `<f4`,
 and `<f8`. Big-endian `>i2`, `>i4`, `>f4`, and `>f8` spellings are decoded by
 byte reversal. `offset` is in bytes and
@@ -2825,8 +2832,9 @@ dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and
 Parses already-loaded data into a 1-D tensor. With a non-empty text separator
 it parses numeric text; with `sep` omitted or `""` it decodes the little-endian
 binary buffer like `frombuffer`. `count` truncates the result (binary mode uses element counts; `-1` means all). Numeric and bool spellings match `loadtxt`.
-`options.encoding` is accepted for NumPy compatibility; no transcoding is
-performed.
+`options.encoding` (string or `nil`) is accepted for NumPy compatibility; no
+transcoding is performed. `options.like` is accepted as a table or `nil` in
+both binary and text modes.
 
 ### `numlua.fromregex(source, pattern[, dtype[, count[, options]]])`
 

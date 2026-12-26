@@ -316,9 +316,12 @@ function numlua.tobytes(t, order)
   return table.concat(parts)
 end
 
-function numlua.frombuffer(data, dtype, count, offset)
+function numlua.frombuffer(data, dtype, count, offset, like)
   if type(data) ~= "string" then
     error("numlua.frombuffer expects a string buffer", 2)
+  end
+  if like ~= nil and type(like) ~= "table" then
+    error("numlua.frombuffer: like must be a table or nil", 2)
   end
   dtype = dtype or "float64"
   local aliases = {
@@ -428,12 +431,15 @@ function numlua.frombuffer(data, dtype, count, offset)
   return torch.tensor(values, { dtype = dtype })
 end
 
-function numlua.fromiter(iterator, dtype, count)
+function numlua.fromiter(iterator, dtype, count, like)
   if type(iterator) ~= "function" then
     error("numlua.fromiter expects an iterator function", 2)
   end
   if type(dtype) ~= "string" then
     error("numlua.fromiter expects a dtype string", 2)
+  end
+  if like ~= nil and type(like) ~= "table" then
+    error("numlua.fromiter: like must be a table or nil", 2)
   end
   if count == -1 then count = nil end
   if count ~= nil and (type(count) ~= "number" or count % 1 ~= 0 or
@@ -8575,6 +8581,23 @@ local text_fromstring = text.fromstring
 
 function numlua.fromstring(data, dtype, count, sep, options)
   if sep == nil or sep == "" then
+    if options ~= nil and type(options) ~= "table" then
+      error("numlua.fromstring: options must be a table or nil", 2)
+    end
+    if options ~= nil then
+      for key in pairs(options) do
+        if key ~= "encoding" and key ~= "like" then
+          error("numlua.fromstring: unknown option '" .. tostring(key) .. "'",
+            2)
+        end
+      end
+      if options.encoding ~= nil and type(options.encoding) ~= "string" then
+        error("numlua.fromstring: encoding must be a string or nil", 2)
+      end
+      if options.like ~= nil and type(options.like) ~= "table" then
+        error("numlua.fromstring: like must be a table or nil", 2)
+      end
+    end
     if type(data) ~= "string" then
       error("numlua.fromstring expects a string", 2)
     end

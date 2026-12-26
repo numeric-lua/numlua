@@ -367,6 +367,7 @@ local files = {
   "test_shuffle_axis_showconfig.lua",
   "test_poly1d_arraylike.lua",
   "test_poly1d_io_ufunc.lua",
+  "test_io_like_memmap.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

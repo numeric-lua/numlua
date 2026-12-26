@@ -1368,11 +1368,16 @@ function text.savetxt(path, tensor, options)
     if type(tensor) == "number" or type(tensor) == "boolean" then
       tensor = torch.tensor(tensor)
     elseif type(tensor) == "table" then
-      local ok, converted = pcall(torch.tensor, tensor)
-      if not ok then
-        error("numlua.savetxt: input is not numeric", 2)
+      local mt = getmetatable(tensor)
+      if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+        tensor = rawget(tensor, "_c")
+      else
+        local ok, converted = pcall(torch.tensor, tensor)
+        if not ok then
+          error("numlua.savetxt: input is not numeric", 2)
+        end
+        tensor = converted
       end
-      tensor = converted
     else
       error("numlua.savetxt expects a tensor, got " .. type(tensor), 2)
     end
@@ -1482,9 +1487,12 @@ function text.fromstring(data, dtype, count, sep, options)
   end
   options = options or {}
   for key in pairs(options) do
-    if key ~= "encoding" then
+    if key ~= "encoding" and key ~= "like" then
       error("numlua.fromstring: unknown option '" .. tostring(key) .. "'", 2)
     end
+  end
+  if options.like ~= nil and type(options.like) ~= "table" then
+    error("numlua.fromstring: like must be a table or nil", 2)
   end
   check_encoding(options.encoding, "fromstring")
   if type(data) ~= "string" then

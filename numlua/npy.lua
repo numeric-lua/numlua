@@ -1325,6 +1325,88 @@ function npy.format.write_array(target, array, options)
   return npy.save(target, array, options)
 end
 
+function npy.format.open_memmap(filename, options)
+  if io.type(filename) ~= nil then
+    error("numlua.lib.format.open_memmap does not accept file handles", 2)
+  end
+  if type(filename) ~= "string" or filename == "" then
+    error("numlua.lib.format.open_memmap expects a non-empty path", 2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.lib.format.open_memmap: options must be a table or nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "mode" and key ~= "dtype" and key ~= "shape" and
+        key ~= "fortran_order" and key ~= "version" and
+        key ~= "max_header_size" then
+      error("numlua.lib.format.open_memmap: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  local mode = options.mode or "r+"
+  if mode ~= "r" and mode ~= "r+" and mode ~= "w+" and mode ~= "c" then
+    error("numlua.lib.format.open_memmap: mode must be 'r', 'r+', 'w+', " ..
+      "or 'c'", 2)
+  end
+  if options.fortran_order ~= nil and
+      type(options.fortran_order) ~= "boolean" then
+    error("numlua.lib.format.open_memmap: fortran_order must be boolean", 2)
+  end
+  if options.fortran_order then
+    error("numlua.lib.format.open_memmap: fortran_order=True is not " ..
+      "supported", 2)
+  end
+  if mode ~= "w+" then
+    local load_options = nil
+    if options.max_header_size ~= nil then
+      load_options = { max_header_size = options.max_header_size }
+    end
+    return npy.load(filename, load_options)
+  end
+  local shape = options.shape
+  if type(shape) ~= "table" then
+    error("numlua.lib.format.open_memmap: shape is required in 'w+' mode",
+      2)
+  end
+  local clean_shape = {}
+  for index = 1, #shape do
+    local dim = shape[index]
+    if type(dim) ~= "number" or dim ~= dim or dim % 1 ~= 0 or dim < 0 then
+      error("numlua.lib.format.open_memmap: shape entries must be " ..
+        "non-negative integers", 2)
+    end
+    clean_shape[index] = dim
+  end
+  local dtype = options.dtype or "float64"
+  if type(dtype) ~= "string" and type(dtype) ~= "number" then
+    error("numlua.lib.format.open_memmap: dtype must be a supported dtype",
+      2)
+  end
+  local dtype_name
+  if type(dtype) == "string" then
+    dtype_name = npy.format.descr_to_dtype(
+      npy.format.dtype_to_descr(dtype))
+  else
+    local info = DTYPES[dtype]
+    if info == nil then
+      error("numlua.lib.format.open_memmap: unsupported dtype id " ..
+        tostring(dtype), 2)
+    end
+    dtype_name = info.name
+  end
+  local tensor
+  if #clean_shape == 0 then
+    tensor = torch.zeros({ 1 }, { dtype = dtype_name }):reshape({})
+  else
+    tensor = torch.zeros(clean_shape, { dtype = dtype_name })
+  end
+  local save_options = {}
+  if options.version ~= nil then save_options.version = options.version end
+  npy.save(filename, tensor, save_options)
+  return tensor
+end
+
 function npy.format.read_array(target, options)
   return npy.load(target, options)
 end

@@ -292,6 +292,8 @@ print("poly1d: " .. numlua.poly1d({ 1, 2, 3 })(2):item())
 print("poly1d reverse: " .. (2 + numlua.poly1d({ 1, 2, 3 }))[0])
 print("poly1d sum: " .. numlua.sum(numlua.poly1d({ 1, 2, 3 })):item())
 print("poly1d ufunc: " .. numlua.add(numlua.poly1d({ 1, 2, 3 }), 1):get(1))
+print("fromstring like: " .. numlua.fromstring("4,5", "int32", -1, ",",
+  { like = {} }):get(2))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
