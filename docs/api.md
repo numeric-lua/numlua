@@ -1967,7 +1967,7 @@ individual values. Negative slice bounds count from the end; positive steps
 only and empty slices are rejected. `numlua.flatiter(t)` returns a Lua iterator
 function yielding the flattened C-order elements of a tensor/table/number.
 
-### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`
+### `numlua.shares_memory(a, b)` / `numlua.may_share_memory(a, b)`
 
 `may_share_memory` checks whether the byte-bound intervals of two contiguous
 tensors overlap (conservative). `shares_memory` returns false immediately for
@@ -2537,7 +2537,8 @@ compatibility wrapper (no OS memory map/write-through): modes `"r"`, `"r+"`,
 and `"c"` load the existing file, while `"w+"` creates a zero `.npy` using
 `shape` and optional `dtype`/`version` (C-order only; `fortran_order=true` is
 rejected). Options accept `mode`, `dtype`, `shape`, `fortran_order`, `version`,
-and `max_header_size`; file handles are rejected.
+and `max_header_size`; file handles are rejected. `numlua.memmap(filename[,
+options])` is the top-level alias of this eager wrapper.
 
 ### `numlua.lib.npyio`
 
@@ -2856,7 +2857,9 @@ both binary and text modes.
 
 Extracts all non-overlapping Lua-pattern matches from a path or open handle and
 parses the first capture (or the whole match when there is no capture) as a 1-D
-tensor. `dtype` defaults to `"float64"`; `count` truncates.
+tensor. A path ending in `.gz` is decompressed first when system zlib is
+available (otherwise a clear `numlua.fromregex:` error is raised). `dtype`
+defaults to `"float64"`; `count` truncates.
 `options.encoding` is accepted for compatibility. When `dtype` is a table of
 one to four matching dtype strings, each match contributes one row from the
 corresponding captures and the result is 2-D. Python regular
@@ -2867,7 +2870,9 @@ expression syntax is not supported.
 Reads a whitespace- or delimiter-separated numeric text file and returns a
 luatorch tensor. The source may be a path string or an already-open Lua file
 handle; a caller-owned handle is read from its current position and is never
-closed. Text has no record boundaries beyond rows, so `loadtxt` consumes the
+closed. A path ending in `.gz` is decompressed first when system zlib is
+available (otherwise a clear `numlua.loadtxt:` error is raised). Text has no
+record boundaries beyond rows, so `loadtxt` consumes the
 remaining data from a handle (use `max_rows` when only a prefix is wanted).
 Options:
 
@@ -2992,7 +2997,8 @@ converter's numeric result is truth-tested.
 Reads the same numeric/bool text shape as `loadtxt` but treats configured missing
 fields as values instead of errors. The source may be a path or an
 already-open Lua file handle; a caller-owned handle is read from its current
-position and is never closed. Options:
+position and is never closed. A path ending in `.gz` is decompressed first when
+system zlib is available. Options:
 
 | option | default | meaning |
 | --- | --- | --- |
@@ -3088,7 +3094,9 @@ Accepts a tensor, table, or number. Writes a 1-D or 2-D array as numeric/bool
 text and returns `true`. The target may
 be a path string or an already-open Lua file handle; a caller-owned handle is
 written at its current position and is never closed, including when a write
-fails. Closed handles and invalid targets raise a `numlua.savetxt:` error.
+fails. A path ending in `.gz` is gzip-compressed when system zlib is available
+(otherwise a clear `numlua.savetxt:` error is raised). Closed handles and
+invalid targets raise a `numlua.savetxt:` error.
 Options:
 
 | option | default | meaning |
@@ -3484,7 +3492,11 @@ dtype, or backend constraints are forwarded as-is.
   atomic during reading, including embedded comment markers, but `savetxt`
   never writes quotes. `loadtxt`/`savetxt`
   accept caller-owned file
-  handles at their current position and never close them. `savetxt`
+  handles at their current position and never close them. Paths ending in
+  `.gz` are transparently gzip-compressed/decompressed for `loadtxt`/
+  `genfromtxt`/`fromregex`/`savetxt` when the optional system zlib library is
+  available; with `NUMLUA_DISABLE_ZLIB=1` those operations raise a clear zlib
+  error. `savetxt`
   header/footer text is written as comments, so `loadtxt` ignores it rather
   than interpreting it. `loadtxt`
   defaults to `float32`, and one-row/one-column files are squeezed to 1-D

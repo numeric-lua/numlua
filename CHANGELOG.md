@@ -36,10 +36,12 @@
 - Promote mixed dtypes in matmul/tensordot/einsum/vdot/multi_dot.
 - Promote mixed dtypes in vecdot/matvec/vecmat/solve and trapezoid/trapz.
 - Promote non-floating/mixed dtypes across linalg decomposition and solve helpers.
+- Add `.gz` text I/O for loadtxt/genfromtxt/fromregex/savetxt when zlib is
+  available and expose the top-level `memmap` alias.
 
 ### Tests
 
-- 1816 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1821 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -67,7 +69,8 @@
   dtype promotion;
   `test_linear_promotion.lua` covers vecdot/matvec/vecmat/solve/trapezoid
   promotion;
-  `test_linalg_int_promotion.lua` covers linalg integer/mixed dtype promotion.
+  `test_linalg_int_promotion.lua` covers linalg integer/mixed dtype promotion;
+  `test_gzip_text_memmap.lua` covers gzip text I/O and top-level memmap.
 
 ## [0.31.0] — 2026-12-23
 

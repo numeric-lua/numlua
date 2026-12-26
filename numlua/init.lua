@@ -17867,6 +17867,9 @@ function numlua._arrayterator_mt.flat(self)
   end
 end
 
+-- Eager top-level compatibility alias for the lib.format wrapper.
+numlua.memmap = npy.format.open_memmap
+
 function numlua.flatiter(t)
   t = shape_array_like(t, "flatiter")
   local values = t:contiguous():reshape({ t:numel() }):totable()

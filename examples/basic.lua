@@ -308,6 +308,7 @@ print("trapezoid dtype: " .. numlua.trapezoid(
   numlua.array({ 1, 2, 3 }, { dtype = "int64" })):dtype())
 print("linalg det dtype: " .. numlua.linalg.det(
   numlua.array({ { 2, 0 }, { 0, 3 } }, { dtype = "int64" })):dtype())
+print("memmap alias: " .. type(numlua.memmap))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

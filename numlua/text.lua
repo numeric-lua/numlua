@@ -335,7 +335,8 @@ local function read_input(source, name)
       "numlua.%s expects a non-empty file path or open file handle",
       name), 3)
   end
-  local handle, open_error = io.open(source, "r")
+  local gzip = source:sub(-3) == ".gz"
+  local handle, open_error = io.open(source, gzip and "rb" or "r")
   if handle == nil then
     error(string.format(
       "numlua.%s: cannot open '%s' for reading: %s",
@@ -352,6 +353,21 @@ local function read_input(source, name)
     error(string.format(
       "numlua.%s: failed closing '%s': %s",
       name, source, tostring(close_error)), 3)
+  end
+  if gzip then
+    local ok, npz = pcall(require, "numlua.npz")
+    if not ok or npz == nil or npz.gzip_decompress == nil then
+      error(string.format(
+        "numlua.%s: gzip decompression requires a system zlib library",
+        name), 3)
+    end
+    local decoded, decode_error = npz.gzip_decompress(data)
+    if decoded == nil then
+      error(string.format(
+        "numlua.%s: failed decompressing '%s': %s", name, source,
+        tostring(decode_error)), 3)
+    end
+    data = decoded
   end
   return data
 end
@@ -1364,6 +1380,18 @@ function text.savetxt(path, tensor, options)
     error("numlua.savetxt expects a non-empty file path or open file " ..
       "handle", 2)
   end
+  local gzip_path = target_kind ~= "file" and type(path) == "string" and
+    path:sub(-3) == ".gz"
+  local gzip_module
+  if gzip_path then
+    local ok, module = pcall(require, "numlua.npz")
+    if not ok or module == nil or module.gzip_compress == nil or
+        not module.zlib_available() then
+      error("numlua.savetxt: gzip compression requires a system zlib " ..
+        "library (NUMLUA_DISABLE_ZLIB disables loading)", 2)
+    end
+    gzip_module = module
+  end
   if not torch.is_tensor(tensor) then
     if type(tensor) == "number" or type(tensor) == "boolean" then
       tensor = torch.tensor(tensor)
@@ -1404,8 +1432,23 @@ function text.savetxt(path, tensor, options)
   local fmt = check_fmt(options.fmt, columns)
 
   local handle, owns_handle = path, false
+  local gzip_buffer
   local label = "file handle"
-  if target_kind ~= "file" then
+  if gzip_path then
+    gzip_buffer = { chunks = {} }
+    function gzip_buffer:write(...)
+      for index = 1, select("#", ...) do
+        local value = select(index, ...)
+        if type(value) ~= "string" then
+          return nil, "write expects strings"
+        end
+        self.chunks[#self.chunks + 1] = value
+      end
+      return true
+    end
+    handle = gzip_buffer
+    label = "'" .. path .. "'"
+  elseif target_kind ~= "file" then
     local open_error
     handle, open_error = io.open(path, "w")
     if handle == nil then
@@ -1461,7 +1504,36 @@ function text.savetxt(path, tensor, options)
     end
   end)
   local close_ok, close_error = true, nil
-  if owns_handle then
+  if gzip_path then
+    if format_ok and write_ok ~= nil then
+      local compressed, compress_error =
+        gzip_module.gzip_compress(table.concat(gzip_buffer.chunks))
+      if compressed == nil then
+        format_ok, format_error = false,
+          "numlua.savetxt: failed compressing '" .. path .. "': " ..
+          tostring(compress_error)
+      else
+        local output, open_error = io.open(path, "wb")
+        if output == nil then
+          format_ok, format_error = false,
+            "numlua.savetxt: cannot open '" .. path ..
+            "' for writing: " .. tostring(open_error)
+        else
+          local wrote, write_error = output:write(compressed)
+          local closed, close_error = output:close()
+          if wrote == nil then
+            format_ok, format_error = false,
+              "numlua.savetxt: failed writing '" .. path .. "': " ..
+              tostring(write_error)
+          elseif not closed then
+            format_ok, format_error = false,
+              "numlua.savetxt: failed closing '" .. path .. "': " ..
+              tostring(close_error)
+          end
+        end
+      end
+    end
+  elseif owns_handle then
     close_ok, close_error = handle:close()
   end
 

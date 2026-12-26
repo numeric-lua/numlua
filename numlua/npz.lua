@@ -500,6 +500,102 @@ local function parse_options(options, function_name, compressed)
   return version, fallback
 end
 
+-- Public gzip helpers for text I/O (.txt.gz).  They use the same optional
+-- system zlib library as compressed .npz archives; when zlib is unavailable
+-- they return nil plus a diagnostic instead of creating partial output.
+function M.gzip_decompress(data)
+  if type(data) ~= "string" then
+    return nil, "gzip input must be a string"
+  end
+  local zlib = load_zlib()
+  if zlib == nil then
+    return nil, "gzip decompression requires " .. zlib_unavailable_reason()
+  end
+  local stream = ffi.new("numlua_z_stream")
+  stream.next_in = ffi.cast("const unsigned char *", data)
+  stream.avail_in = #data
+  local code = zlib.inflateInit2_(stream, 31, zlib.zlibVersion(),
+    ffi.sizeof(stream))
+  if code ~= 0 then return nil, zlib_error(code, stream) end
+  local parts = {}
+  local chunk_size = 65536
+  local guard = 0
+  while true do
+    guard = guard + 1
+    if guard > 1000000 then
+      zlib.inflateEnd(stream)
+      return nil, "gzip stream produced too many chunks"
+    end
+    local out = ffi.new("unsigned char[?]", chunk_size)
+    stream.next_out = out
+    stream.avail_out = chunk_size
+    code = zlib.inflate(stream, 0) -- Z_NO_FLUSH
+    if code ~= 0 and code ~= 1 then
+      local message = zlib_error(code, stream)
+      zlib.inflateEnd(stream)
+      return nil, message
+    end
+    local produced = chunk_size - tonumber(stream.avail_out)
+    if produced > 0 then parts[#parts + 1] = ffi.string(out, produced) end
+    if code == 1 then break end
+    if produced == 0 and tonumber(stream.avail_in) == 0 then
+      zlib.inflateEnd(stream)
+      return nil, "truncated gzip stream"
+    end
+  end
+  local end_code = zlib.inflateEnd(stream)
+  if end_code ~= 0 then return nil, zlib_error(end_code, nil) end
+  if tonumber(stream.avail_in) ~= 0 then
+    return nil, "gzip stream has trailing bytes"
+  end
+  return table.concat(parts)
+end
+
+function M.gzip_compress(payload)
+  if type(payload) ~= "string" then
+    return nil, "gzip payload must be a string"
+  end
+  local zlib = load_zlib()
+  if zlib == nil then
+    return nil, "gzip compression requires " .. zlib_unavailable_reason()
+  end
+  local stream = ffi.new("numlua_z_stream")
+  stream.next_in = ffi.cast("const unsigned char *", payload)
+  stream.avail_in = #payload
+  local code = zlib.deflateInit2_(stream, -1, 8, 31, 8, 0,
+    zlib.zlibVersion(), ffi.sizeof(stream))
+  if code ~= 0 then return nil, zlib_error(code, stream) end
+  local parts = {}
+  local chunk_size = 65536
+  local guard = 0
+  while true do
+    guard = guard + 1
+    if guard > 1000000 then
+      zlib.deflateEnd(stream)
+      return nil, "gzip payload produced too many chunks"
+    end
+    local out = ffi.new("unsigned char[?]", chunk_size)
+    stream.next_out = out
+    stream.avail_out = chunk_size
+    code = zlib.deflate(stream, 4) -- Z_FINISH
+    if code ~= 0 and code ~= 1 then
+      local message = zlib_error(code, stream)
+      zlib.deflateEnd(stream)
+      return nil, message
+    end
+    local produced = chunk_size - tonumber(stream.avail_out)
+    if produced > 0 then parts[#parts + 1] = ffi.string(out, produced) end
+    if code == 1 then break end
+    if produced == 0 and tonumber(stream.avail_in) == 0 then
+      zlib.deflateEnd(stream)
+      return nil, "gzip compression made no progress"
+    end
+  end
+  local end_code = zlib.deflateEnd(stream)
+  if end_code ~= 0 then return nil, zlib_error(end_code, nil) end
+  return table.concat(parts)
+end
+
 local function write_archive(path, arrays, function_name, compressed,
     fallback, version)
   arrays = check_archive(path, arrays, function_name)
