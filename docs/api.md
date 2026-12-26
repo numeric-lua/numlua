@@ -419,12 +419,12 @@ numlua.tril(m, 1)   -- {{1, 2}, {3, 4}} (nothing below the superdiagonal is zero
 ### `numlua.concatenate(tensors[, axis])`
 
 Concatenates a non-empty table of tensors or numeric tables along `axis`
-(default `1`).
+(default `1`), promoting operand dtypes with `numlua.result_type`.
 
 ### `numlua.stack(tensors[, axis])`
 
 Stacks a non-empty table of same-shaped tensors or numeric tables along a new
-`axis` (default `1`).
+`axis` (default `1`), promoting operand dtypes with `numlua.result_type`.
 
 ### `numlua.vstack`, `numlua.hstack`, `numlua.dstack`, `numlua.column_stack`, `numlua.row_stack`
 
@@ -434,6 +434,7 @@ numeric tables as list elements. `numlua.vstack` promotes to at least
 axis 1 and rank >= 2 inputs on axis 2; `numlua.dstack` promotes to at least 3-D
 and concatenates on axis 3; `numlua.column_stack` turns 1-D inputs into columns
 and concatenates on axis 2. `numlua.row_stack` is an alias of `numlua.vstack`.
+Mixed operand dtypes are promoted through the underlying `concatenate` call.
 
 ### `numlua.block(rows)`
 
@@ -447,9 +448,10 @@ row. All rows must have the same total width, and every block must be 2-D.
 ### `numlua.append(t, values[, axis])`
 
 Accepts a tensor, table, or number as the input and returns a new tensor with
-`values` appended. With no axis both operands are
-flattened first; with an axis the values are concatenated along that axis and
-cast to the input dtype.
+`values` appended. With no axis both operands are flattened first; with an axis
+values are concatenated along that axis. Input and values dtypes are promoted
+with `numlua.result_type` (integer/boolean-only Lua tables infer `int64`/`bool`,
+other numeric tables promote from their tensor dtype).
 
 ### `numlua.split(t, sections[, axis])`
 ### `numlua.array_split(t, sections[, axis])`
@@ -3412,8 +3414,9 @@ dtype, or backend constraints are forwarded as-is.
 - `digitize` returns 1-based insertion positions; NumPy returns 0-based bins.
 - `vstack`/`hstack`/`dstack`/`column_stack` are wrappers over `concatenate`
   and do not add NumPy's mixed-rank promotion beyond their documented rank
-  rules; `hstack` rejects mixed 1-D/N-D inputs. `append` casts values to the
-  input dtype.
+  rules; `hstack` rejects mixed 1-D/N-D inputs. `concatenate`/`stack`/`append`/
+  `block` and the stacking wrappers promote mixed dtypes with
+  `numlua.result_type`.
 - `rollaxis` uses a 1-based destination position and returns a view; `msort`
   always sorts along the first axis.
 - `piecewise` callbacks must return a tensor, number, or boolean; scalar

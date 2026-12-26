@@ -3307,6 +3307,21 @@ end
 -- concatenate({t1, t2, ...}[, axis]) uses the first axis by default.
 function numlua.concatenate(tensors, axis)
   tensors = check_tensor_list(tensors, "concatenate")
+  local promoted = nil
+  for index = 1, #tensors do
+    if promoted == nil then
+      promoted = tensors[index]:dtype()
+    else
+      promoted = numlua.result_type(promoted, tensors[index]:dtype())
+    end
+  end
+  if promoted ~= nil then
+    for index = 1, #tensors do
+      if tensors[index]:dtype() ~= promoted then
+        tensors[index] = tensors[index]:to(promoted)
+      end
+    end
+  end
   axis = axis or 1
   check_axis(axis, "concatenate")
   return torch.cat(tensors, axis)
@@ -3319,6 +3334,21 @@ end
 -- stack({t1, t2, ...}[, axis]) inserts a new axis; default is the first.
 function numlua.stack(tensors, axis)
   tensors = check_tensor_list(tensors, "stack")
+  local promoted = nil
+  for index = 1, #tensors do
+    if promoted == nil then
+      promoted = tensors[index]:dtype()
+    else
+      promoted = numlua.result_type(promoted, tensors[index]:dtype())
+    end
+  end
+  if promoted ~= nil then
+    for index = 1, #tensors do
+      if tensors[index]:dtype() ~= promoted then
+        tensors[index] = tensors[index]:to(promoted)
+      end
+    end
+  end
   axis = axis or 1
   check_axis(axis, "stack")
   return torch.stack(tensors, axis)
@@ -3459,20 +3489,41 @@ function numlua.append(arr, values, axis)
     if not ok then
       error("numlua.append: values are not numeric: " .. tostring(converted), 2)
     end
+    local function visit(value)
+      if type(value) == "number" then
+        return value % 1 == 0, false
+      elseif type(value) == "boolean" then
+        return true, true
+      elseif type(value) == "table" then
+        local all_integer, all_boolean = true, true
+        for index = 1, #value do
+          local integer, boolean = visit(value[index])
+          if not integer then all_integer = false end
+          if not boolean then all_boolean = false end
+        end
+        return all_integer, all_boolean
+      end
+      return false, false
+    end
+    local all_integer, all_boolean = visit(values)
+    if all_boolean then
+      converted = converted:to("bool")
+    elseif all_integer then
+      converted = converted:to("int64")
+    end
     extra = converted
   elseif type(values) == "number" then
     extra = torch.tensor(values)
   else
     error("numlua.append expects values to be a tensor, table, or number", 2)
   end
+  local promoted = numlua.result_type(arr:dtype(), extra:dtype())
+  if arr:dtype() ~= promoted then arr = arr:to(promoted) end
+  if extra:dtype() ~= promoted then extra = extra:to(promoted) end
   if axis == nil then
-    local left = arr:reshape(-1)
-    local right = extra:reshape(-1)
-    if right:dtype() ~= left:dtype() then right = right:to(left:dtype()) end
-    return torch.cat({ left, right }, 1)
+    return torch.cat({ arr:reshape(-1), extra:reshape(-1) }, 1)
   end
   check_axis(axis, "append")
-  if extra:dtype() ~= arr:dtype() then extra = extra:to(arr:dtype()) end
   return torch.cat({ arr, extra }, axis)
 end
 
