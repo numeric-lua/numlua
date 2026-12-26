@@ -1,9 +1,9 @@
 package = "numlua"
-version = "0.31.0-1"
+version = "0.32.0-1"
 
 source = {
   url = "git+https://github.com/numeric-lua/numlua.git",
-  tag = "v0.31.0",
+  tag = "v0.32.0",
 }
 
 description = {

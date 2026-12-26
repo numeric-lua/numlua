@@ -1,3 +1,58 @@
+# numlua 0.32.0
+
+NumPy-shaped arrays for LuaJIT, backed by luatorch. 0.32.0 collects the
+Unreleased work since 0.31.0: NumPy 2.x testing and generator helpers,
+axis-table support across reductions, mixed-dtype promotion in every
+combining and linear-algebra helper, poly1d interoperability, and gzip text
+I/O.
+
+## Reductions and axis tables
+
+- Axis-table support for `sum`/`prod`/`mean`/`ptp`/`nanmin`/`nanmax`, for
+  `nansum`/`nanprod`/`nanmean`/`median`/`nanmedian`, for
+  `max`/`min`/`any`/`all`/`count_nonzero`, for `minmax`/`var`/`std`/
+  `nanvar`/`nanstd`, and for `quantile`/`percentile`/`nanquantile`/
+  `nanpercentile` plus `average`.
+- `average` `keepdims`, iqr table axes, N-D and axis-aware `trim_zeros`, N-D
+  axis shuffle/permutation, `meshgrid` dtype promotion, `show_runtime` and
+  `show_config` modes, and a bool dtype alias.
+
+## Dtype promotion
+
+- Mixed-dtype promotion in `append`/`concatenate`/`stack`/`block` and the
+  stacking wrappers, in `dot`/`inner`/`outer`/`cross`/`kron`, in
+  `matmul`/`tensordot`/`einsum`/`vdot`/`multi_dot`, and in
+  `vecdot`/`matvec`/`vecmat`/`solve` plus `trapezoid`/`trapz`.
+- Non-floating and mixed dtype promotion across the linalg decomposition and
+  solve helpers.
+
+## poly1d interoperability
+
+- `poly1d` accepted as array-like across the facade modules, in comparisons,
+  ufuncs, the `.npy`/`.npz` writers and `savetxt`; reverse scalar arithmetic,
+  coefficient assignment and `polyval` composition.
+- Polynomial-module fits gain `full=true` least-squares diagnostics; legacy
+  `polyfit` `full` returns `rcond`, supports `cov="unscaled"` and 2-D `y`, and
+  legacy polynomial helpers accept `poly1d` operands.
+
+## Testing, generators and IO
+
+- New `numlua.testing` assertion helpers: `assert_almost_equal`,
+  `assert_array_less`, `assert_string_equal`, `assert_raises_regex`,
+  `assert_approx_equal`, plus ULP assertion helpers.
+- `random.default_rng` independent `Generator` with the remaining distribution
+  wrappers; `lib.NpzFile` wrapper and version metadata aliases.
+- `lib.DataSource` local path helpers; `lib.Arrayterator` buffered iteration
+  and callable `flatiter` (`base`/`index`/`reset`/`copy`).
+- `.gz` text I/O for `loadtxt`/`genfromtxt`/`fromregex`/`savetxt` when zlib is
+  available, top-level `memmap` alias, eager `lib.format.open_memmap`,
+  `frombuffer`/`fromiter`/`fromstring` `like` options, and linewidth/formatter
+  fallback aliases.
+
+## Tests
+
+- 1826 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`.
+
 # numlua 0.31.0
 
 NumPy-shaped arrays for LuaJIT, backed by luatorch. 0.31.0 collects the
