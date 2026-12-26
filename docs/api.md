@@ -1653,8 +1653,12 @@ local q, r = la.qr(a)
 
 `svd` accepts rectangular matrices and stacks. `qr` returns the ATen shapes for
 the chosen mode. `inv`, `det`, `slogdet`, `cholesky`, `eigh`, `eigvalsh`, `svd`,
-`svdvals`, `lu`, and `matrix_power` accept leading batch dimensions. Invalid
-dtypes, singular systems, and shape errors are reported by luatorch/ATen; the
+`svdvals`, `lu`, and `matrix_power` accept leading batch dimensions. Non-floating
+inputs to `inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/`tensorsolve`/`qr`/`lu`/
+`lu_solve`/`svd`/`svdvals`/`pinv`/`matrix_rank`/`cholesky`/`eigh`/`eigvalsh`
+are promoted to `float64`; mixed matrix/right-hand-side pairs use
+`numlua.result_type` first (and then `float64` when the common dtype is not
+floating). Singular systems and shape errors are reported by luatorch/ATen; the
 facade adds clear errors for non-tensors, non-square inverses/determinants,
 zero dimensions, and mismatched `solve` shapes.
 
@@ -3259,7 +3263,8 @@ dtype, or backend constraints are forwarded as-is.
   and an axis pair; `tensorsolve` accepts an axes permutation and
   `tensorinv` negative `ind`. `matvec`/`vecmat` use the last dimensions,
   promote mixed dtypes, and broadcast batch axes; `matmul` is a linalg alias
-  with promotion. `matrix_transpose` needs at least
+  with promotion. Non-floating LAPACK/SVD/Solve inputs promote to `float64`;
+  mixed pairs use `numlua.result_type` before that promotion. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
   be 1-D for the selected axis or have the full input shape; integer/bool input

@@ -372,6 +372,7 @@ local files = {
   "test_product_promotion.lua",
   "test_product_more_promotion.lua",
   "test_linear_promotion.lua",
+  "test_linalg_int_promotion.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

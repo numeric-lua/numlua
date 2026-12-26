@@ -54,6 +54,34 @@ local function promote_pair(a, b)
   return a, b
 end
 
+local function working_float(t)
+  if not t:is_floating_point() then return t:to("float64") end
+  return t
+end
+
+local function promote_float_pair(a, b)
+  a, b = promote_pair(a, b)
+  if not a:is_floating_point() then
+    a, b = a:to("float64"), b:to("float64")
+  end
+  return a, b
+end
+
+local function promote_float_list(values)
+  local dtype = values[1]:dtype()
+  for index = 2, #values do
+    dtype = result_dtype(dtype, values[index]:dtype())
+  end
+  local probe = torch.zeros(0, { dtype = dtype })
+  if not probe:is_floating_point() then dtype = "float64" end
+  for index = 1, #values do
+    if values[index]:dtype() ~= dtype then
+      values[index] = values[index]:to(dtype)
+    end
+  end
+  return values
+end
+
 local function square(value, name)
   value = array_input(value, name)
   local sizes = value:sizes()
@@ -183,11 +211,11 @@ function linalg.norm(t, p, dim, keepdim)
 end
 
 function linalg.inv(t)
-  return square(t, "inv"):inverse()
+  return working_float(square(t, "inv")):inverse()
 end
 
 function linalg.det(t)
-  return square(t, "det"):det()
+  return working_float(square(t, "det")):det()
 end
 
 function linalg.solve(a, b)
@@ -213,7 +241,7 @@ function linalg.solve(a, b)
       "%s (first dimension must match)", table.concat(bdims, "x"),
       table.concat(a:sizes(), "x")), 2)
   end
-  a, b = promote_pair(a, b)
+  a, b = promote_float_pair(a, b)
   return a:solve(b)
 end
 
@@ -222,6 +250,7 @@ end
 function linalg.svd(t, full_matrices)
   t = array_input(t, "svd")
   batch_matrix(t, "svd")
+  t = working_float(t)
   if full_matrices ~= nil and type(full_matrices) ~= "boolean" then
     error("numlua.linalg.svd: full_matrices must be a boolean or nil", 2)
   end
@@ -233,6 +262,7 @@ end
 function linalg.pinv(t, rcond)
   t = array_input(t, "pinv")
   batch_matrix(t, "pinv")
+  t = working_float(t)
   rcond = rcond or 1e-15
   if type(rcond) ~= "number" or rcond < 0 then
     error("numlua.linalg.pinv: rcond must be a non-negative number", 2)
@@ -270,6 +300,7 @@ end
 function linalg.lstsq(a, b, rcond)
   a = array_input(a, "lstsq")
   b = array_input(b, "lstsq")
+  a, b = promote_float_pair(a, b)
   batch_matrix(a, "lstsq")
   local ndim = a:dim()
   local rows = a:size(ndim - 1)
@@ -423,6 +454,7 @@ end
 function linalg.qr(t, mode)
   t = array_input(t, "qr")
   batch_matrix(t, "qr")
+  t = working_float(t)
   if mode ~= nil and type(mode) ~= "string" then
     error("numlua.linalg.qr: mode must be a string or nil", 2)
   end
@@ -460,6 +492,7 @@ end
 function linalg.tensorsolve(a, b, axes)
   a = array_input(a, "tensorsolve")
   b = array_input(b, "tensorsolve")
+  a, b = promote_float_pair(a, b)
   if axes ~= nil then
     if type(axes) ~= "table" or #axes ~= a:dim() then
       error("numlua.linalg.tensorsolve: axes must be a full permutation", 2)
@@ -505,7 +538,7 @@ function linalg.tensorsolve(a, b, axes)
 end
 
 function linalg.lu(t)
-  return square(t, "lu"):lu()
+  return working_float(square(t, "lu")):lu()
 end
 
 function linalg.lu_solve(p, l, u, b)
@@ -537,6 +570,8 @@ function linalg.lu_solve(p, l, u, b)
       "numlua.linalg.lu_solve: incompatible right-hand side shape %s " ..
       "(first dimension must match)", table.concat(dims, "x")), 2)
   end
+  local promoted = promote_float_list({ p, l, u, b })
+  p, l, u, b = promoted[1], promoted[2], promoted[3], promoted[4]
   local right = b
   local batched_vector = batch_rank > 0 and #dims == batch_rank + 1
   if batched_vector then right = b:unsqueeze(b:dim() + 1) end
@@ -547,7 +582,9 @@ end
 
 function linalg.svdvals(t)
   t = array_input(t, "svdvals")
-  local _, singular = batch_matrix(t, "svdvals"):svd(false)
+  t = batch_matrix(t, "svdvals")
+  t = working_float(t)
+  local _, singular = t:svd(false)
   return singular
 end
 
@@ -566,16 +603,15 @@ function linalg.vector_norm(t, ord, axis, keepdims)
 end
 
 function linalg.cholesky(t)
-  return square(t, "cholesky"):cholesky()
+  return working_float(square(t, "cholesky")):cholesky()
 end
 
 function linalg.eigh(t)
-  return square(t, "eigh"):eigh()
+  return working_float(square(t, "eigh")):eigh()
 end
 
 function linalg.eigvalsh(t)
-  local values = square(t, "eigvalsh"):eigh()
-  return values
+  return working_float(square(t, "eigvalsh")):eigh()
 end
 
 function linalg.matrix_power(t, exponent)
@@ -613,6 +649,7 @@ function linalg.cond(t, p)
   t = square(t, "cond")
   p = p == nil and 2 or p
   local dtype = t:is_floating_point() and t:dtype() or "float64"
+  if t:dtype() ~= dtype then t = t:to(dtype) end
   local ndim = t:dim()
   if p == 2 or p == -2 then
     local _, singular = t:svd(false)
@@ -788,6 +825,7 @@ end
 function linalg.matrix_rank(t, tolerance)
   t = array_input(t, "matrix_rank")
   batch_matrix(t, "matrix_rank")
+  t = working_float(t)
   if tolerance ~= nil and (type(tolerance) ~= "number" or tolerance < 0) then
     error("numlua.linalg.matrix_rank: tolerance must be non-negative or nil", 2)
   end
@@ -816,7 +854,7 @@ function linalg.matrix_rank(t, tolerance)
 end
 
 function linalg.slogdet(t)
-  t = square(t, "slogdet")
+  t = working_float(square(t, "slogdet"))
   local value = t:det()
   if torch.is_tensor(value) and value:numel() > 1 then
     return value:sign(), value:abs():log()
