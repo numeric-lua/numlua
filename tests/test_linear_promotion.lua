@@ -1,0 +1,53 @@
+--
+-- Dtype promotion in vecdot/matvec/vecmat/solve and trapezoid.
+--
+
+local numlua = require("numlua")
+
+test("vecdot promotes mixed dtypes", function()
+  local a = numlua.array({ 1, 2 }, { dtype = "int32" })
+  local b = numlua.array({ 3.5, 4.5 }, { dtype = "float32" })
+  local result = numlua.vecdot(a, b)
+  assert_eq(result:dtype(), "float64")
+  assert_near(result:item(), 12.5, 1e-9)
+  assert_eq(numlua.linalg.vecdot(a, b):dtype(), "float64")
+end)
+
+test("linalg.matvec promotes mixed dtypes", function()
+  local a = numlua.array({ { 1, 2 } }, { dtype = "int32" })
+  local b = numlua.array({ 3.5, 4.5 }, { dtype = "float32" })
+  local result = numlua.linalg.matvec(a, b)
+  assert_eq(result:dtype(), "float64")
+  assert_near(result:get(1), 12.5, 1e-9)
+end)
+
+test("linalg.vecmat promotes mixed dtypes", function()
+  local a = numlua.array({ 1, 2 }, { dtype = "int32" })
+  local b = numlua.array({ { 3.5 }, { 4.5 } }, { dtype = "float32" })
+  local result = numlua.linalg.vecmat(a, b)
+  assert_eq(result:dtype(), "float64")
+  assert_near(result:get(1), 12.5, 1e-9)
+end)
+
+test("linalg.solve promotes matrix and right-hand-side dtypes", function()
+  local matrix = numlua.array({ { 2, 0 }, { 0, 4 } }, { dtype = "int32" })
+  local rhs = numlua.array({ 4, 8 }, { dtype = "float32" })
+  local result = numlua.linalg.solve(matrix, rhs)
+  assert_eq(result:dtype(), "float64")
+  assert_near({ result:get(1), result:get(2) }, { 2, 2 }, 1e-9)
+end)
+
+test("trapezoid/trapz promote integer inputs to float64", function()
+  local ints = numlua.array({ 1, 2, 3 }, { dtype = "int64" })
+  local result = numlua.trapezoid(ints)
+  assert_eq(result:dtype(), "float64")
+  assert_near(result:item(), 4, 0)
+  local historical = numlua.trapz(ints)
+  assert_eq(historical:dtype(), "float64")
+  local single = numlua.trapezoid(numlua.array({ 5 }, { dtype = "int64" }))
+  assert_eq(single:dtype(), "float64")
+  local coords = numlua.array({ 0, 1, 2 }, { dtype = "int32" })
+  local with_x = numlua.trapezoid(ints, coords)
+  assert_eq(with_x:dtype(), "float64")
+  assert_near(with_x:item(), 4, 0)
+end)

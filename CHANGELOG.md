@@ -34,10 +34,11 @@
 - Promote dtypes in append/concatenate/stack/block and stacking wrappers.
 - Promote mixed dtypes in dot/inner/outer/cross/kron.
 - Promote mixed dtypes in matmul/tensordot/einsum/vdot/multi_dot.
+- Promote mixed dtypes in vecdot/matvec/vecmat/solve and trapezoid/trapz.
 
 ### Tests
 
-- 1806 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1811 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -62,7 +63,9 @@
   `test_combine_promotion.lua` covers combining dtype promotion;
   `test_product_promotion.lua` covers product dtype promotion;
   `test_product_more_promotion.lua` covers matmul/tensordot/einsum/vdot/multi_dot
-  dtype promotion.
+  dtype promotion;
+  `test_linear_promotion.lua` covers vecdot/matvec/vecmat/solve/trapezoid
+  promotion.
 
 ## [0.31.0] — 2026-12-23
 

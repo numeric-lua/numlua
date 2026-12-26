@@ -304,6 +304,8 @@ print("einsum promote: " .. numlua.einsum(
   "i,i->",
   numlua.array({ 1, 2 }, { dtype = "int32" }),
   numlua.array({ 3, 4 }, { dtype = "float32" })):dtype())
+print("trapezoid dtype: " .. numlua.trapezoid(
+  numlua.array({ 1, 2, 3 }, { dtype = "int64" })):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

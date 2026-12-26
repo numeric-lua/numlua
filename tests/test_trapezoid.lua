@@ -56,7 +56,7 @@ test("trapezoid preserves floating dtypes and promotes integer input", function(
   assert_near(floats:item(), 4, 0)
   local ints = numlua.trapezoid(
     numlua.array({ 1, 2, 3 }, { dtype = "int64" }))
-  assert_dtype(ints, "float32")
+  assert_dtype(ints, "float64")
   assert_near(ints:item(), 4, 0)
 end)
 

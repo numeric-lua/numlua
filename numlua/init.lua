@@ -5663,6 +5663,7 @@ end
 -- `dx` supplies the uniform spacing.  The default axis is the last one.
 local function trapezoid_impl(t, x, dx, axis_value, name)
   t = shape_array_like(t, name)
+  if not t:is_floating_point() then t = t:to("float64") end
   check_axis(axis_value, name)
   local ndim = t:dim()
   if ndim == 0 then
@@ -5725,6 +5726,8 @@ local function trapezoid_impl(t, x, dx, axis_value, name)
     end
   end
 
+  local promoted = numlua.result_type(t:dtype(), x:dtype())
+  if x:dtype() ~= promoted then x = x:to(promoted) end
   local widths = x:narrow(axis, 2, size - 1):sub(
     x:narrow(axis, 1, size - 1))
   return average:mul(widths):sum(axis)
@@ -6764,6 +6767,9 @@ end
 function numlua.vecdot(left, right, axis_value)
   left = shape_array_like(left, "vecdot")
   right = shape_array_like(right, "vecdot")
+  local promoted = numlua.result_type(left:dtype(), right:dtype())
+  if left:dtype() ~= promoted then left = left:to(promoted) end
+  if right:dtype() ~= promoted then right = right:to(promoted) end
   local a, b = numlua.broadcast_arrays(left, right)
   local dim = axis_value == nil and a:dim() or axis_value
   if dim == 0 then

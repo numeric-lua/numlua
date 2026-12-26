@@ -645,8 +645,9 @@ trapezoidal rule, following
 the last one and is 1-based. With `x` omitted, `dx` is the uniform spacing
 (default `1`). With `x`, the coordinate array may be 1-D and match the selected
 axis (it is expanded across the other dimensions) or have the input's full
-shape. Empty and single-point intervals return zero. Integer input follows
-ATen's arithmetic promotion (`float32`), while floating input keeps its dtype.
+shape. Empty and single-point intervals return zero. Integer/bool input
+promotes to `float64`, floating input keeps its dtype, and coordinate arrays
+are promoted with `numlua.result_type` against the values dtype.
 
 ```lua
 numlua.trapezoid(numlua.array({ 1, 2, 3 }))          -- 4
@@ -1625,7 +1626,7 @@ local q, r = la.qr(a)
 | `linalg.norm(t[, p[, dim[, keepdim]]])` | tensor/table/number; vector or matrix norm |
 | `linalg.inv(t)` | tensor/table/number; inverse of a square matrix or stack |
 | `linalg.det(t)` | tensor/table/number; determinant |
-| `linalg.solve(a, b)` | tensor/table/number; solves `a * x = b` |
+| `linalg.solve(a, b)` | tensor/table/number; promotes mixed dtypes and solves `a * x = b` |
 | `linalg.svd(t[, full_matrices])` (tensor/table/number) | returns `U, S, Vh` for a matrix or matrix stack; `full_matrices` defaults to `true` |
 | `linalg.qr(t[, mode])` (tensor/table/number) | returns `Q, R` for a matrix or stack; `mode` is `"reduced"` (default), `"complete"`, or `"r"` |
 | `numlua.linalg.tensorinv(t[, ind])` | tensor/table/number; tensor pseudoinverse via reshape |
@@ -1665,8 +1666,10 @@ Additional matrix helpers:
 | `linalg.lstsq(a, b[, rcond])` (tensor/table/number) | minimum-norm least-squares solution (batched) |
 | `linalg.matrix_norm(t[, ord[, keepdims[, axis]]])` (tensor/table/number) | `"fro"` (default; `"f"` alias), `"nuc"`, `1`, `-1`, `2`, `-2`, infinity, or `-infinity` (batched; optional keepdims/axis pair) |
 
-`matvec`/`vecmat` use the last matrix/vector dimensions and broadcast batch
-axes. `matrix_transpose` requires at least 2-D input; `permute_dims` shares
+`matvec`/`vecmat` use the last matrix/vector dimensions, promote mixed operand
+dtypes with `numlua.result_type`, and broadcast batch axes. `solve` promotes
+mixed matrix/right-hand-side dtypes before delegating to ATen.
+`matrix_transpose` requires at least 2-D input; `permute_dims` shares
 `transpose` axis validation. `matrix_norm` returns a 0-D tensor for a matrix
 and a batch tensor for stacks; an optional axis pair selects the two matrix
 axes and `keepdims` preserves them as size 1.
@@ -1917,8 +1920,9 @@ axis is the first one.
 
 Accepts tensors, tables, or numbers as operands.
 
-Broadcasts the operands, multiplies elementwise, and sums along the selected
-1-based axis (the last axis by default).
+Promotes mixed operand dtypes with `numlua.result_type`, broadcasts the
+operands, multiplies elementwise, and sums along the selected 1-based axis (the
+last axis by default).
 
 ### `numlua.unstack(t[, axis])`
 
@@ -3253,12 +3257,13 @@ dtype, or backend constraints are forwarded as-is.
   batch axes. `norm` accepts axis tables and uses matrix semantics with two
   axes; `vector_norm` flattens selected axes; `matrix_norm` supports `keepdims`
   and an axis pair; `tensorsolve` accepts an axes permutation and
-  `tensorinv` negative `ind`. `matvec`/`vecmat` use the last dimensions and broadcast batch
-  axes; `matmul` is a thin linalg alias. `matrix_transpose` needs at least
+  `tensorinv` negative `ind`. `matvec`/`vecmat` use the last dimensions,
+  promote mixed dtypes, and broadcast batch axes; `matmul` is a linalg alias
+  with promotion. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
-  be 1-D for the selected axis or have the full input shape; integer input
-  follows ATen's promotion to `float32`.
+  be 1-D for the selected axis or have the full input shape; integer/bool input
+  promotes to `float64` and coordinates are promoted with `numlua.result_type`.
 - `convolve`/`correlate` are 1-D only and reject empty or boolean operands;
   `i0` uses a truncated power series. `nextafter`/`spacing` are scalar Lua
   helpers and do not cover every subnormal/overflow boundary.

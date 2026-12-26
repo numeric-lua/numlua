@@ -213,6 +213,7 @@ function linalg.solve(a, b)
       "%s (first dimension must match)", table.concat(bdims, "x"),
       table.concat(a:sizes(), "x")), 2)
   end
+  a, b = promote_pair(a, b)
   return a:solve(b)
 end
 
@@ -655,6 +656,7 @@ function linalg.matvec(a, b)
   if a:size(a:dim()) ~= b:size(b:dim()) then
     error("numlua.linalg.matvec: incompatible matrix/vector shapes", 2)
   end
+  a, b = promote_pair(a, b)
   local result = a:matmul(b:unsqueeze(b:dim() + 1))
   return result:squeeze(result:dim())
 end
@@ -668,6 +670,7 @@ function linalg.vecmat(a, b)
   if a:size(a:dim()) ~= b:size(b:dim() - 1) then
     error("numlua.linalg.vecmat: incompatible vector/matrix shapes", 2)
   end
+  a, b = promote_pair(a, b)
   local shape = a:sizes()
   table.insert(shape, #shape, 1)
   local vector = a:reshape(shape)
