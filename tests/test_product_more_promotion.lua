@@ -1,0 +1,61 @@
+--
+-- Dtype promotion in matmul/tensordot/einsum/vdot/multi_dot.
+--
+
+local numlua = require("numlua")
+
+test("matmul promotes mixed dtypes", function()
+  local a = numlua.array({ { 1, 2 } }, { dtype = "int32" })
+  local b = numlua.array({ { 3 }, { 4 } }, { dtype = "float32" })
+  local result = numlua.matmul(a, b)
+  assert_eq(result:dtype(), "float64")
+  assert_near(result:get(1, 1), 11, 1e-9)
+  local via_linalg = numlua.linalg.matmul(a, b)
+  assert_eq(via_linalg:dtype(), "float64")
+  assert_tensor(via_linalg, { { 11 } })
+end)
+
+test("tensordot promotes mixed dtypes", function()
+  local a = numlua.array({ 1, 2 }, { dtype = "int32" })
+  local b = numlua.array({ 3.5, 4.5 }, { dtype = "float32" })
+  local result = numlua.tensordot(a, b, 1)
+  assert_eq(result:dtype(), "float64")
+  assert_near(result:item(), 12.5, 1e-9)
+  local matrix = numlua.tensordot(
+    numlua.array({ { 1, 2 } }, { dtype = "int64" }),
+    numlua.array({ { 1.5 }, { 2.5 } }, { dtype = "float32" }), { { 2 }, { 1 } })
+  assert_eq(matrix:dtype(), "float64")
+  assert_near(matrix:get(1, 1), 6.5, 1e-9)
+end)
+
+test("einsum promotes mixed two-operand dtypes", function()
+  local a = numlua.array({ 1, 2 }, { dtype = "int32" })
+  local b = numlua.array({ 3.5, 4.5 }, { dtype = "float32" })
+  local dot = numlua.einsum("i,i->", a, b)
+  assert_eq(dot:dtype(), "float64")
+  assert_near(dot:item(), 12.5, 1e-9)
+  local m = numlua.array({ { 1, 2 } }, { dtype = "int64" })
+  local n = numlua.array({ { 1.5 }, { 2.5 } }, { dtype = "float32" })
+  local product = numlua.einsum("ij,jk->ik", m, n)
+  assert_eq(product:dtype(), "float64")
+  assert_near(product:get(1, 1), 6.5, 1e-9)
+end)
+
+test("linalg.vdot promotes mixed dtypes", function()
+  local a = numlua.array({ 1, 2 }, { dtype = "int32" })
+  local b = numlua.array({ 3.5, 4.5 }, { dtype = "float32" })
+  local result = numlua.linalg.vdot(a, b)
+  assert_eq(result:dtype(), "float64")
+  assert_near(result:item(), 12.5, 1e-9)
+end)
+
+test("linalg.multi_dot promotes mixed dtypes", function()
+  local a = numlua.array({ { 1, 2 }, { 3, 4 } }, { dtype = "int32" })
+  local b = numlua.array({ { 1, 0 }, { 0, 1.5 } }, { dtype = "float32" })
+  local c = numlua.array({ { 2 }, { 3 } }, { dtype = "int64" })
+  local result = numlua.linalg.multi_dot({ a, b, c })
+  assert_eq(result:dtype(), "float64")
+  assert_shape(result, { 2, 1 })
+  assert_near(result:get(1, 1), 11, 1e-9)
+  assert_near(result:get(2, 1), 24, 1e-9)
+end)

@@ -33,10 +33,11 @@
   eager lib.format.open_memmap.
 - Promote dtypes in append/concatenate/stack/block and stacking wrappers.
 - Promote mixed dtypes in dot/inner/outer/cross/kron.
+- Promote mixed dtypes in matmul/tensordot/einsum/vdot/multi_dot.
 
 ### Tests
 
-- 1801 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1806 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fit_full.lua` covers polynomial-module fit full diagnostics;
   `test_polyfit_legacy_more.lua` covers legacy polyfit and poly1d interop;
   `test_poly1d_more.lua` covers poly1d reverse ops/assignment/composition;
@@ -59,7 +60,9 @@
   `test_poly1d_io_ufunc.lua` covers poly1d comparisons/ufuncs/IO;
   `test_io_like_memmap.lua` covers IO like/savetxt/open_memmap;
   `test_combine_promotion.lua` covers combining dtype promotion;
-  `test_product_promotion.lua` covers product dtype promotion.
+  `test_product_promotion.lua` covers product dtype promotion;
+  `test_product_more_promotion.lua` covers matmul/tensordot/einsum/vdot/multi_dot
+  dtype promotion.
 
 ## [0.31.0] — 2026-12-23
 

@@ -1540,8 +1540,9 @@ Accepts tensors, tables, or numbers as operands.
 Contracts axes of `a` and `b`. A non-negative integer contracts the last
 `axes` dimensions of `a` with the first `axes` dimensions of `b`; a
 `{a_axes, b_axes}` pair contracts arbitrary 1-based axes (negative axes are
-normalized, duplicates are rejected). Free axes retain their original order,
-and the result shape is `free(a) .. free(b)`.
+normalized, duplicates are rejected). Mixed operand dtypes are promoted with
+`numlua.result_type`. Free axes retain their original order, and the result
+shape is `free(a) .. free(b)`.
 
 ### `numlua.einsum(subscripts, a[, b])`
 
@@ -1550,7 +1551,8 @@ Accepts tensors, tables, or numbers as operands.
 Evaluates one- or two-operand letter-subscript expressions with an explicit
 `->` output, such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, or `"ij->ji"`.
 Subscripts within one operand must be distinct; ellipses, repeated labels, and
-implicit outputs are not supported. Free output axes retain the output order.
+implicit outputs are not supported. Two-operand inputs promote mixed dtypes with
+`numlua.result_type`. Free output axes retain the output order.
 `numlua.einsum_path(subscripts, operands[, optimize])` validates the same
 one/two-operand expressions, returns a 1-based contraction path table (`{}` for
 a single operand or `{{1, 2}}` for two), and a short human-readable info string;
@@ -1596,9 +1598,9 @@ numlua.cross(numlua.array({ 1, 2, 3 }), numlua.array({ 4, 5, 6 }))
 
 Accepts tensors, tables, or numbers as operands.
 
-Delegates to luatorch/ATen `matmul`, including matrix-vector, matrix-matrix,
-batched, and broadcasted forms. Broadcasting behavior and shape errors are
-ATen's.
+Promotes mixed operand dtypes with `numlua.result_type`, then delegates to
+luatorch/ATen `matmul`, including matrix-vector, matrix-matrix, batched, and
+broadcasted forms. Broadcasting behavior and shape errors are ATen's.
 
 ### `numlua.linalg`
 
@@ -1673,11 +1675,12 @@ singular value, and `"nuc"` the nuclear norm; all three use the SVD. `"fro"` is
 the default Frobenius norm, and the remaining orders follow NumPy's max/min
 absolute column- or row-sum rules. Unsupported orders raise a
 `numlua.linalg.matrix_norm:` error.
-`vdot` flattens both operands first. `multi_dot` multiplies left-to-right and
-accepts either 2-D matrices or matching batch shapes. `matrix_rank` uses the SVD with an optional absolute
+`vdot` flattens both operands first and promotes mixed dtypes. `multi_dot`
+promotes all operands to a common dtype and multiplies left-to-right, accepting
+either 2-D matrices or matching batch shapes. `matrix_rank` uses the SVD with an optional absolute
 tolerance and accepts batches. `slogdet` returns `sign, logabsdet` as Lua
 numbers for a single matrix and as tensors for batches. `kron` supports 1-D and
-2-D operands and keeps the right operand's dtype.
+2-D operands and promotes mixed dtypes with `numlua.result_type`.
 `cholesky` requires a positive-definite square matrix. `eigh` returns
 eigenvalues, eigenvectors and `eigvalsh` returns only the eigenvalues;
 both require symmetric input. `matrix_power` accepts integer exponents
@@ -3229,13 +3232,14 @@ dtype, or backend constraints are forwarded as-is.
   `mean` promotes integer/bool input to `float64`; elementwise ufuncs delegate
   promotion to ATen. Scalar `where` branches are materialized as 0-D `float32`
   (or `bool`) tensors before ATen broadcasting.
-- `dot` follows NumPy's vector/matrix/batched shape rules; `dot`, `inner`,
-  `outer`, and `cross` promote mixed operand dtypes with `numlua.result_type`
-  before delegating arithmetic to ATen. `cross` supports 3-component vectors
-  only (not NumPy's 2-component form), requires the same rank for both
-  operands, and broadcasts batch axes through ATen.
-- `linalg.vdot` flattens both operands; `linalg.multi_dot` chains 2-D matrices
-  left-to-right or aligned batches; `linalg.matrix_rank` uses the SVD with an optional absolute
+- `dot`/`matmul`/`tensordot`/`einsum` follow NumPy's shape rules where
+  documented; `dot`, `matmul`, `inner`, `outer`, `cross`, `tensordot`,
+  `einsum`, `vdot`, and `multi_dot` promote mixed operand dtypes with
+  `numlua.result_type` before delegating arithmetic to ATen. `cross` supports
+  3-component vectors only (not NumPy's 2-component form), requires the same
+  rank for both operands, and broadcasts batch axes through ATen.
+- `linalg.vdot` flattens and promotes both operands; `linalg.multi_dot`
+  promotes and chains 2-D matrices left-to-right or aligned batches; `linalg.matrix_rank` uses the SVD with an optional absolute
   tolerance; `linalg.slogdet` returns Lua sign/log numbers for one matrix and
   tensors for batches; `linalg.kron` supports 1-D/2-D operands and promotes
   mixed dtypes with `numlua.result_type`. `linalg.cholesky` needs positive-definite input,

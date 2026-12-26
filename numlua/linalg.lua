@@ -39,6 +39,21 @@ local function array_input(value, name)
     name, type(value)), 3)
 end
 
+local function result_dtype(left, right)
+  local numlua = package.loaded["numlua"]
+  if numlua ~= nil and numlua.result_type ~= nil then
+    return numlua.result_type(left, right)
+  end
+  return torch.dtype_name(torch.promote_types(left, right))
+end
+
+local function promote_pair(a, b)
+  local dtype = result_dtype(a:dtype(), b:dtype())
+  if a:dtype() ~= dtype then a = a:to(dtype) end
+  if b:dtype() ~= dtype then b = b:to(dtype) end
+  return a, b
+end
+
 local function square(value, name)
   value = array_input(value, name)
   local sizes = value:sizes()
@@ -661,8 +676,9 @@ function linalg.vecmat(a, b)
 end
 
 function linalg.matmul(a, b)
-  tensor(a, "matmul")
-  tensor(b, "matmul")
+  a = array_input(a, "matmul")
+  b = array_input(b, "matmul")
+  a, b = promote_pair(a, b)
   return a:matmul(b)
 end
 
@@ -685,6 +701,7 @@ function linalg.vdot(a, b)
     error("numlua.linalg.vdot: operands must have the same number of " ..
       "elements", 2)
   end
+  a, b = promote_pair(a, b)
   return a:reshape({ a:numel() }):dot(b:reshape({ b:numel() }))
 end
 
@@ -712,6 +729,15 @@ function linalg.multi_dot(arrays)
     converted[index] = array_input(arrays[index], "multi_dot")
   end
   arrays = converted
+  local promoted = arrays[1]:dtype()
+  for index = 2, #arrays do
+    promoted = result_dtype(promoted, arrays[index]:dtype())
+  end
+  for index = 1, #arrays do
+    if arrays[index]:dtype() ~= promoted then
+      arrays[index] = arrays[index]:to(promoted)
+    end
+  end
   local first = arrays[1]
   tensor(first, "multi_dot")
   if first:dim() == 2 then return multi_dot_2d(arrays) end
@@ -803,15 +829,7 @@ function linalg.kron(a, b)
   if a:dim() > 2 or b:dim() > 2 then
     error("numlua.linalg.kron supports 1-D and 2-D operands", 2)
   end
-  local numlua = package.loaded["numlua"]
-  local promoted
-  if numlua ~= nil and numlua.result_type ~= nil then
-    promoted = numlua.result_type(a:dtype(), b:dtype())
-  else
-    promoted = torch.dtype_name(torch.promote_types(a:dtype_id(), b:dtype_id()))
-  end
-  if a:dtype() ~= promoted then a = a:to(promoted) end
-  if b:dtype() ~= promoted then b = b:to(promoted) end
+  a, b = promote_pair(a, b)
   if a:dim() == 1 and b:dim() == 1 then
     if a:numel() == 0 or b:numel() == 0 then
       return torch.empty({ 0 }, { dtype = b:dtype() })

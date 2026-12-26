@@ -7870,6 +7870,9 @@ function numlua.tensordot(a, b, axes)
         a:size(axes_a[index]), b:size(axes_b[index])), 2)
     end
   end
+  local promoted = numlua.result_type(a:dtype(), b:dtype())
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
 
   local order_a, free_a, free_axes_a = tensordot_permutation(a:dim(), axes_a)
   local order_b, free_b, free_axes_b = tensordot_permutation(b:dim(), axes_b)
@@ -8016,6 +8019,9 @@ function numlua.einsum(subscripts, a, b)
   if not torch.is_tensor(b) then
     error("numlua.einsum expects a tensor as the second operand", 2)
   end
+  local promoted = numlua.result_type(a:dtype(), b:dtype())
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
   local labels_a = einsum_labels(left, a:dim(), "einsum")
   local labels_b = einsum_labels(right, b:dim(), "einsum")
   local output = einsum_labels(output_spec, #output_spec, "einsum")
@@ -8160,6 +8166,9 @@ end
 function numlua.matmul(a, b)
   a = shape_array_like(a, "matmul")
   b = shape_array_like(b, "matmul")
+  local promoted = numlua.result_type(a:dtype(), b:dtype())
+  if a:dtype() ~= promoted then a = a:to(promoted) end
+  if b:dtype() ~= promoted then b = b:to(promoted) end
   return a:matmul(b)
 end
 
