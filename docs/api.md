@@ -513,11 +513,11 @@ also accept tables. All-axis reductions return a 0-D tensor.
 All-axis reductions return a 0-D tensor. With `axis`, the reduced axis is
 removed unless `keepdims` is true. `keepdims` must be a boolean when provided.
 
-`mean` returns `float32` for `float32` input and `float64` for `float64` input.
-Because ATen refuses to infer a dtype for integer/bool `mean`, numlua promotes
-non-floating input to `float64` first. `axis` may also be a non-empty table of
-unique axes; the reduction divides the summed axes by the product of their
-sizes.
+`mean` returns `float32` for `float32` input and `float64` for `float64` input;
+complex input preserves `complex64`/`complex128`. Because ATen refuses to infer
+a dtype for integer/bool `mean`, numlua promotes non-floating real input to
+`float64` first. `axis` may also be a non-empty table of unique axes; the
+reduction divides the summed axes by the product of their sizes.
 
 ### `numlua.average(t[, axis[, weights[, returned[, keepdims]]]])`
 
@@ -528,7 +528,8 @@ omitted or is a non-empty table of unique axes, weights must match the full
 input shape. A zero sum of weights raises a `numlua.average:` error. With
 `returned = true`, the call also returns the sum-of-weights tensor. When
 `keepdims` is true, reduced axes are retained with size 1 for all axis modes
-including table axes and weighted averages.
+including table axes and weighted averages. Complex inputs preserve their
+complex dtype through unweighted and real-weight averages.
 
 ### `numlua.cov(m[, y[, rowvar[, ddof[, fweights[, aweights]]]]])`, `numlua.corrcoef`
 
@@ -558,8 +559,9 @@ luatorch's unbiased default; any finite number is accepted, and denominators
 `N - ddof` are computed from the reduced axis or the product of selected table
 axes. `axis` may be `nil`, a number, or a non-empty table of unique axes.
 Integer and bool input promotes to `float64`, while floating input keeps its
-dtype. `keepdims` follows the other reductions. `std` is the square root of
-`var`.
+dtype. Complex input (`complex64`/`complex128`) computes the mean squared
+magnitude of deviations and returns the corresponding real dtype. `keepdims`
+follows the other reductions. `std` is the square root of `var`.
 
 ### `numlua.nansum`, `numlua.nanprod`, `numlua.nanmean`, `numlua.nanmin`, `numlua.nanmax`, `numlua.nanvar`, `numlua.nanstd`
 
@@ -1424,15 +1426,15 @@ numbers produces a 0-D tensor.
 | `numlua.linalg.cross` / `matmul` / `outer` | linalg aliases |
 | `numlua.conjugate(t)` | alias of `conj` |
 | `numlua.true_divide(a, b)` | alias of `divide` |
-| `numlua.real_if_close(t[, tol])` | real-only identity conversion |
+| `numlua.real_if_close(t[, tol])` | drop negligible complex imaginary parts (NumPy tolerance rule) |
 | `numlua.asfarray(t)` | convert to `float64` |
 | `numlua.asinh` / `arccosh` / `arctanh` aliases | inverse hyperbolic functions |
 | `numlua.fix(t)` | truncate toward zero |
 | `numlua.around(t[, decimals])` / `numlua.rint(t)` | nearest-even rounding |
 | `numlua.isreal(value)` / `numlua.iscomplex(value)` | real-only type predicates |
-| `numlua.angle(t)` | real-only phase (0 or pi) |
-| `numlua.real(t)` / `numlua.conj(t)` | real-only identity conversions |
-| `numlua.imag(t)` | same-dtype zeros for real-only arrays |
+| `numlua.angle(t)` | phase of complex arrays via `atan2(imag, real)`, or 0/pi for real arrays |
+| `numlua.real(t)` / `numlua.conj(t)` | real part/conjugate for complex arrays, identity for real arrays |
+| `numlua.imag(t)` | imaginary part for complex arrays, same-dtype zeros for real arrays |
 | `numlua.sqrt(t)` | square root |
 | `numlua.exp(t)` | exponential |
 | `numlua.log(t)` | natural logarithm |
@@ -3410,9 +3412,12 @@ dtype, or backend constraints are forwarded as-is.
   `complex64`/`complex128` construction from real inputs via `array`/`asarray`/
   `astype`. `fft`, `linalg.eig`, and `linalg.eigvals` return luatorch complex
   tensors with `:real()`, `:imag()`, and `:conj()`, and `iscomplexobj`
-  recognizes them. Complex `.npy`/`.npz` and text I/O are not exposed; complex
-  literals/pairs in Lua tables are not interpreted automatically. `isfortran`
-  is always false. Non-floating FFT/`eig` inputs promote to `float64`.
+  recognizes them. `real`/`imag`/`conj`/`angle`/`real_if_close` handle complex
+  tensors, and `mean`/`average` preserve complex dtypes while `var`/`std`
+  return real squared-magnitude deviations. Complex `.npy`/`.npz` and text I/O
+  are not exposed; complex literals/pairs in Lua tables are not interpreted
+  automatically. `isfortran` is always false. Non-floating FFT/`eig` inputs
+  promote to `float64`.
 - `copyto`/`putmask` mutate their destination; `copyto` accepts optional
   `where` and `casting` arguments (default `unsafe`), `putmask` requires
   broadcastable replacement values, `place` cycles values over masked flat

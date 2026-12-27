@@ -377,6 +377,7 @@ local files = {
   "test_flatiter_print_ulp.lua",
   "test_fft_api.lua",
   "test_eig_complex.lua",
+  "test_complex_helpers.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

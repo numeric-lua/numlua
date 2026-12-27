@@ -1736,16 +1736,21 @@ end
 -- The facade has real dtypes only, so real/conj are identity conversions and
 -- imag is a same-dtype zero tensor, matching NumPy's real-input semantics.
 function numlua.real(t)
-  return shape_array_like(t, "real")
+  t = shape_array_like(t, "real")
+  if t.is_complex and t:is_complex() then return t:real() end
+  return t
 end
 
 function numlua.imag(t)
   t = shape_array_like(t, "imag")
+  if t.is_complex and t:is_complex() then return t:imag() end
   return torch.zeros(t:sizes(), { dtype = t:dtype() })
 end
 
 function numlua.conj(t)
-  return shape_array_like(t, "conj")
+  t = shape_array_like(t, "conj")
+  if t.is_complex and t:is_complex() then return t:conj() end
+  return t
 end
 
 function numlua.fix(t)
@@ -1993,6 +1998,9 @@ end
 -- pi for negative values, with NaN preserved.
 function numlua.angle(value)
   local t = shape_array_like(value, "angle")
+  if t.is_complex and t:is_complex() then
+    return t:imag():atan2(t:real())
+  end
   if not t:is_floating_point() then t = t:to("float64") end
   local result = t:lt(0):to(t:dtype()):mul(math.pi)
   local nan = t:ne(t)
@@ -3854,14 +3862,16 @@ function numlua.mean(t, axis, keepdims)
   if type(axis) ~= "table" then
     check_axis(axis, "mean")
     check_keepdims(keepdims, "mean")
-    if not t:is_floating_point() then
+    if not t:is_floating_point() and not (t.is_complex and t:is_complex()) then
       t = t:to("float64")
     end
     return t:mean(axis, keepdims)
   end
   check_keepdims(keepdims, "mean")
   local axes = numlua._axes_util.normalize(axis, t:dim(), "mean")
-  if not t:is_floating_point() then t = t:to("float64") end
+  if not t:is_floating_point() and not (t.is_complex and t:is_complex()) then
+    t = t:to("float64")
+  end
   local count = 1
   for index = 1, #axes do count = count * t:size(axes[index]) end
   local result = numlua._axes_util.sum_keep(t, axes):div(count)
@@ -4297,6 +4307,29 @@ end
 -- matching mean().
 local function variance(t, axis, keepdims, ddof, name)
   ddof = check_ddof(ddof, name)
+  if t.is_complex and t:is_complex() then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    if type(axis) == "table" then
+      local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+      local count = 1
+      for index = 1, #axes do count = count * t:size(axes[index]) end
+      local mean = numlua._axes_util.sum_keep(t, axes):div(count)
+      local difference = t:sub(mean)
+      local total = numlua._axes_util.sum_keep(
+        difference:abs():pow(2), axes)
+      local result = total:div(count - ddof):to(real_dtype)
+      if not keepdims then
+        result = numlua._axes_util.squeeze_axes(result, axes)
+      end
+      return result
+    end
+    if axis ~= nil then check_axis(axis, name) end
+    local count = reduction_count(t, axis, name)
+    local mean = t:mean(axis, true)
+    local difference = t:sub(mean)
+    local total = difference:abs():pow(2):sum(axis, keepdims)
+    return total:div(count - ddof):to(real_dtype)
+  end
   if not t:is_floating_point() then
     t = t:to("float64")
   end
@@ -9886,10 +9919,20 @@ numlua.arccosh = numlua.acosh
 numlua.arctanh = numlua.atanh
 -- Real-only facade: real_if_close is an array-like conversion/identity.
 function numlua.real_if_close(t, tol)
-  if tol ~= nil and (type(tol) ~= "number" or tol < 0) then
+  if tol ~= nil and (type(tol) ~= "number" or tol < 0 or tol ~= tol) then
     error("numlua.real_if_close: tol must be a non-negative number or nil", 2)
   end
-  return shape_array_like(t, "real_if_close")
+  t = shape_array_like(t, "real_if_close")
+  if not (t.is_complex and t:is_complex()) then return t end
+  local threshold = tol == nil and 100 or tol
+  if threshold > 1 then
+    local eps = t:dtype() == "complex64" and 2 ^ -23 or 2 ^ -52
+    threshold = eps * threshold
+  end
+  if t:imag():abs():lt(threshold):all():item() then
+    return t:real()
+  end
+  return t
 end
 
 function numlua.asfarray(t)

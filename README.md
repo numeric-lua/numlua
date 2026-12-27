@@ -78,8 +78,9 @@ print(numlua.count_nonzero(values):item(), numlua.any(values:gt(0)):item())
 ```
 
 `numlua.isrealobj`, `numlua.iscomplexobj`, `numlua.isscalar`, and
-`numlua.isfortran` provide simple type/order predicates; no complex dtype is
-currently supported.
+`numlua.isfortran` provide simple type/order predicates. Core construction
+supports real dtypes plus explicit `complex64`/`complex128` conversion from
+real inputs; `fft` and `linalg.eig`/`eigvals` return luatorch complex tensors.
 
 `numlua.piecewise(x, condlist, funclist[, ...])` evaluates a callback or
 constant per condition and folds the results with `select`; a trailing
@@ -374,7 +375,8 @@ See [docs/api.md](docs/api.md) for the full surface and limits.
 | Predicates/selection | `where`, `isrealobj`, `iscomplexobj`, `isscalar`, `isfortran`, `select`, `choose`, `extract`, `piecewise`, `clip`, `compress`, `isin`, `in1d`, `isnan`, `isclose`, `allclose`, `array_equal`, `array_equiv`, `any`, `all`, `count_nonzero` |
 | Sets | `intersect1d`, `union1d`, `setdiff1d`, `setxor1d` |
 | Mutation | `copyto`, `putmask`, `place`, `fill_diagonal` |
-| Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm`, `linalg.matmul`, `linalg.matvec`, `linalg.vecmat`, `matrix_transpose`, `permute_dims` |
+| Linear algebra | `dot`, `tensordot`, `inner`, `outer`, `cross`, `matmul`, `einsum`, `kron`, `linalg.tensorinv`, `linalg.tensorsolve`, `linalg.lu`, `linalg.lu_solve`, `linalg.svdvals`, `linalg.vector_norm`, `linalg.cholesky`, `linalg.eig`, `linalg.eigvals`, `linalg.eigh`, `linalg.eigvalsh`, `linalg.matrix_power`, `linalg.cond`, `linalg.vdot`, `linalg.multi_dot`, `linalg.matrix_rank`, `linalg.slogdet`, `linalg.pinv`, `linalg.lstsq`, `linalg.matrix_norm`, `linalg.matmul`, `linalg.matvec`, `linalg.vecmat`, `matrix_transpose`, `permute_dims` |
+| FFT | `fft.fft`, `fft.ifft`, `fft.rfft`, `fft.irfft`, `fft.fft2`, `fft.ifft2`, `fft.rfft2`, `fft.irfft2`, `fft.fftn`, `fft.ifftn`, `fft.rfftn`, `fft.irfftn`, `fft.hfft`, `fft.ihfft`, `fft.fftshift`, `fft.ifftshift`, `fft.fftfreq`, `fft.rfftfreq` |
 | Random | `numlua.random.seed`, `numlua.random.rand`, `numlua.random.randn`, `numlua.random.uniform`, `numlua.random.randint`, `numlua.random.normal`, `numlua.random.binomial`, `numlua.random.choice`, `numlua.random.shuffle`, `numlua.random.permutation`, `numlua.random.standard_normal`, `numlua.random.random_sample`, `numlua.random.exponential`, `numlua.random.poisson`, `numlua.random.geometric`, `numlua.random.gamma`, `numlua.random.standard_gamma`, `numlua.random.beta`, `numlua.random.chisquare`, `numlua.random.standard_exponential`, `numlua.random.logistic`, `numlua.random.laplace`, `numlua.random.rayleigh`, `numlua.random.dirichlet`, `numlua.random.multinomial`, `numlua.random.pareto`, `numlua.random.weibull`, `numlua.random.lognormal`, `numlua.random.gumbel`, `numlua.random.standard_cauchy`, `numlua.random.standard_t`, `numlua.random.f`, `numlua.random.negative_binomial`, `numlua.random.logseries`, `numlua.random.multivariate_normal`, `numlua.random.triangular`, `numlua.random.hypergeometric`, `numlua.random.zipf`, `numlua.random.wald`, `numlua.random.vonmises`, `numlua.random.power`, `numlua.random.noncentral_chisquare`, `numlua.random.noncentral_f`, `numlua.random.random_integers`, `numlua.random.tomaxint`, `numlua.random.random`, `numlua.random.ranf`, `numlua.random.sample`, `numlua.random.bytes`, `numlua.random.multivariate_hypergeometric` |
 | Dtype | `dtype`, `astype`, `promote_types`, `result_type`, `can_cast`, `issubdtype`, `issubclass_`, `issctype`, `issubsctype`, `typename`, `obj2sctype`, `sctype2char`, `maximum_sctype`, `common_type`, `mintypecode`, `find_common_type`, `iinfo`, `finfo`, `isdtype` |
 | NumPy I/O | `save`, `load`, `fromfile`, `tofile`, `savez`, `savez_compressed`, `loadz` |
@@ -916,7 +918,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1836 tests.
+It currently contains 1841 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -1063,8 +1065,11 @@ This is an MVP, not a complete NumPy replacement:
   strings with `unique` and `pad_left`/`pad_right`. `fromregex` uses
   Lua patterns and extracts one capture (or the whole match) per value, or up
   to four same-dtype columns from a dtype table;
-- `isrealobj` is always true and `iscomplexobj` always false because no complex
-  dtypes are supported; `isfortran` is always false;
+- `complex64`/`complex128` construction is available from real inputs, FFT
+  helpers and `linalg.eig`/`eigvals` return complex tensors, and
+  `real`/`imag`/`conj`/`angle`/`real_if_close`/`mean`/`average`/`var`/`std`
+  handle complex inputs; complex `.npy`/text I/O and complex literals in Lua
+  tables are not supported. `isfortran` is always false;
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D inputs,
   `rowvar = false`, optional `y`, `fweights`, and `aweights`; `corrcoef` uses
   unit sample covariance and clips round-off to `[-1, 1]`;
