@@ -321,6 +321,7 @@ print("complex angle: " .. string.format("%.0f",
   numlua.angle(numlua.fft.fft(
     numlua.array({ 1, 0, 0, 0 }, { dtype = "float64" }))):get(1)))
 print("complex sign abs: " .. numlua.abs(numlua.sign(spectrum)):get(1))
+print("complex round: " .. numlua.round(spectrum):real():get(1))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

@@ -1995,6 +1995,15 @@ function numlua.around(t, decimals)
       decimals % 1 ~= 0 then
     error("numlua.around: decimals must be a finite integer or nil", 2)
   end
+  if t.is_complex and t:is_complex() then
+    local function round_part(part)
+      if decimals == 0 then return part:round() end
+      local scale = 10 ^ math.abs(decimals)
+      if decimals > 0 then return part:mul(scale):round():div(scale) end
+      return part:div(scale):round():mul(scale)
+    end
+    return torch.complex(round_part(t:real()), round_part(t:imag()))
+  end
   if decimals == 0 then return t:round() end
   local scale = 10 ^ math.abs(decimals)
   if decimals > 0 then return t:mul(scale):round():div(scale) end
@@ -4427,7 +4436,8 @@ function numlua.nansum(t, axis, keepdims)
   t = shape_array_like(t, "nansum")
   if type(axis) ~= "table" then check_axis(axis, "nansum") end
   check_keepdims(keepdims, "nansum")
-  if not t:is_floating_point() then
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then
     return numlua.sum(t, axis, keepdims)
   end
   local masked = t:masked_fill(nan_mask(t), 0)
@@ -4443,10 +4453,18 @@ function numlua.nanprod(t, axis, keepdims)
   t = shape_array_like(t, "nanprod")
   if type(axis) ~= "table" then check_axis(axis, "nanprod") end
   check_keepdims(keepdims, "nanprod")
-  if not t:is_floating_point() then
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then
     return numlua.prod(t, axis, keepdims)
   end
-  local masked = t:masked_fill(nan_mask(t), 1)
+  local fill = 1
+  if complex then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    fill = torch.complex(
+      torch.tensor(1, { dtype = real_dtype }),
+      torch.tensor(0, { dtype = real_dtype }))
+  end
+  local masked = t:masked_fill(nan_mask(t), fill)
   if type(axis) == "table" then
     return numlua.prod(masked, axis, keepdims)
   end
@@ -4457,7 +4475,8 @@ function numlua.nanmean(t, axis, keepdims)
   t = shape_array_like(t, "nanmean")
   if type(axis) ~= "table" then check_axis(axis, "nanmean") end
   check_keepdims(keepdims, "nanmean")
-  if not t:is_floating_point() then
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then
     return numlua.mean(t, axis, keepdims)
   end
   if type(axis) == "table" then
@@ -4466,7 +4485,8 @@ function numlua.nanmean(t, axis, keepdims)
     local cleaned = t:masked_fill(missing, 0)
     local total = numlua._axes_util.sum_keep(cleaned, axes)
     local count = numlua._axes_util.sum_keep(
-      missing:logical_not():to("float64"), axes):to(t:dtype())
+      missing:logical_not():to("float64"), axes)
+    if not complex then count = count:to(t:dtype()) end
     local result = total:div(count)
     if not keepdims then
       result = numlua._axes_util.squeeze_axes(result, axes)
@@ -4474,7 +4494,8 @@ function numlua.nanmean(t, axis, keepdims)
     return result
   end
   local total = t:masked_fill(nan_mask(t), 0):sum(axis, keepdims)
-  local count = valid_nan_count(t, axis, keepdims):to(t:dtype())
+  local count = valid_nan_count(t, axis, keepdims)
+  if not complex then count = count:to(t:dtype()) end
   return total:div(count)
 end
 
@@ -4534,6 +4555,35 @@ end
 
 local function nan_variance(t, axis, keepdims, ddof, name)
   ddof = check_ddof(ddof, name)
+  local complex = t.is_complex and t:is_complex()
+  if complex then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    local missing = nan_mask(t)
+    local valid = missing:logical_not()
+    if type(axis) == "table" then
+      local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+      local cleaned = t:masked_fill(missing, 0)
+      local total_values = numlua._axes_util.sum_keep(cleaned, axes)
+      local count = numlua._axes_util.sum_keep(valid:to("float64"), axes)
+      local mean = total_values:div(count)
+      local difference = t:sub(mean)
+      local magnitude = difference:abs():pow(2):masked_fill(missing, 0)
+      local total = numlua._axes_util.sum_keep(magnitude, axes)
+      local result = total:div(count:sub(ddof)):to(real_dtype)
+      result = result:masked_fill(count:eq(0), 0 / 0)
+      if not keepdims then
+        result = numlua._axes_util.squeeze_axes(result, axes)
+      end
+      return result
+    end
+    local mean = numlua.nanmean(t, axis, true)
+    local difference = t:sub(mean)
+    local magnitude = difference:abs():pow(2):masked_fill(missing, 0)
+    local total = magnitude:sum(axis, keepdims)
+    local count = valid:to("float64"):sum(axis, keepdims)
+    local result = total:div(count:sub(ddof)):to(real_dtype)
+    return result:masked_fill(count:eq(0), 0 / 0)
+  end
   if not t:is_floating_point() then
     t = t:to("float64")
   end
@@ -10256,7 +10306,13 @@ end
 local ufunc_round = numlua.round
 
 function numlua.round(t, decimals)
-  if decimals == nil then return ufunc_round(t) end
+  if decimals == nil then
+    local value = shape_array_like(t, "round")
+    if value.is_complex and value:is_complex() then
+      return numlua.around(value, 0)
+    end
+    return ufunc_round(t)
+  end
   return numlua.around(t, decimals)
 end
 

@@ -55,13 +55,16 @@ local function promote_pair(a, b)
 end
 
 local function working_float(t)
-  if not t:is_floating_point() then return t:to("float64") end
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then return t:to("float64") end
   return t
 end
 
 local function promote_float_pair(a, b)
   a, b = promote_pair(a, b)
-  if not a:is_floating_point() then
+  local complex = (a.is_complex and a:is_complex()) or
+    (b.is_complex and b:is_complex())
+  if not a:is_floating_point() and not complex then
     a, b = a:to("float64"), b:to("float64")
   end
   return a, b
@@ -73,7 +76,8 @@ local function promote_float_list(values)
     dtype = result_dtype(dtype, values[index]:dtype())
   end
   local probe = torch.zeros(0, { dtype = dtype })
-  if not probe:is_floating_point() then dtype = "float64" end
+  local complex = probe.is_complex and probe:is_complex()
+  if not probe:is_floating_point() and not complex then dtype = "float64" end
   for index = 1, #values do
     if values[index]:dtype() ~= dtype then
       values[index] = values[index]:to(dtype)
@@ -275,10 +279,17 @@ function linalg.pinv(t, rcond)
     local count = singular:numel()
     local largest = singular:max():item()
     local cutoff = rcond * (largest > 0 and largest or 1)
-    local inverse = torch.zeros(count, count, { dtype = t:dtype() })
+    local complex = t.is_complex and t:is_complex()
+    local real_dtype = t:dtype() == "complex64" and "float32" or
+      (complex and "float64" or t:dtype())
+    local inverse = torch.zeros(count, count, { dtype = real_dtype })
     for index = 1, count do
       local value = singular:get(index)
       if value > cutoff then inverse:set(index, index, 1 / value) end
+    end
+    if complex then
+      inverse = inverse:to(t:dtype())
+      return vh:conj():t():matmul(inverse):matmul(u:conj():t())
     end
     return vh:t():matmul(inverse):matmul(u:t())
   end
@@ -676,7 +687,9 @@ end
 function linalg.cond(t, p)
   t = square(t, "cond")
   p = p == nil and 2 or p
-  local dtype = t:is_floating_point() and t:dtype() or "float64"
+  local complex = t.is_complex and t:is_complex()
+  local dtype = t:is_floating_point() and t:dtype() or
+    (complex and t:dtype() or "float64")
   if t:dtype() ~= dtype then t = t:to(dtype) end
   local ndim = t:dim()
   if p == 2 or p == -2 then

@@ -2041,13 +2041,41 @@ local function stable_indices(t, dim, descending)
   if length == 0 then
     return torch.empty(t:sizes(), { dtype = "int64" })
   end
+  local complex = t.is_complex and t:is_complex()
   local rows = moved:reshape(count, length)
+  local real_rows, imag_rows
+  if complex then
+    real_rows = moved:real():reshape(count, length)
+    imag_rows = moved:imag():reshape(count, length)
+  end
   local result = {}
   for row = 1, count do
     local values = rows:select(1, row):totable()
+    local real_values, imag_values
+    if complex then
+      real_values = real_rows:select(1, row):totable()
+      imag_values = imag_rows:select(1, row):totable()
+    end
     local order = {}
     for index = 1, length do order[index] = index end
     table.sort(order, function(left, right)
+      if complex then
+        local ar, ai = real_values[left], imag_values[left]
+        local br, bi = real_values[right], imag_values[right]
+        if ar ~= br then
+          if ar ~= ar then return false end
+          if br ~= br then return true end
+          if descending then return ar > br end
+          return ar < br
+        end
+        if ai ~= bi then
+          if ai ~= ai then return false end
+          if bi ~= bi then return true end
+          if descending then return ai > bi end
+          return ai < bi
+        end
+        return left < right
+      end
       local a, b = values[left], values[right]
       if a ~= b then
         if a ~= a then return false end
@@ -2095,7 +2123,9 @@ function M.argsort(t, axis_value, descending, stable, kind)
   end
   stable = sort_options(stable, kind, "argsort")
   local dim = axis_value == nil and t:dim() or axis(axis_value, t:dim(), "argsort")
-  if stable then return stable_indices(t, dim, descending == true) end
+  if stable or (t.is_complex and t:is_complex()) then
+    return stable_indices(t, dim, descending == true)
+  end
   local _, indices = t:sort(dim, descending == true)
   return indices
 end
@@ -2113,7 +2143,7 @@ function M.sort(t, axis_value, descending, stable, kind)
   end
   stable = sort_options(stable, kind, "sort")
   local dim = axis_value == nil and t:dim() or axis(axis_value, t:dim(), "sort")
-  if stable then
+  if stable or (t.is_complex and t:is_complex()) then
     return t:gather(dim, stable_indices(t, dim, descending == true))
   end
   return (t:sort(dim, descending == true))

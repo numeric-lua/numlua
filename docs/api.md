@@ -573,7 +573,9 @@ an all-NaN product reduces to `1`; the other reductions ignore NaN values and
 return NaN when a slice has no valid values. Integer input follows
 the ordinary reduction aliases (no promotion for `nansum`/`nanprod`/`nanmin`/
 `nanmax`, `float64` for `nanmean`/`nanvar`/`nanstd`); floating input keeps its
-dtype.
+dtype. Complex inputs treat any NaN component as missing: `nansum`/`nanprod`/
+`nanmean` preserve the complex dtype, while `nanvar`/`nanstd` return real
+squared-magnitude deviations (`float32`/`float64` matching complex precision).
 
 ### `numlua.nanmedian(t[, axis[, keepdims]])`
 
@@ -1436,7 +1438,7 @@ numbers produces a 0-D tensor.
 | `numlua.asfarray(t)` | convert to `float64` |
 | `numlua.asinh` / `arccosh` / `arctanh` aliases | inverse hyperbolic functions |
 | `numlua.fix(t)` | truncate toward zero |
-| `numlua.around(t[, decimals])` / `numlua.rint(t)` | nearest-even rounding |
+| `numlua.around(t[, decimals])` / `numlua.rint(t)` | nearest-even rounding (complex parts rounded separately) |
 | `numlua.isreal(value)` / `numlua.iscomplex(value)` | elementwise imaginary-part predicates for complex arrays (constant for real inputs) |
 | `numlua.angle(t)` | phase of complex arrays via `atan2(imag, real)`, or 0/pi for real arrays |
 | `numlua.real(t)` / `numlua.conj(t)` | real part/conjugate for complex arrays, identity for real arrays |
@@ -1468,7 +1470,7 @@ numbers produces a 0-D tensor.
 | `numlua.amax` / `numlua.amin` | aliases of `max` / `min` |
 | `numlua.product` / `numlua.cumproduct` | aliases of `prod` / `cumprod` |
 | `numlua.round_` | alias of `round` |
-| `numlua.round(t[, decimals])` | round half to even; decimals delegates to `around` |
+| `numlua.round(t[, decimals])` | round half to even; decimals delegates to `around` (complex-aware) |
 | `numlua.reciprocal(t)` | multiplicative inverse |
 | `numlua.isinf(t)` / `numlua.isfinite(t)` | boolean infinity/finiteness masks |
 | `numlua.isposinf(t)` / `numlua.isneginf(t)` | boolean signed-infinity masks |
@@ -1699,11 +1701,14 @@ local q, r = la.qr(a)
 `svd` accepts rectangular matrices and stacks. `qr` returns the ATen shapes for
 the chosen mode. `inv`, `det`, `slogdet`, `cholesky`, `eigh`, `eigvalsh`, `svd`,
 `svdvals`, `lu`, and `matrix_power` accept leading batch dimensions. Non-floating
-inputs to `inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/`tensorsolve`/`qr`/`lu`/
-`lu_solve`/`svd`/`svdvals`/`pinv`/`matrix_rank`/`cholesky`/`eigh`/`eigvalsh`
-are promoted to `float64`; mixed matrix/right-hand-side pairs use
-`numlua.result_type` first (and then `float64` when the common dtype is not
-floating). Singular systems and shape errors are reported by luatorch/ATen; the
+real inputs to `inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/`tensorsolve`/`qr`/
+`lu`/`lu_solve`/`svd`/`svdvals`/`pinv`/`matrix_rank`/`cholesky`/`eigh`/
+`eigvalsh` are promoted to `float64`; complex inputs keep their complex dtype
+for ATen-backed operations (`inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/
+`tensorsolve`/`qr`/`svd`/`svdvals`/`pinv`/`matrix_rank`/`cholesky`/
+`matrix_power`), while `lu`/`eigh`/`eigvalsh` remain real-only. Mixed
+matrix/right-hand-side pairs use `numlua.result_type` first (and then `float64`
+when the common dtype is neither floating nor complex). Singular systems and shape errors are reported by luatorch/ATen; the
 facade adds clear errors for non-tensors, non-square inverses/determinants,
 zero dimensions, and mismatched `solve` shapes. `eig` and `eigvals` operate on
 real square matrices (batched), promote non-floating dtypes to `float64`, and
@@ -1898,13 +1903,15 @@ selection. All selections are 1-based.
 `numlua.argsort(t[, axis[, descending[, stable]]])` accepts a tensor, table, or
 number and returns 1-based indices
 along `axis`
-(the last axis by default). `descending` is a numlua extension; when provided it
-must be a boolean or `nil`, so a typo such as `1` or `"true"` raises an error
-instead of silently sorting ascending.
+(the last axis by default). Complex values are ordered lexicographically by
+real part, then imaginary part (NumPy's complex ordering). `descending` is a
+numlua extension; when provided it must be a boolean or `nil`, so a typo such
+as `1` or `"true"` raises an error instead of silently sorting ascending.
 
 `numlua.sort(t[, axis[, descending[, stable]]])` accepts a tensor, table, or
 number and returns the sorted values,
-using the last axis by default like `np.sort`. `axis` may be negative. Passing
+using the last axis by default like `np.sort`; complex tensors use
+lexicographic real-then-imaginary ordering. `axis` may be negative. Passing
 `descending = true` is a numlua extension that matches
 `numlua.argsort(t, axis, true)`, and the result owns independent storage.
 `stable = true` preserves original tie order and materializes indices per
@@ -3344,8 +3351,10 @@ dtype, or backend constraints are forwarded as-is.
   and an axis pair; `tensorsolve` accepts an axes permutation and
   `tensorinv` negative `ind`. `matvec`/`vecmat` use the last dimensions,
   promote mixed dtypes, and broadcast batch axes; `matmul` is a linalg alias
-  with promotion. Non-floating LAPACK/SVD/Solve inputs promote to `float64`;
-  mixed pairs use `numlua.result_type` before that promotion. `matrix_transpose` needs at least
+  with promotion. Non-floating real LAPACK/SVD/Solve inputs promote to
+  `float64`; complex inputs keep complex dtype for ATen-backed operations
+  (`lu`/`eigh`/`eigvalsh` remain real-only), and mixed pairs use
+  `numlua.result_type` before any fallback promotion. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
   be 1-D for the selected axis or have the full input shape; integer/bool input
