@@ -4866,6 +4866,80 @@ function numlua.nanmedian(t, axis, keepdims)
     end
     return result
   end
+  if t.is_complex and t:is_complex() then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    local missing = numlua.isnan(t)
+    local function nan_value()
+      return torch.complex(
+        torch.tensor(0 / 0, { dtype = real_dtype }),
+        torch.tensor(0 / 0, { dtype = real_dtype }))
+    end
+    local function middle_of(sorted)
+      local count = sorted:numel()
+      local lower = math.floor((count + 1) / 2)
+      local upper = math.floor(count / 2) + 1
+      local ar, ai = sorted:real():get(lower), sorted:imag():get(lower)
+      local br, bi = sorted:real():get(upper), sorted:imag():get(upper)
+      return torch.complex(
+        torch.tensor((ar + br) / 2, { dtype = real_dtype }),
+        torch.tensor((ai + bi) / 2, { dtype = real_dtype }))
+    end
+    if axis == nil then
+      local flat = t:reshape(-1)
+      local valid = flat:masked_select(missing:reshape(-1):logical_not())
+      local value
+      if valid:numel() == 0 then
+        value = nan_value()
+      else
+        value = middle_of(numlua.sort(valid))
+      end
+      if keepdims then
+        local shape = {}
+        for index = 1, t:dim() do shape[index] = 1 end
+        return value:reshape(shape)
+      end
+      return value
+    end
+    local ndim = t:dim()
+    local dim = axis > 0 and axis or ndim + axis + 1
+    if dim < 1 or dim > ndim then
+      error(string.format(
+        "numlua.nanmedian: axis %d is out of range for a %d-D tensor",
+        axis, ndim), 2)
+    end
+    local moved = numlua.moveaxis(t, dim, ndim)
+    local size = moved:size(ndim)
+    if size == 0 then
+      error("numlua.nanmedian: cannot reduce an empty axis", 2)
+    end
+    local rows = 1
+    for index = 1, ndim - 1 do rows = rows * moved:size(index) end
+    local slices = moved:reshape(rows, size)
+    local moved_missing = numlua.moveaxis(missing, dim, ndim):reshape(rows, size)
+    local real_values, imag_values = {}, {}
+    for row = 1, rows do
+      local slice = slices:select(1, row)
+      local mask = moved_missing:select(1, row):logical_not()
+      local valid = slice:masked_select(mask)
+      if valid:numel() == 0 then
+        real_values[row], imag_values[row] = 0 / 0, 0 / 0
+      else
+        local middle = middle_of(numlua.sort(valid))
+        real_values[row] = middle:real():item()
+        imag_values[row] = middle:imag():item()
+      end
+    end
+    local shape = {}
+    for index = 1, ndim - 1 do shape[index] = moved:size(index) end
+    if keepdims then shape[#shape + 1] = 1 end
+    local result = torch.complex(
+      torch.tensor(real_values, { dtype = real_dtype }),
+      torch.tensor(imag_values, { dtype = real_dtype })):reshape(shape)
+    if keepdims then
+      result = numlua.moveaxis(result, result:dim(), dim)
+    end
+    return result
+  end
   local function delegated()
     local result = numlua.median(t, axis, keepdims)
     if type(result) == "number" then
@@ -5177,7 +5251,17 @@ local function quantile_scalar(sorted, q, axis, keepdims, method)
       lower, upper, fraction = nearest, nearest, 0
     end
   end
+  local complex = sorted.is_complex and sorted:is_complex()
   if axis == nil then
+    if complex then
+      local ar, ai = sorted:real():get(lower), sorted:imag():get(lower)
+      local br, bi = sorted:real():get(upper), sorted:imag():get(upper)
+      local real_dtype = sorted:dtype() == "complex64" and "float32" or
+        "float64"
+      return torch.complex(
+        torch.tensor(ar + (br - ar) * fraction, { dtype = real_dtype }),
+        torch.tensor(ai + (bi - ai) * fraction, { dtype = real_dtype }))
+    end
     local a = sorted:get(lower)
     local b = sorted:get(upper)
     return a + (b - a) * fraction
@@ -5213,7 +5297,8 @@ function numlua.quantile(t, q, axis, keepdims, method)
     if q ~= q or q < 0 or q > 1 then
       error("numlua.quantile: q must be in [0, 1]", 2)
     end
-    local sorted = axis == nil and t:reshape(-1):sort() or t:sort(axis)
+    local sorted = axis == nil and numlua.sort(t:reshape(-1)) or
+      numlua.sort(t, axis)
     return quantile_scalar(sorted, q, axis, keepdims, method)
   end
   if type(q) ~= "table" or #q == 0 then
@@ -5224,11 +5309,24 @@ function numlua.quantile(t, q, axis, keepdims, method)
       error("numlua.quantile: every q entry must be in [0, 1]", 2)
     end
   end
-  local sorted = axis == nil and t:reshape(-1):sort() or t:sort(axis)
+  local sorted = axis == nil and numlua.sort(t:reshape(-1)) or
+    numlua.sort(t, axis)
+  local complex = t.is_complex and t:is_complex()
   if axis == nil then
     local values = {}
     for i, value in ipairs(q) do
       values[i] = quantile_scalar(sorted, value, nil, false, method)
+    end
+    if complex then
+      local real_values, imag_values = {}, {}
+      for i = 1, #values do
+        real_values[i] = values[i]:real():item()
+        imag_values[i] = values[i]:imag():item()
+      end
+      local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+      return torch.complex(
+        torch.tensor(real_values, { dtype = real_dtype }),
+        torch.tensor(imag_values, { dtype = real_dtype }))
     end
     local dtype = t:is_floating_point() and t:dtype() or "float64"
     return torch.tensor(values, { dtype = dtype })
@@ -6266,13 +6364,23 @@ function numlua.polyval(coefficients, x)
       type(x), 2)
   end
 
-  local dtype = (p:dtype() == "float32" and point:dtype() == "float32")
-    and "float32" or "float64"
+  local p_complex = p.is_complex and p:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype
+  if p_complex or x_complex then
+    dtype = numlua.result_type(p:dtype(), point:dtype())
+    if dtype ~= "complex64" and dtype ~= "complex128" then
+      dtype = "complex128"
+    end
+  else
+    dtype = (p:dtype() == "float32" and point:dtype() == "float32")
+      and "float32" or "float64"
+  end
   p = p:to(dtype)
   point = point:to(dtype)
-  local result = point:mul(0):add(p:get(1))
+  local result = point:mul(0):add(p:select(1, 1))
   for index = 2, p:numel() do
-    result = result:mul(point):add(p:get(index))
+    result = result:mul(point):add(p:select(1, index))
   end
   return result
 end

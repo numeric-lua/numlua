@@ -19,10 +19,11 @@
 - Add polynomial power-basis constants and polynomial.polyutils helpers.
 - Conjugate complex first operands in vecdot/vdot, add polyutils as_series and
   format_float, and add eig-based linalg.sqrtm for real matrices.
+- Add complex support to quantile/percentile/nanmedian and complex polyval.
 
 ### Tests
 
-- 1871 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1876 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -32,7 +33,8 @@
   `test_complex_numeric_more.lua` covers complex numeric helpers;
   `test_polyutils_constants.lua` covers polynomial constants and polyutils;
   `test_vecdot_polyutils_sqrtm.lua` covers vecdot/vdot, polyutils series/format,
-  and sqrtm.
+  and sqrtm;
+  `test_complex_stats_quantile_polyval.lua` covers complex stats/polyval.
 
 ## [0.32.0] — 2026-12-26
 

@@ -384,6 +384,7 @@ local files = {
   "test_complex_numeric_more.lua",
   "test_polyutils_constants.lua",
   "test_vecdot_polyutils_sqrtm.lua",
+  "test_complex_stats_quantile_polyval.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

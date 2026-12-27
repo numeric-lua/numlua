@@ -582,7 +582,9 @@ squared-magnitude deviations (`float32`/`float64` matching complex precision).
 NaN-aware median. Ignores NaNs in each slice, returns NaN for an all-NaN slice,
 and follows the ordinary `median`/reduction shape rules. With an axis the
 reduced dimension is removed unless `keepdims` is true; integer input follows
-`median`'s dtype behavior, while floating input keeps its dtype.
+`median`'s dtype behavior, while floating input keeps its dtype. Complex inputs
+treat entries with any NaN component as missing, return complex NaN for
+all-missing slices, and average middle pairs in lexicographic order.
 
 ### `numlua.nanquantile(t, q[, axis[, keepdims[, method]]])`, `numlua.nanpercentile`
 
@@ -713,8 +715,7 @@ numlua.unwrap(numlua.array({ 0, 3.5, 7 })) -- {0, -2.7832, -5.5664}
 Evaluates a polynomial with descending-degree coefficients using Horner's
 rule. `coefficients` is a 1-D tensor, table, or `poly1d` object; `x` may be a
 number, tensor, table, or `poly1d`. When `x` is a `poly1d`, `polyval` returns
-the composed `poly1d` object (NumPy-style polynomial composition). Two `float32` operands produce `float32`; other
-combinations produce `float64`.
+the composed `poly1d` object (NumPy-style polynomial composition). Two `float32` operands produce `float32`; other real combinations produce `float64`, while complex coefficients or points promote to `complex64`/`complex128` and preserve Horner evaluation over complex arithmetic.
 
 ### `numlua.polyfit(x, y, degree[, rcond[, full[, w[, cov]]]])`
 
@@ -1018,9 +1019,11 @@ length (all axes by default) and accept tensors, tables, or numbers.
 Returns the `q`-quantile using the selected interpolation method. `q` may be a
 number in `[0, 1]` or a non-empty table of probabilities; a table returns a
 tensor with the quantile axis first. With no axis the input is flattened and a
-Lua number is returned. With an axis (or a non-empty table of unique axes,
-combined by transpose/flatten) the reduced axis is removed unless `keepdims`
-is true. `method` is `"linear"` (default), `"lower"`, `"higher"`,
+Lua number is returned for real inputs (a 0-D complex tensor for complex
+inputs). With an axis (or a non-empty table of unique axes, combined by
+transpose/flatten) the reduced axis is removed unless `keepdims` is true.
+Complex inputs are sorted lexicographically by real then imaginary part and
+interpolated component-wise. `method` is `"linear"` (default), `"lower"`, `"higher"`,
 `"midpoint"`, `"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`,
 `"weibull"`, `"median_unbiased"`, `"normal_unbiased"`, `"inverted_cdf"`,
 `"averaged_inverted_cdf"`, or `"closest_observation"`; `percentile` accepts
@@ -1178,7 +1181,7 @@ uses an exponent.
 
 Percent-scaled alias for `numlua.quantile`; `q` is in `[0, 100]` and may also
 be a table of percentages. `axis` follows `quantile`, including non-empty
-table axes.
+table axes; complex handling matches `quantile`.
 
 ### `numlua.compress(condition, t[, axis])`
 
