@@ -314,6 +314,9 @@ print("flatiter first: " .. flat())
 local spectrum = numlua.fft.fft(
   numlua.array({ 1, 0, 0, 0 }, { dtype = "float64" }))
 print("fft DC: " .. spectrum:real():get(1))
+local eigenvalues = numlua.linalg.eigvals(
+  numlua.array({ { 0, -1 }, { 1, 0 } }, { dtype = "float64" }))
+print("eig imag: " .. eigenvalues:imag():get(1))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

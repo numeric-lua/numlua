@@ -1671,7 +1671,9 @@ local q, r = la.qr(a)
 | `numlua.linalg.svdvals(t)` | tensor/table/number; singular-value vector |
 | `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | tensor/table/number; vector norm wrapper |
 | `numlua.linalg.cholesky(t)` (tensor/table/number) | lower Cholesky factor (batched) |
+| `numlua.linalg.eigvals(t)` (tensor/table/number) | general real-matrix eigenvalues as complex tensors (batched) |
 | `numlua.linalg.eigh(t)` (tensor/table/number) | symmetric eigenvalues/eigenvectors (batched) |
+| `numlua.linalg.eig(t)` (tensor/table/number) | general real-matrix eigenvalues/eigenvectors as complex tensors (batched) |
 | `numlua.linalg.eigvalsh(t)` (tensor/table/number) | symmetric eigenvalues only (batched) |
 | `numlua.linalg.matrix_power(t, n)` | tensor/table/number; integer matrix power (batched) |
 | `numlua.linalg.cond(t[, p])` | tensor/table/number; condition number (2/-2/1/inf/fro), batched |
@@ -1695,7 +1697,10 @@ are promoted to `float64`; mixed matrix/right-hand-side pairs use
 `numlua.result_type` first (and then `float64` when the common dtype is not
 floating). Singular systems and shape errors are reported by luatorch/ATen; the
 facade adds clear errors for non-tensors, non-square inverses/determinants,
-zero dimensions, and mismatched `solve` shapes.
+zero dimensions, and mismatched `solve` shapes. `eig` and `eigvals` operate on
+real square matrices (batched), promote non-floating dtypes to `float64`, and
+return luatorch complex tensors; eigenvectors are columns of the returned
+complex matrix.
 
 Additional matrix helpers:
 
@@ -1725,7 +1730,8 @@ numbers for a single matrix and as tensors for batches. `kron` supports 1-D and
 2-D operands and promotes mixed dtypes with `numlua.result_type`.
 `cholesky` requires a positive-definite square matrix. `eigh` returns
 eigenvalues, eigenvectors and `eigvalsh` returns only the eigenvalues;
-both require symmetric input. `matrix_power` accepts integer exponents
+both require symmetric input. `eig`/`eigvals` return complex tensors for general
+real matrices. `matrix_power` accepts integer exponents
 (including zero and negatives). `cond` supports `p = 2` (default), `-2`, `1`,
 `infinity`, and `"fro"` and accepts batches; singular matrices return `inf` for
 1/inf/fro. `solve`/`qr`/`lu_solve`/`pinv`/`lstsq` also accept leading
@@ -2436,12 +2442,15 @@ also accepted when no other options are supplied.
 Supported NumPy scalar type names are exposed as dtype-string aliases:
 `bool`/`bool_`, `int8`/`byte`, `uint8`/`ubyte`, `int16`/`short`, `int32`/`intc`,
 `int64`/`int_`/`intp`/`long`/`longlong`, `float16`/`half`,
-`float32`/`single`, and `float64`/`double`. Type-category aliases `generic`,
-`number`, `integer`, `signedinteger`, `unsignedinteger`, `floating`, and
+`float32`/`single`, `float64`/`double`, `complex64`/`csingle`, and
+`complex128`/`cdouble`. Type-category aliases `generic`, `number`, `integer`,
+`signedinteger`, `unsignedinteger`, `floating`, `complexfloating`, and
 `inexact` are strings usable with `issubdtype`. `typecodes` maps `Float`,
-`Integer`, `Character`, `Complex`, and `All` to facade type-character strings
-(character/complex are empty because the facade is real numeric), and
-`sctypeDict` maps supported names and character aliases to dtype names.
+`Integer`, `Character`, `Complex` (`"FD"`), and `All` to facade type-character
+strings, and `sctypeDict` maps supported names and character aliases to dtype
+names. Complex tensors can be constructed from real inputs by
+`array`/`asarray`/`astype` using `complex64`/`complex128`; complex `.npy`/text
+I/O is not exposed.
 
 ### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`
 
@@ -2453,13 +2462,15 @@ and returns a dtype name, defaulting to `"float64"` when both are empty.
 ### `numlua.iinfo(rep)`, `numlua.finfo(rep)`
 
 Return tables describing integer/bool or floating dtypes: `dtype`, `kind`,
-`bits`, `min`, `max`; `finfo` also exposes `eps` and `tiny`.
+`bits`, `min`, `max`; `finfo` also exposes `eps` and `tiny`. For complex
+dtypes, `finfo` reports `kind = "c"`, full complex `bits` (64/128), and
+real-part precision fields.
 
 ### `numlua.isdtype(rep, kind)`
 
 Checks a dtype against NumPy-style kind strings (`"bool"`, `"signed integer"`,
-`"unsigned integer"`, `"integral"`, `"real floating"`, `"numeric"`) or a
-`{ kind = ..., bits = ... }` table.
+`"unsigned integer"`, `"integral"`, `"real floating"`,
+`"complex floating"`, `"numeric"`) or a `{ kind = ..., bits = ... }` table.
 
 ## Random
 
@@ -3395,11 +3406,13 @@ dtype, or backend constraints are forwarded as-is.
   `format_float_scientific` produce standalone float strings. `fromregex` uses Lua patterns and one
   capture (or the whole match) per value, or up to four same-dtype columns from
   a dtype table.
-- Core array construction/arithmetic targets the real dtypes; `fft` helpers
-  return luatorch complex tensors (`complex64`/`complex128`) with `:real()`,
-  `:imag()`, and `:conj()`, and `iscomplexobj` recognizes them. Complex `.npy`
-  I/O and complex scalar type aliases are not exposed; `isfortran` is always
-  false. Non-floating FFT inputs promote to `float64`.
+- Core array construction supports the real dtypes plus explicit
+  `complex64`/`complex128` construction from real inputs via `array`/`asarray`/
+  `astype`. `fft`, `linalg.eig`, and `linalg.eigvals` return luatorch complex
+  tensors with `:real()`, `:imag()`, and `:conj()`, and `iscomplexobj`
+  recognizes them. Complex `.npy`/`.npz` and text I/O are not exposed; complex
+  literals/pairs in Lua tables are not interpreted automatically. `isfortran`
+  is always false. Non-floating FFT/`eig` inputs promote to `float64`.
 - `copyto`/`putmask` mutate their destination; `copyto` accepts optional
   `where` and `casting` arguments (default `unsafe`), `putmask` requires
   broadcastable replacement values, `place` cycles values over masked flat

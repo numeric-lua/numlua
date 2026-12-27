@@ -6,11 +6,14 @@
 
 - Add FFT module families (fft/ifft, rfft/irfft, fft2/ifft2, fftn/ifftn,
   rfft2/irfft2, rfftn/irfftn, hfft/ihfft) over `torch.fft`.
+- Add linalg.eig/eigvals complex outputs, complex64/complex128 aliases and
+  metadata, and complex array/asarray/astype construction.
 
 ### Tests
 
-- 1831 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
-  `test_fft_api.lua` covers FFT transform families.
+- 1836 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+  `test_fft_api.lua` covers FFT transform families;
+  `test_eig_complex.lua` covers eig/eigvals and complex dtype support.
 
 ## [0.32.0] — 2026-12-26
 

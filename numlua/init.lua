@@ -166,11 +166,24 @@ function numlua.array(value, opts)
       source = rawget(source, "_c")
     end
   end
+  local target = clean.dtype
+  if type(target) == "number" then target = torch.dtype_name(target) end
+  local complex_target = target == "complex64" or target == "complex128"
   local result
   if torch.is_tensor(source) then
     if clean.dtype ~= nil then result = source:to(clean.dtype)
     elseif copy == false then result = source
     else result = source:clone() end
+  elseif complex_target then
+    local real_clean = {}
+    for key, value in pairs(clean) do
+      if key ~= "dtype" then real_clean[key] = value end
+    end
+    local ok, real = pcall(torch.tensor, source, real_clean)
+    if not ok then
+      error("numlua.array: input is not numeric: " .. tostring(real), 2)
+    end
+    result = real:to(target)
   else
     result = torch.tensor(source, clean)
   end
@@ -190,11 +203,24 @@ function numlua.asarray(value, opts)
       source = rawget(source, "_c")
     end
   end
+  local target = clean.dtype
+  if type(target) == "number" then target = torch.dtype_name(target) end
+  local complex_target = target == "complex64" or target == "complex128"
   local result
   if torch.is_tensor(source) then
     if clean.dtype ~= nil then result = source:to(clean.dtype)
     elseif copy == false then result = source
     else result = source:clone() end
+  elseif complex_target then
+    local real_clean = {}
+    for key, value in pairs(clean) do
+      if key ~= "dtype" then real_clean[key] = value end
+    end
+    local ok, real = pcall(torch.tensor, source, real_clean)
+    if not ok then
+      error("numlua.asarray: input is not numeric: " .. tostring(real), 2)
+    end
+    result = real:to(target)
   else
     result = torch.tensor(source, clean)
   end
@@ -3133,6 +3159,7 @@ end
 local ITEM_SIZES = {
   bool = 1, uint8 = 1, int8 = 1, int16 = 2, int32 = 4, int64 = 8,
   float16 = 2, float32 = 4, float64 = 8,
+  complex64 = 8, complex128 = 16,
 }
 
 function numlua.ndim(t)
@@ -8217,7 +8244,7 @@ end
 
 local DTYPE_RANK = {
   bool = 1, uint8 = 2, int8 = 3, int16 = 4, int32 = 5, int64 = 6,
-  float16 = 7, float32 = 8, float64 = 9,
+  float16 = 7, float32 = 8, float64 = 9, complex64 = 10, complex128 = 11,
 }
 
 local function dtype_name(value, name)
@@ -8248,12 +8275,15 @@ local DTYPE_GROUPS = {
   signedinteger = { int8 = true, int16 = true, int32 = true, int64 = true },
   unsignedinteger = { uint8 = true },
   floating = { float16 = true, float32 = true, float64 = true },
-  inexact = { float16 = true, float32 = true, float64 = true },
+  complexfloating = { complex64 = true, complex128 = true },
+  inexact = { float16 = true, float32 = true, float64 = true,
+    complex64 = true, complex128 = true },
   number = { int8 = true, int16 = true, int32 = true, int64 = true,
-    uint8 = true, float16 = true, float32 = true, float64 = true },
+    uint8 = true, float16 = true, float32 = true, float64 = true,
+    complex64 = true, complex128 = true },
   generic = { bool = true, uint8 = true, int8 = true, int16 = true,
     int32 = true, int64 = true, float16 = true, float32 = true,
-    float64 = true },
+    float64 = true, complex64 = true, complex128 = true },
 }
 
 function numlua.issubdtype(arg1, arg2)
@@ -8270,10 +8300,12 @@ numlua.issubclass_ = numlua.issubdtype
 local DTYPE_CHARS = {
   int8 = "b", uint8 = "B", int16 = "h", int32 = "i", int64 = "l",
   float16 = "e", float32 = "f", float64 = "d", bool = "?",
+  complex64 = "F", complex128 = "D",
 }
 local CHAR_DTYPES = {
   b = "int8", B = "uint8", h = "int16", i = "int32", l = "int64",
   q = "int64", e = "float16", f = "float32", d = "float64", ["?"] = "bool",
+  F = "complex64", D = "complex128",
 }
 
 function numlua.typename(rep)
@@ -8326,6 +8358,7 @@ local MAXIMUM_DTYPES = {
   bool = "bool", int8 = "int64", int16 = "int64", int32 = "int64",
   int64 = "int64", uint8 = "uint8", float16 = "float64",
   float32 = "float64", float64 = "float64",
+  complex64 = "complex128", complex128 = "complex128",
 }
 
 
@@ -8485,6 +8518,18 @@ function numlua.promote_types(left, right)
   left = dtype_name(left, "promote_types")
   right = dtype_name(right, "promote_types")
   if left == right then return left end
+  local function complex_base(name)
+    if name == "complex64" then return "float32" end
+    if name == "complex128" then return "float64" end
+    return nil
+  end
+  if complex_base(left) ~= nil or complex_base(right) ~= nil then
+    local l = complex_base(left) or left
+    local r = complex_base(right) or right
+    local base = numlua.promote_types(l, r)
+    if base == "float32" then return "complex64" end
+    return "complex128"
+  end
   local function integral(name) return not name:match("float") end
   if (left == "float32" and integral(right) and DTYPE_RANK[right] >= 5) or
       (right == "float32" and integral(left) and DTYPE_RANK[left] >= 5) then
@@ -8521,11 +8566,23 @@ function numlua.can_cast(from, to, casting)
   if casting == "unsafe" then return true end
   local function kind(name)
     if name == "bool" then return "bool" end
+    if name:match("^complex") then return "complex" end
     if name:match("^float") then return "float" end
     return "int"
   end
   if casting == "same_kind" then
     return kind(from) == kind(to)
+  end
+  local function complex_base(name)
+    if name == "complex64" then return "float32" end
+    if name == "complex128" then return "float64" end
+    return nil
+  end
+  if from:match("^complex") or to:match("^complex") then
+    if from:match("^complex") and not to:match("^complex") then return false end
+    local f = complex_base(from) or from
+    local t = complex_base(to) or to
+    return DTYPE_RANK[f] <= DTYPE_RANK[t]
   end
   if DTYPE_RANK[from] > DTYPE_RANK[to] then return false end
   if from:match("float") and not to:match("float") then return false end
@@ -8572,12 +8629,17 @@ local FLOAT_INFO = {
 
 function numlua.finfo(rep)
   local name = dtype_name(rep, "finfo")
-  local info = FLOAT_INFO[name]
+  local base = name
+  if name == "complex64" then base = "float32"
+  elseif name == "complex128" then base = "float64" end
+  local info = FLOAT_INFO[base]
   if info == nil then
     error("numlua.finfo: dtype '" .. name .. "' is not a floating dtype", 2)
   end
+  local complex = name:match("^complex") ~= nil
   return {
-    dtype = name, kind = "f", bits = info.bits, eps = info.eps,
+    dtype = name, kind = complex and "c" or "f",
+    bits = complex and ITEM_SIZES[name] * 8 or info.bits, eps = info.eps,
     tiny = info.tiny, max = info.max, min = -info.max,
     machep = info.machep, negep = info.negep, minexp = info.minexp,
     maxexp = info.maxexp, precision = info.precision,
@@ -8588,11 +8650,13 @@ end
 function numlua.isdtype(rep, kind)
   local name = dtype_name(rep, "isdtype")
   local bits = INTEGER_INFO[name] and INTEGER_INFO[name].bits
+  if bits == nil and ITEM_SIZES[name] ~= nil then bits = ITEM_SIZES[name] * 8 end
   local category
   if name == "bool" then category = "bool"
   elseif name:match("^uint") then category = "unsigned integer"
   elseif name:match("^int") then category = "signed integer"
   elseif name:match("^float") then category = "real floating"
+  elseif name:match("^complex") then category = "complex floating"
   else category = "unknown" end
   if type(kind) == "table" then
     if kind.kind == nil then
@@ -8610,10 +8674,11 @@ function numlua.isdtype(rep, kind)
   end
   if kind == "numeric" then
     return category == "signed integer" or category == "unsigned integer" or
-      category == "real floating"
+      category == "real floating" or category == "complex floating"
   end
-  if kind == "real floating" or kind == "unsigned integer" or
-      kind == "signed integer" or kind == "bool" then
+  if kind == "real floating" or kind == "complex floating" or
+      kind == "unsigned integer" or kind == "signed integer" or
+      kind == "bool" then
     return false
   end
   error("numlua.isdtype: unsupported kind '" .. kind .. "'", 2)
@@ -16660,10 +16725,10 @@ numlua._bufsize = 8192
 
 numlua.typecodes = {
   Character = "",
-  Complex = "",
+  Complex = "FD",
   Float = "efd",
   Integer = "bBhil",
-  All = "?bBhilefd",
+  All = "?bBhilefdFD",
 }
 
 numlua.sctypeDict = {
@@ -16677,6 +16742,8 @@ numlua.sctypeDict = {
   float16 = "float16", half = "float16", e = "float16",
   float32 = "float32", single = "float32", f = "float32",
   float64 = "float64", double = "float64", d = "float64",
+  complex64 = "complex64", csingle = "complex64", F = "complex64",
+  complex128 = "complex128", cdouble = "complex128", D = "complex128",
 }
 
 numlua.bool_ = "bool"
@@ -16700,6 +16767,10 @@ numlua.float32 = "float32"
 numlua.single = "float32"
 numlua.float64 = "float64"
 numlua.double = "float64"
+numlua.complex64 = "complex64"
+numlua.complex128 = "complex128"
+numlua.csingle = "complex64"
+numlua.cdouble = "complex128"
 
 numlua.generic = "generic"
 numlua.number = "number"
@@ -16707,6 +16778,7 @@ numlua.integer = "integer"
 numlua.signedinteger = "signedinteger"
 numlua.unsignedinteger = "unsignedinteger"
 numlua.floating = "floating"
+numlua.complexfloating = "complexfloating"
 numlua.inexact = "inexact"
 
 function numlua.geterr()

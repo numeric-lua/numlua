@@ -614,6 +614,34 @@ function linalg.eigvalsh(t)
   return working_float(square(t, "eigvalsh")):eigh()
 end
 
+local function eig_pair_to_complex(result)
+  if result.is_complex and result:is_complex() then return result end
+  local dim = result:dim()
+  if dim >= 1 and result:size(dim) == 2 then
+    return torch.complex(result:select(dim, 1), result:select(dim, 2))
+  end
+  return result
+end
+
+function linalg.eig(t)
+  local input = array_input(t, "eig")
+  if input.is_complex and input:is_complex() then
+    error("numlua.linalg.eig expects a real tensor", 2)
+  end
+  input = working_float(square(input, "eig"))
+  local values, vectors = torch.linalg.eig(input)
+  return eig_pair_to_complex(values), eig_pair_to_complex(vectors)
+end
+
+function linalg.eigvals(t)
+  local input = array_input(t, "eigvals")
+  if input.is_complex and input:is_complex() then
+    error("numlua.linalg.eigvals expects a real tensor", 2)
+  end
+  input = working_float(square(input, "eigvals"))
+  return eig_pair_to_complex(torch.linalg.eigvals(input))
+end
+
 function linalg.matrix_power(t, exponent)
   t = square(t, "matrix_power")
   if type(exponent) ~= "number" or exponent % 1 ~= 0 then
