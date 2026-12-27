@@ -382,6 +382,7 @@ local files = {
   "test_complex_ops_more.lua",
   "test_lib_compat_scimath.lua",
   "test_complex_numeric_more.lua",
+  "test_polyutils_constants.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

@@ -940,7 +940,20 @@ trailing coefficients, `polyfromroots` builds monomial coefficients from real
 roots, `polyroots` returns real roots, and `polycompanion` returns the standard companion matrix; `polyfit(x, y, deg[,
 options])` fits with optional `w`/`rcond`/`full` (`full=true` returns
 coefficients plus residuals, rank, singular values, and rcond); and `poly2cheb`/`cheb2poly` convert
-between power and Chebyshev bases. Results are `float64`.
+between power and Chebyshev bases. Results are `float64`. Basis constants
+`polyzero`, `polyone`, `polyx`, and `polydomain` are exposed as `float64`
+tensors (`{0}`, `{1}`, `{0,1}`, `{-1,1}`).
+
+### `numlua.polynomial.polyutils`
+
+Low-level polynomial helpers: `trimseq(seq)` removes trailing zeros from a 1-D
+sequence (returning the first zero when all entries are zero); `trimcoef(c[,
+tol])` trims trailing coefficients whose absolute value is `<= tol` (returning
+a single zero when all are trimmed and supporting complex values);
+`getdomain(x)` returns the real min/max interval or complex bounding box;
+`mapparms(old, new)` returns the affine `offset, scale` between two-element
+domains (real Lua numbers or 0-D complex tensors); and `mapdomain(x, old, new)`
+applies that affine map to points/tensors/tables.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 

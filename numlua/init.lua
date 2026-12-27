@@ -16989,6 +16989,131 @@ end
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.legendre = leg_api
 
+numlua.polynomial.polynomial.polyzero = torch.tensor({ 0 },
+  { dtype = "float64" })
+numlua.polynomial.polynomial.polyone = torch.tensor({ 1 },
+  { dtype = "float64" })
+numlua.polynomial.polynomial.polyx = torch.tensor({ 0, 1 },
+  { dtype = "float64" })
+numlua.polynomial.polynomial.polydomain = torch.tensor({ -1, 1 },
+  { dtype = "float64" })
+
+numlua.polynomial.polyutils = {}
+
+function numlua.polynomial.polyutils.trimseq(seq)
+  local t = shape_array_like(seq, "polynomial.polyutils.trimseq")
+  if t:dim() ~= 1 then
+    error("numlua.polynomial.polyutils.trimseq expects a 1-D sequence", 2)
+  end
+  if t:numel() == 0 then return t:clone() end
+  local values = t:totable()
+  local last = #values
+  while last > 1 and values[last] == 0 do last = last - 1 end
+  return t:narrow(1, 1, last):clone()
+end
+
+function numlua.polynomial.polyutils.trimcoef(c, tol)
+  tol = tol == nil and 0 or tol
+  if type(tol) ~= "number" or tol ~= tol or tol < 0 or tol == math.huge then
+    error("numlua.polynomial.polyutils.trimcoef: tol must be non-negative " ..
+      "and finite", 2)
+  end
+  local t = shape_array_like(c, "polynomial.polyutils.trimcoef")
+  if t:dim() ~= 1 then
+    error("numlua.polynomial.polyutils.trimcoef expects a 1-D sequence", 2)
+  end
+  if t:numel() == 0 then return t:clone() end
+  local keep = t:abs():gt(tol)
+  local values = keep:totable()
+  local last = nil
+  for index = #values, 1, -1 do
+    if values[index] then last = index break end
+  end
+  if last == nil then
+    return t:narrow(1, 1, 1):mul(0)
+  end
+  return t:narrow(1, 1, last):clone()
+end
+
+function numlua.polynomial.polyutils.getdomain(x)
+  local t = shape_array_like(x, "polynomial.polyutils.getdomain")
+  if t:dim() ~= 1 then
+    error("numlua.polynomial.polyutils.getdomain expects a 1-D array", 2)
+  end
+  if t:numel() == 0 then
+    error("numlua.polynomial.polyutils.getdomain expects non-empty input", 2)
+  end
+  if t.is_complex and t:is_complex() then
+    local real = t:real()
+    local imag = t:imag()
+    local rmin, rmax = real:min():item(), real:max():item()
+    local imin, imax = imag:min():item(), imag:max():item()
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    return torch.complex(
+      torch.tensor({ rmin, rmax }, { dtype = real_dtype }),
+      torch.tensor({ imin, imax }, { dtype = real_dtype }))
+  end
+  local values = t:to("float64")
+  return torch.tensor({ values:min():item(), values:max():item() },
+    { dtype = "float64" })
+end
+
+function numlua.polynomial.polyutils.mapparms(old, new)
+  local function domain_tensor(value)
+    if torch.is_tensor(value) then return value end
+    if type(value) == "table" then
+      local ok, converted = pcall(torch.tensor, value,
+        { dtype = "float64" })
+      if not ok then
+        error("numlua.polynomial.polyutils.mapparms: domain is not numeric",
+          3)
+      end
+      return converted
+    end
+    return shape_array_like(value, "polynomial.polyutils.mapparms")
+  end
+  local old_t = domain_tensor(old)
+  local new_t = domain_tensor(new)
+  if old_t:dim() ~= 1 or new_t:dim() ~= 1 or old_t:numel() ~= 2 or
+      new_t:numel() ~= 2 then
+    error("numlua.polynomial.polyutils.mapparms expects two-element domains",
+      2)
+  end
+  local dtype = numlua.result_type(old_t:dtype(), new_t:dtype())
+  if dtype ~= "complex64" and dtype ~= "complex128" then dtype = "float64" end
+  old_t = old_t:to(dtype)
+  new_t = new_t:to(dtype)
+  local old0, old1 = old_t:select(1, 1), old_t:select(1, 2)
+  local new0, new1 = new_t:select(1, 1), new_t:select(1, 2)
+  local oldlen = old1:sub(old0)
+  local offset = old1:mul(new0):sub(old0:mul(new1)):div(oldlen)
+  local scale = new1:sub(new0):div(oldlen)
+  if dtype == "complex64" or dtype == "complex128" then
+    return offset, scale
+  end
+  return offset:item(), scale:item()
+end
+
+function numlua.polynomial.polyutils.mapdomain(x, old, new)
+  local offset, scale = numlua.polynomial.polyutils.mapparms(old, new)
+  local t
+  if torch.is_tensor(x) then
+    t = x
+  elseif type(x) == "table" then
+    local ok, converted = pcall(torch.tensor, x, { dtype = "float64" })
+    if not ok then
+      error("numlua.polynomial.polyutils.mapdomain: input is not numeric", 2)
+    end
+    t = converted
+  else
+    t = shape_array_like(x, "polynomial.polyutils.mapdomain")
+  end
+  if type(offset) == "number" then
+    return t:mul(scale):add(offset)
+  end
+  return numlua.add(numlua.multiply(t, scale), offset)
+end
+
 numlua.polynomial = numlua.polynomial or {}
 numlua.polynomial.chebyshev = cheb_api
 
