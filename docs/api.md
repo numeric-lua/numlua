@@ -602,7 +602,8 @@ Accepts a tensor, table, or number and replaces NaN and infinities with finite
 values. With no replacement arguments,
 ATen uses the dtype's maximum finite value for positive and negative infinity
 and `0` for NaN. Replacement values must be numbers or nil; integer and bool
-input is returned unchanged.
+input is returned unchanged. Complex tensors are cleaned component-wise on
+their real and imaginary parts and recombined into a complex tensor.
 
 ```lua
 numlua.nan_to_num(numlua.array({ 0 / 0, math.huge }), 7, 8, 9)
@@ -1108,7 +1109,9 @@ dtype, then category, then `"all"`), `nanstr`/`infstr`
 alias. Multi-dimensional rows are separated by newlines; `threshold`
 summarizes flattened output, 2-D rows/columns, or recursively N-D axes, and
 `max_line_width` wraps flat and nested rows.
-This is not a byte-for-byte copy of NumPy's aligned/wrapped printer.
+Complex tensors are formatted as `a+bj`/`a-bj` pairs (each component through
+the configured precision/formatter/sign rules). This is not a byte-for-byte
+copy of NumPy's aligned/wrapped printer.
 
 ### `numlua.array_repr(t[, options])`
 
@@ -1315,8 +1318,11 @@ Returns a `bool` tensor using NumPy's closeness rule
 default. Operands may be tensors, numeric tables, or Lua numbers and broadcast
 through ATen.
 Equal infinities are close, opposite or finite/infinite pairs are not, and a
-NaN is close only when `equal_nan = true`. Mixed or integral dtypes are
-compared through `float64`; equal floating dtypes keep their precision.
+NaN is close only when `equal_nan = true`. Complex operands are promoted to a
+common complex dtype and compared by the NumPy magnitude formula
+`|a - b| <= atol + rtol * |b|`; matching NaNs follow `equal_nan`. Mixed or
+integral real dtypes are compared through `float64`; equal floating dtypes keep
+their precision.
 `rtol`/`atol` may be finite non-negative numbers, tables, or tensors and
 broadcast with the operands. The result shape follows ATen broadcasting.
 
@@ -1431,7 +1437,7 @@ numbers produces a 0-D tensor.
 | `numlua.asinh` / `arccosh` / `arctanh` aliases | inverse hyperbolic functions |
 | `numlua.fix(t)` | truncate toward zero |
 | `numlua.around(t[, decimals])` / `numlua.rint(t)` | nearest-even rounding |
-| `numlua.isreal(value)` / `numlua.iscomplex(value)` | real-only type predicates |
+| `numlua.isreal(value)` / `numlua.iscomplex(value)` | elementwise imaginary-part predicates for complex arrays (constant for real inputs) |
 | `numlua.angle(t)` | phase of complex arrays via `atan2(imag, real)`, or 0/pi for real arrays |
 | `numlua.real(t)` / `numlua.conj(t)` | real part/conjugate for complex arrays, identity for real arrays |
 | `numlua.imag(t)` | imaginary part for complex arrays, same-dtype zeros for real arrays |
@@ -1441,7 +1447,7 @@ numbers produces a 0-D tensor.
 | `numlua.log1p(t)` | log(1 + x) |
 | `numlua.sin(t)` / `numlua.cos(t)` / `numlua.tanh(t)` | trigonometric and hyperbolic functions |
 | `numlua.square(t)` | elementwise square |
-| `numlua.sign(t)` | sign (`-1`, `0`, `1`) |
+| `numlua.sign(t)` | sign (`-1`, `0`, `1`) or complex unit phasor `z/|z|` |
 | `numlua.floor(t)` / `numlua.ceil(t)` / `numlua.trunc(t)` | rounding toward -infinity, +infinity, and zero |
 | `numlua.ndim(t)` / `numlua.size(t[, axis])` | dimension count / element count |
 | `numlua.itemsize(t)` / `numlua.nbytes(t)` | bytes per element / total bytes |
@@ -3412,9 +3418,10 @@ dtype, or backend constraints are forwarded as-is.
   `complex64`/`complex128` construction from real inputs via `array`/`asarray`/
   `astype`. `fft`, `linalg.eig`, and `linalg.eigvals` return luatorch complex
   tensors with `:real()`, `:imag()`, and `:conj()`, and `iscomplexobj`
-  recognizes them. `real`/`imag`/`conj`/`angle`/`real_if_close` handle complex
-  tensors, and `mean`/`average` preserve complex dtypes while `var`/`std`
-  return real squared-magnitude deviations. Complex `.npy`/`.npz` and text I/O
+  recognizes them. `real`/`imag`/`conj`/`angle`/`real_if_close`,
+  `sign`/`nan_to_num`/`isreal`/`iscomplex`/`isclose`/`allclose`, and
+  `array2string` handle complex tensors; `mean`/`average` preserve complex dtypes
+  while `var`/`std` return real squared-magnitude deviations. Complex `.npy`/`.npz` and text I/O
   are not exposed; complex literals/pairs in Lua tables are not interpreted
   automatically. `isfortran` is always false. Non-floating FFT/`eig` inputs
   promote to `float64`.
@@ -3469,7 +3476,8 @@ dtype, or backend constraints are forwarded as-is.
 - `ravel_multi_index`/`unravel_index` use 1-based coordinates and flat indices,
   support `"C"`/`"F"` order, and return `int64` tensors.
 - `nan_to_num` uses ATen's dtype-maximum defaults when replacement values are
-  omitted; `nancumsum`/`nancumprod` skip NaN rather than returning NaN.
+  omitted and applies complex replacements separately to the real/imaginary
+  parts; `nancumsum`/`nancumprod` skip NaN rather than returning NaN.
 - Elementwise ufuncs delegate dtype promotion to ATen rather than to NumPy's
   promotion rules or `numlua.promote_types`. In particular, `int64` + `float32`
   stays `float32`, integer/integer division produces `float32` (not `float64`),
@@ -3527,8 +3535,10 @@ dtype, or backend constraints are forwarded as-is.
   `hsplit`, `vsplit`, and `dsplit` require at least 1-D, 2-D, and 3-D input.
 - `diag`, `diagflat`, `tril`, and `triu` support all facade dtypes including
   `bool`; `tril`/`triu` apply to the last two axes and reject input below 2-D.
-- `isclose` compares mixed or integral dtypes through `float64`; `allclose`,
-  `array_equal`, and `array_equiv` return Lua booleans rather than tensors.
+- `isclose` compares mixed or integral real dtypes through `float64`, and
+  complex operands through a common complex dtype with the NumPy magnitude
+  rule; `allclose`, `array_equal`, and `array_equiv` return Lua booleans rather
+  than tensors.
 - `fromfile`/`tofile` default to binary (`sep = ""`) and carry no shape/dtype
   metadata. A non-empty `sep` selects simple numeric text mode, not
   `loadtxt`/`savetxt`: text mode has no headers, comments, quoting, or column

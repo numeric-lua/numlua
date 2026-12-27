@@ -129,24 +129,30 @@ local UNARY_METHODS = {
 
 local function unary(value, name)
   local method = UNARY_METHODS[name]
+  local function apply(tensor)
+    if name == "sign" and tensor.is_complex and tensor:is_complex() then
+      return tensor:sgn()
+    end
+    return tensor[method](tensor)
+  end
   if torch.is_tensor(value) then
-    return value[method](value)
+    return apply(value)
   end
   if type(value) == "number" then
     local tensor = torch.tensor(value)
-    return tensor[method](tensor)
+    return apply(tensor)
   end
   if type(value) == "table" then
     local mt = getmetatable(value)
     if mt ~= nil and rawget(mt, "__numlua_poly1d") then
       local tensor = rawget(value, "_c")
-      return tensor[method](tensor)
+      return apply(tensor)
     end
     local ok, tensor = pcall(torch.tensor, value)
     if not ok then
       error(string.format("numlua.%s: input is not numeric", name), 3)
     end
-    return tensor[method](tensor)
+    return apply(tensor)
   end
   error(string.format(
     "numlua.%s expects a tensor or number (or numeric table), got %s", name,

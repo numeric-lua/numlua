@@ -876,6 +876,44 @@ function numlua.array2string(t, options)
     end
     return text
   end
+  local complex_input = t.is_complex and t:is_complex()
+  local complex_source
+  if complex_input then
+    local function format_pair(real_value, imag_value)
+      local sign = (imag_value < 0 or
+        (imag_value == 0 and 1 / imag_value == -math.huge)) and "-" or "+"
+      return format_value(real_value) .. sign ..
+        format_value(math.abs(imag_value)) .. "j"
+    end
+    local function build(real_values, imag_values)
+      if type(real_values) ~= "table" then
+        return format_pair(real_values, imag_values)
+      end
+      local result = {}
+      for index = 1, #real_values do
+        result[index] = build(real_values[index], imag_values[index])
+      end
+      return result
+    end
+    complex_source = build(t:real():totable(), t:imag():totable())
+  end
+  local function source_values()
+    if complex_source ~= nil then return complex_source end
+    return t:totable()
+  end
+  local function flat_source()
+    if complex_source == nil then return t:reshape(-1):totable() end
+    local result = {}
+    local function visit(value)
+      if type(value) == "table" then
+        for index = 1, #value do visit(value[index]) end
+      else
+        result[#result + 1] = value
+      end
+    end
+    visit(complex_source)
+    return result
+  end
   local function wrap_flat(parts)
     local width = settings.max_line_width
     if width == nil or width == 0 then return table.concat(parts, separator) end
@@ -908,7 +946,7 @@ function numlua.array2string(t, options)
   local root
   if settings.threshold > 0 and t:numel() > settings.threshold and
       t:dim() == 2 then
-    local source = t:totable()
+    local source = source_values()
     local function indices(count)
       local result = {}
       if count <= 2 * settings.edgeitems then
@@ -956,9 +994,9 @@ function numlua.array2string(t, options)
       end
       return result
     end
-    root = summarize(t:totable())
+    root = summarize(source_values())
   elseif settings.threshold > 0 and t:numel() > settings.threshold then
-    local flat = t:reshape(-1):totable()
+    local flat = flat_source()
     root = {}
     local first = math.min(settings.edgeitems, #flat)
     for index = 1, first do root[#root + 1] = flat[index] end
@@ -966,7 +1004,7 @@ function numlua.array2string(t, options)
     local last_start = math.max(first + 1, #flat - settings.edgeitems + 1)
     for index = last_start, #flat do root[#root + 1] = flat[index] end
   else
-    root = t:totable()
+    root = source_values()
   end
   if type(root) ~= "table" then return prefix .. format_value(root) .. suffix end
   if type(root[1]) ~= "table" then
@@ -1969,6 +2007,10 @@ end
 
 local function realness(value, name, answer)
   if torch.is_tensor(value) then
+    if value.is_complex and value:is_complex() then
+      if name == "isreal" then return value:imag():eq(0) end
+      return value:imag():ne(0)
+    end
     return torch.full(value:sizes(), answer and 1 or 0,
       { dtype = "bool" })
   end
@@ -4549,6 +4591,11 @@ function numlua.nan_to_num(t, nan, posinf, neginf)
         "numlua.nan_to_num: %s must be a number or nil, got %s",
         label, type(value)), 2)
     end
+  end
+  if t.is_complex and t:is_complex() then
+    local real = t:real():nan_to_num(nan, posinf, neginf)
+    local imag = t:imag():nan_to_num(nan, posinf, neginf)
+    return torch.complex(real, imag)
   end
   return t:nan_to_num(nan, posinf, neginf)
 end
@@ -7722,6 +7769,17 @@ end
 local function closeness_operands(a, b, name)
   a = closeness_operand(a, name, "a")
   b = closeness_operand(b, name, "b")
+  local a_complex = a.is_complex and a:is_complex()
+  local b_complex = b.is_complex and b:is_complex()
+  if a_complex or b_complex then
+    local common = numlua.result_type(a:dtype(), b:dtype())
+    if common ~= "complex64" and common ~= "complex128" then
+      common = common == "float32" and "complex64" or "complex128"
+    end
+    if a:dtype() ~= common then a = a:to(common) end
+    if b:dtype() ~= common then b = b:to(common) end
+    return a, b
+  end
   if not a:is_floating_point() or not b:is_floating_point() or
       a:dtype() ~= b:dtype() then
     a, b = a:to("float64"), b:to("float64")
@@ -7745,7 +7803,7 @@ function numlua.isclose(a, b, rtol, atol, equal_nan)
   local close = difference:le(tolerance):logical_and(finite)
   close = close:logical_or(a:eq(b))
   if nan_equal then
-    close = close:logical_or(a:ne(a):logical_and(b:ne(b)))
+    close = close:logical_or(numlua.isnan(a):logical_and(numlua.isnan(b)))
   end
   return close
 end

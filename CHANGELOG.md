@@ -9,13 +9,16 @@
 - Add linalg.eig/eigvals complex outputs, complex64/complex128 aliases and
   metadata, and complex array/asarray/astype construction.
 - Make real/imag/conj/angle/real_if_close and mean/average/var/std complex-aware.
+- Add complex support to isclose/allclose, sign, nan_to_num, isreal/iscomplex,
+  and array2string.
 
 ### Tests
 
-- 1841 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1846 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
-  `test_complex_helpers.lua` covers complex-aware reductions and helpers.
+  `test_complex_helpers.lua` covers complex-aware reductions and helpers;
+  `test_complex_more.lua` covers complex closeness/sign/nan_to_num/printing.
 
 ## [0.32.0] — 2026-12-26
 
