@@ -380,6 +380,7 @@ local files = {
   "test_complex_helpers.lua",
   "test_complex_more.lua",
   "test_complex_ops_more.lua",
+  "test_lib_compat_scimath.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

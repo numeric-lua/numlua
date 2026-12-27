@@ -17362,6 +17362,163 @@ function numlua.einsum_path(subscripts, ...)
   return {}, "einsum_path: single operand -> " .. output_spec
 end
 
+numlua.lib.tracemalloc_domain = 389047
+
+numlua._docstrings = {}
+
+function numlua.lib.add_docstring(obj, docstring)
+  if obj == nil then
+    error("numlua.lib.add_docstring expects an object", 2)
+  end
+  if type(docstring) ~= "string" then
+    error("numlua.lib.add_docstring: docstring must be a string", 2)
+  end
+  if type(obj) == "table" then
+    rawset(obj, "__doc__", docstring)
+  end
+  return nil
+end
+
+function numlua.lib.add_newdoc(place, obj, doc)
+  if type(place) ~= "string" and type(place) ~= "table" then
+    error("numlua.lib.add_newdoc: place must be a string or table", 2)
+  end
+  if type(doc) ~= "string" then
+    error("numlua.lib.add_newdoc: doc must be a string", 2)
+  end
+  local target
+  if type(place) == "table" and type(obj) == "string" then
+    target = place[obj]
+  elseif type(place) == "string" and type(obj) == "string" then
+    target = numlua[place] ~= nil and numlua[place][obj] or nil
+    if target == nil and place == "numlua" then target = numlua[obj] end
+  elseif type(obj) == "table" then
+    target = obj
+  end
+  if type(target) == "table" then
+    rawset(target, "__doc__", doc)
+  else
+    local key = (type(place) == "string" and place or "obj") .. "." ..
+      tostring(obj)
+    numlua._docstrings[key] = doc
+  end
+  return nil
+end
+
+numlua.lib.introspect = {}
+
+function numlua.lib.introspect.opt_func_info(func_name, signature)
+  if func_name ~= nil and type(func_name) ~= "string" then
+    error("numlua.lib.introspect.opt_func_info: func_name must be a " ..
+      "string or nil", 2)
+  end
+  if signature ~= nil and type(signature) ~= "string" then
+    error("numlua.lib.introspect.opt_func_info: signature must be a " ..
+      "string or nil", 2)
+  end
+  return {}
+end
+
+numlua.lib.scimath = {}
+
+function numlua.lib.scimath._tocomplex(t)
+  local dtype = t:dtype()
+  if dtype == "float16" or dtype == "float32" or dtype == "int8" or
+      dtype == "int16" or dtype == "uint8" or dtype == "complex64" then
+    return t:to("complex64")
+  end
+  return t:to("complex128")
+end
+
+function numlua.lib.scimath._fix_real_lt_zero(value, name)
+  local t = shape_array_like(value, "lib.scimath." .. name)
+  if t.is_complex and t:is_complex() then return t end
+  if t:numel() > 0 and t:min():item() < 0 then
+    return numlua.lib.scimath._tocomplex(t)
+  end
+  return t
+end
+
+function numlua.lib.scimath._fix_real_abs_gt_1(value, name)
+  local t = shape_array_like(value, "lib.scimath." .. name)
+  if t.is_complex and t:is_complex() then return t end
+  if t:numel() > 0 and t:abs():max():item() > 1 then
+    return numlua.lib.scimath._tocomplex(t)
+  end
+  return t
+end
+
+function numlua.lib.scimath.sqrt(x)
+  local t = numlua.lib.scimath._fix_real_lt_zero(x, "sqrt")
+  if t.is_complex and t:is_complex() then return t:sqrt() end
+  return numlua.sqrt(t)
+end
+
+function numlua.lib.scimath.log(x)
+  local t = numlua.lib.scimath._fix_real_lt_zero(x, "log")
+  if t.is_complex and t:is_complex() then return t:log() end
+  return numlua.log(t)
+end
+
+function numlua.lib.scimath.log2(x)
+  local t = numlua.lib.scimath._fix_real_lt_zero(x, "log2")
+  if t.is_complex and t:is_complex() then
+    return t:log():div(math.log(2))
+  end
+  return numlua.log2(t)
+end
+
+function numlua.lib.scimath.log10(x)
+  local t = numlua.lib.scimath._fix_real_lt_zero(x, "log10")
+  if t.is_complex and t:is_complex() then
+    return t:log():div(math.log(10))
+  end
+  return numlua.log10(t)
+end
+
+function numlua.lib.scimath.logn(n, x)
+  local base = numlua.lib.scimath._fix_real_lt_zero(n, "logn")
+  local value = numlua.lib.scimath._fix_real_lt_zero(x, "logn")
+  return numlua.divide(numlua.lib.scimath.log(value),
+    numlua.lib.scimath.log(base))
+end
+
+function numlua.lib.scimath.power(x, p)
+  local base = numlua.lib.scimath._fix_real_lt_zero(x, "power")
+  local exponent = shape_array_like(p, "lib.scimath.power")
+  local exponent_complex = exponent.is_complex and exponent:is_complex()
+  if not exponent_complex and exponent:numel() > 0 and
+      exponent:min():item() < 0 then
+    exponent = exponent:to("float64")
+  end
+  return numlua.power(base, exponent)
+end
+
+function numlua.lib.scimath.arccos(x)
+  local t = numlua.lib.scimath._fix_real_abs_gt_1(x, "arccos")
+  if t.is_complex and t:is_complex() then return t:acos() end
+  return numlua.arccos(t)
+end
+
+function numlua.lib.scimath.arcsin(x)
+  local t = numlua.lib.scimath._fix_real_abs_gt_1(x, "arcsin")
+  if t.is_complex and t:is_complex() then return t:asin() end
+  return numlua.arcsin(t)
+end
+
+function numlua.lib.scimath.arctanh(x)
+  local t = numlua.lib.scimath._fix_real_abs_gt_1(x, "arctanh")
+  if t.is_complex and t:is_complex() then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    local one = torch.complex(torch.tensor(1, { dtype = real_dtype }),
+      torch.tensor(0, { dtype = real_dtype }))
+    return t:add(one):log():sub(t:neg():add(one):log()):mul(0.5)
+  end
+  return numlua.arctanh(t)
+end
+
+numlua.emath = numlua.lib.scimath
+
 numlua.lib.format = npy.format
 
 numlua.__version__ = numlua.VERSION

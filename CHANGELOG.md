@@ -13,15 +13,18 @@
   and array2string.
 - Preserve complex dtypes in linalg helpers and add complex around/sort/nan
   reduction support.
+- Add lib metadata/doc/introspect compatibility helpers and lib.scimath/emath
+  complex-branch math functions.
 
 ### Tests
 
-- 1851 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1856 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
   `test_complex_more.lua` covers complex closeness/sign/nan_to_num/printing;
-  `test_complex_ops_more.lua` covers complex linalg/rounding/nan/sort.
+  `test_complex_ops_more.lua` covers complex linalg/rounding/nan/sort;
+  `test_lib_compat_scimath.lua` covers lib compatibility and scimath.
 
 ## [0.32.0] — 2026-12-26
 

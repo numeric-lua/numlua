@@ -2010,6 +2010,30 @@ returns a table of normalized axes, and rejects duplicates unless
 addresses of a contiguous tensor/table/number (via luatorch's pointer helper);
 non-contiguous views require materializing with `contiguous()` first.
 
+### `numlua.lib.tracemalloc_domain`, `numlua.lib.add_docstring(obj, docstring)`, `numlua.lib.add_newdoc(place, obj, doc)`
+
+`tracemalloc_domain` is the NumPy compatibility constant `389047`.
+`add_docstring` validates a string docstring and stores it in `__doc__` when
+`obj` is a table (functions are accepted as no-ops). `add_newdoc` resolves a
+named entry in a place table or `numlua` namespace, stores `__doc__` when the
+target is a table, and otherwise records the text in `numlua._docstrings` under
+`place.name`.
+
+### `numlua.lib.introspect.opt_func_info([func_name[, signature]])`
+
+Validates optional string arguments and returns an empty table because the
+facade has no CPU-dispatched ufunc kernels to introspect.
+
+### `numlua.lib.scimath` (`numlua.emath`)
+
+Complex-branch math helpers `sqrt`, `log`, `log2`, `log10`, `logn(n, x)`,
+`power(x, p)`, `arccos`, `arcsin`, and `arctanh`. Real inputs stay real when
+their domain is valid; negative inputs (or `|x| > 1` for inverse trig) are
+converted to a complex tensor with the smallest supported precision
+(`complex64` for small/float32 dtypes, otherwise `complex128`) and evaluated
+with principal complex branches. `power` promotes negative exponents to
+`float64`. `numlua.emath` is an alias of `numlua.lib.scimath`.
+
 ### `numlua.lib.Arrayterator(var[, buf_size])`, `numlua.flatiter(t)`
 
 `Arrayterator` wraps a tensor for buffered block iteration over sub-arrays.
