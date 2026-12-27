@@ -15,16 +15,18 @@
   reduction support.
 - Add lib metadata/doc/introspect compatibility helpers and lib.scimath/emath
   complex-branch math functions.
+- Add complex support to trapezoid/gradient/interp/convolve/correlate and median.
 
 ### Tests
 
-- 1856 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1861 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
   `test_complex_more.lua` covers complex closeness/sign/nan_to_num/printing;
   `test_complex_ops_more.lua` covers complex linalg/rounding/nan/sort;
-  `test_lib_compat_scimath.lua` covers lib compatibility and scimath.
+  `test_lib_compat_scimath.lua` covers lib compatibility and scimath;
+  `test_complex_numeric_more.lua` covers complex numeric helpers.
 
 ## [0.32.0] — 2026-12-26
 

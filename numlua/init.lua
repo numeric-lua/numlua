@@ -2163,8 +2163,29 @@ local function convolution(left, right, name, reverse)
     error("numlua." .. name .. ": boolean operands are not supported", 2)
   end
   a, b = numlua.astype(a, dtype), numlua.astype(b, dtype)
+  local complex = a.is_complex and a:is_complex()
   local av, bv = a:totable(), b:totable()
   local n, m = #av, #bv
+  if complex then
+    local ar, ai = a:real():totable(), a:imag():totable()
+    local br, bi = b:real():totable(), b:imag():totable()
+    local full_real, full_imag = {}, {}
+    for index = 1, n + m - 1 do
+      full_real[index] = 0
+      full_imag[index] = 0
+    end
+    for i = 1, n do
+      for j = 1, m do
+        local position = reverse and (m - j + 1) or j
+        local b_imag = reverse and -bi[position] or bi[position]
+        local real_part = ar[i] * br[position] - ai[i] * b_imag
+        local imag_part = ar[i] * b_imag + ai[i] * br[position]
+        full_real[i + j - 1] = full_real[i + j - 1] + real_part
+        full_imag[i + j - 1] = full_imag[i + j - 1] + imag_part
+      end
+    end
+    return full_real, n, m, full_imag, dtype
+  end
   local full = {}
   for index = 1, n + m - 1 do full[index] = 0 end
   for i = 1, n do
@@ -2181,7 +2202,8 @@ local function convolution_mode(left, right, mode, name, reverse)
   if mode ~= "full" and mode ~= "same" and mode ~= "valid" then
     error("numlua." .. name .. ": mode must be 'full', 'same', or 'valid'", 2)
   end
-  local full, n, m = convolution(left, right, name, reverse)
+  local full, n, m, full_imag, complex_dtype =
+    convolution(left, right, name, reverse)
   local start, length
   if mode == "full" then
     start, length = 1, n + m - 1
@@ -2191,9 +2213,18 @@ local function convolution_mode(left, right, mode, name, reverse)
   else
     start, length = math.min(n, m), math.abs(n - m) + 1
   end
-  local result = {}
-  for index = 1, length do result[index] = full[start + index - 1] end
+  local result, result_imag = {}, {}
+  for index = 1, length do
+    result[index] = full[start + index - 1]
+    if full_imag ~= nil then result_imag[index] = full_imag[start + index - 1] end
+  end
   local dtype = numlua.result_type(vector_1d(left, name), vector_1d(right, name))
+  if full_imag ~= nil then
+    local real_dtype = complex_dtype == "complex64" and "float32" or "float64"
+    return torch.complex(
+      torch.tensor(result, { dtype = real_dtype }),
+      torch.tensor(result_imag, { dtype = real_dtype }))
+  end
   return torch.tensor(result, { dtype = dtype })
 end
 
@@ -4675,6 +4706,79 @@ end
 function numlua.median(t, axis, keepdims)
   t = shape_array_like(t, "median")
   check_keepdims(keepdims, "median")
+  if t.is_complex and t:is_complex() then
+    if type(axis) == "table" then
+      local axes = numlua._axes_util.normalize(axis, t:dim(), "median")
+      local selected_set = {}
+      for index = 1, #axes do selected_set[axes[index]] = true end
+      local order, remaining_shape = {}, {}
+      for dim = 1, t:dim() do
+        if not selected_set[dim] then
+          order[#order + 1] = dim
+          remaining_shape[#remaining_shape + 1] = t:size(dim)
+        end
+      end
+      local count = 1
+      for index = 1, #axes do
+        order[#order + 1] = axes[index]
+        count = count * t:size(axes[index])
+      end
+      if count == 0 then
+        error("numlua.median: cannot reduce an empty axis", 2)
+      end
+      local rows = 1
+      for index = 1, #remaining_shape do
+        rows = rows * remaining_shape[index]
+      end
+      local moved = numlua.transpose(t, order)
+      local flat = moved:reshape({ rows, count })
+      local result = numlua.median(flat, 2, false):reshape(remaining_shape)
+      if keepdims then
+        local target = {}
+        for dim = 1, t:dim() do
+          target[dim] = selected_set[dim] and 1 or t:size(dim)
+        end
+        result = result:reshape(target)
+      end
+      return result
+    end
+    check_axis(axis, "median")
+    local source, dim, scalar_all
+    if axis == nil then
+      source = t:reshape(-1)
+      dim = 1
+      scalar_all = true
+    else
+      source = t
+      dim = axis > 0 and axis or t:dim() + axis + 1
+      if dim < 1 or dim > t:dim() then
+        error(string.format(
+          "numlua.median: axis %d is out of range for a %d-D tensor",
+          axis, t:dim()), 2)
+      end
+    end
+    local sorted = numlua.sort(source, dim)
+    local size = sorted:size(dim)
+    if size == 0 then
+      error("numlua.median: cannot reduce an empty axis", 2)
+    end
+    local lower_index = math.floor((size + 1) / 2)
+    local upper_index = math.floor(size / 2) + 1
+    local lower = sorted:narrow(dim, lower_index, 1)
+    local upper = sorted:narrow(dim, upper_index, 1)
+    local middle = lower:add(upper):div(2)
+    if scalar_all then
+      local value = middle:reshape({})
+      if keepdims then
+        local shape = {}
+        for index = 1, t:dim() do shape[index] = 1 end
+        return value:reshape(shape)
+      end
+      return value
+    end
+    if not keepdims then middle = middle:squeeze(dim) end
+    return middle
+  end
   if type(axis) ~= "table" then
     check_axis(axis, "median")
     return t:median(axis, keepdims)
@@ -5848,7 +5952,8 @@ end
 -- `dx` supplies the uniform spacing.  The default axis is the last one.
 local function trapezoid_impl(t, x, dx, axis_value, name)
   t = shape_array_like(t, name)
-  if not t:is_floating_point() then t = t:to("float64") end
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then t = t:to("float64") end
   check_axis(axis_value, name)
   local ndim = t:dim()
   if ndim == 0 then
@@ -5978,10 +6083,15 @@ function numlua.unwrap(t, discont, axis_value, period)
   return result
 end
 
-local function interp_vector(value, name, label)
+local function interp_vector(value, name, label, preserve_complex)
   local result
   if torch.is_tensor(value) then
-    result = value:to("float64")
+    local complex = value.is_complex and value:is_complex()
+    if preserve_complex and complex then
+      result = value
+    else
+      result = value:to("float64")
+    end
   elseif type(value) == "table" then
     result = torch.tensor(value, { dtype = "float64" })
   else
@@ -6000,8 +6110,9 @@ end
 -- x's shape.  Out-of-range values use `left`/`right`, defaulting to fp[1] and
 -- fp[-1].
 function numlua.interp(x, xp, fp, left, right, period)
-  xp = interp_vector(xp, "interp", "xp")
-  fp = interp_vector(fp, "interp", "fp")
+  xp = interp_vector(xp, "interp", "xp", false)
+  fp = interp_vector(fp, "interp", "fp", true)
+  local complex_fp = fp.is_complex and fp:is_complex()
   local count = xp:size(1)
   if count < 2 then
     error("numlua.interp: xp must contain at least two points", 2)
@@ -6051,8 +6162,12 @@ function numlua.interp(x, xp, fp, left, right, period)
     if last < first + period then
       xp = torch.cat({ xp, torch.tensor({ first + period },
         { dtype = xp:dtype() }) })
-      fp = torch.cat({ fp, torch.tensor({ fp:get(1) },
-        { dtype = fp:dtype() }) })
+      if complex_fp then
+        fp = torch.cat({ fp, fp:select(1, 1):reshape({ 1 }) })
+      else
+        fp = torch.cat({ fp, torch.tensor({ fp:get(1) },
+          { dtype = fp:dtype() }) })
+      end
       count = count + 1
     end
   end
@@ -6066,11 +6181,31 @@ function numlua.interp(x, xp, fp, left, right, period)
   local f1 = fp:index_select(1, upper)
   local ratio = flat_x:sub(x0):div(x1:sub(x0))
   local values = f0:add(ratio:mul(f1:sub(f0)))
-  values = values:masked_fill(flat_x:lt(xp:get(1)),
-    left == nil and fp:get(1) or left)
+  local function boundary(value, index)
+    if value ~= nil then
+      if complex_fp then
+        local real_dtype = fp:dtype() == "complex64" and "float32" or
+          "float64"
+        return torch.complex(torch.tensor(value, { dtype = real_dtype }),
+          torch.tensor(0, { dtype = real_dtype }))
+      end
+      return value
+    end
+    if complex_fp then return fp:select(1, index) end
+    return fp:get(index)
+  end
+  values = values:masked_fill(flat_x:lt(xp:get(1)), boundary(left, 1))
   values = values:masked_fill(flat_x:gt(xp:get(count)),
-    right == nil and fp:get(count) or right)
-  values = values:masked_fill(flat_x:ne(flat_x), 0 / 0)
+    boundary(right, count))
+  if complex_fp then
+    local real_dtype = fp:dtype() == "complex64" and "float32" or "float64"
+    local nan = torch.complex(
+      torch.tensor(0 / 0, { dtype = real_dtype }),
+      torch.tensor(0 / 0, { dtype = real_dtype }))
+    values = values:masked_fill(flat_x:ne(flat_x), nan)
+  else
+    values = values:masked_fill(flat_x:ne(flat_x), 0 / 0)
+  end
   return values:reshape(original_shape)
 end
 

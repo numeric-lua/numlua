@@ -2008,7 +2008,8 @@ function M.gradient(t, spacing, axis_value, options)
   end
 
   local specs = gradient_spacings(spacing, axes, t)
-  local source = t:is_floating_point() and t or t:to("float64")
+  local complex = t.is_complex and t:is_complex()
+  local source = (t:is_floating_point() or complex) and t or t:to("float64")
   local results = {}
   for index = 1, #axes do
     results[index] = gradient_axis(source, axes[index], specs[index],

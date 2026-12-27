@@ -651,8 +651,9 @@ the last one and is 1-based. With `x` omitted, `dx` is the uniform spacing
 (default `1`). With `x`, the coordinate array may be 1-D and match the selected
 axis (it is expanded across the other dimensions) or have the input's full
 shape. Empty and single-point intervals return zero. Integer/bool input
-promotes to `float64`, floating input keeps its dtype, and coordinate arrays
-are promoted with `numlua.result_type` against the values dtype.
+promotes to `float64`, floating and complex input keep their dtype, and
+coordinate arrays are promoted with `numlua.result_type` against the values
+dtype.
 
 ```lua
 numlua.trapezoid(numlua.array({ 1, 2, 3 }))          -- 4
@@ -663,8 +664,9 @@ numlua.trapezoid(numlua.array({ 1, 2, 3 }), { 0, 1, 3 }) -- 6.5
 ### `numlua.convolve(a, v[, mode])`, `numlua.correlate(a, v[, mode])`
 
 Compute 1-D discrete convolution/correlation with `mode = "full"` (default),
-`"same"`, or `"valid"`. Results use the promoted numeric dtype; boolean
-operands and empty/non-1-D inputs are rejected.
+`"same"`, or `"valid"`. Results use the promoted numeric dtype; complex
+operands return complex results and `correlate` conjugates its second operand
+like NumPy. Boolean operands and empty/non-1-D inputs are rejected.
 
 ### `numlua.i0(t)`
 
@@ -681,9 +683,11 @@ numbers; `float64` tensor/table inputs are broadcast elementwise and return a
 
 Linear interpolation of the 1-D strictly increasing grid `xp`/`fp` at `x`.
 `x` may be a number, tensor, or table and keeps its shape; the result is
-`float64`. Values outside the grid use `left`/`right`, defaulting to `fp[1]`
-and `fp[-1]`. A positive `period` wraps coordinates cyclically and must cover
-the grid span. NaN coordinates produce NaN.
+`float64`, or preserves a complex `fp` dtype (`complex64`/`complex128`).
+Values outside the grid use `left`/`right`, defaulting to `fp[1]`/`fp[-1]`
+(complex endpoints are supported; numeric boundary scalars are treated as
+real). A positive `period` wraps coordinates cyclically and must cover the
+grid span. NaN coordinates produce NaN.
 
 ```lua
 numlua.interp(2, numlua.array({ 1, 3, 5 }), numlua.array({ 10, 30, 50 }))
@@ -946,9 +950,11 @@ reduced axis is removed unless `keepdims` is true.
 
 ### `numlua.median(t[, axis[, keepdims]])`
 
-Returns the median. With no axis this is a Lua number; with an axis it returns
-a tensor with the reduced axis removed unless `keepdims` is true (when
-supported by the underlying luatorch median path). `axis` may also be a
+Returns the median. With no axis this is a Lua number for real inputs (a 0-D
+complex tensor for complex inputs); with an axis it returns a tensor with the
+reduced axis removed unless `keepdims` is true (when supported by the
+underlying luatorch median path). Complex inputs are sorted lexicographically
+by real then imaginary part and middle pairs are averaged. `axis` may also be a
 non-empty table of unique axes; selected dimensions are transposed to the end
 and flattened before the median kernel, preserving the remaining axis order.
 
@@ -1868,8 +1874,9 @@ Coordinate values must be 1-D, match the axis size, and not repeat a position;
 uniform spacings must be finite and non-zero. `options.edge_order` may be `1`
 (default) or `2`; second-order edges use three-point one-sided formulas and
 need at least three elements. Floating input keeps its dtype, integer/bool input
-promotes to `float64`. With `axis = nil`, a 1-D input returns
-one tensor and higher-rank input returns a table in axis order; an integer
+promotes to `float64`, while complex input keeps its complex dtype. With
+`axis = nil`, a 1-D input returns one tensor and higher-rank input returns a
+table in axis order; an integer
 `axis` returns one tensor and an axis table returns a table in the requested
 order. Every selected axis needs at least two elements.
 
@@ -3382,8 +3389,10 @@ dtype, or backend constraints are forwarded as-is.
   2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
   be 1-D for the selected axis or have the full input shape; integer/bool input
-  promotes to `float64` and coordinates are promoted with `numlua.result_type`.
-- `convolve`/`correlate` are 1-D only and reject empty or boolean operands;
+  promotes to `float64`, complex input keeps its dtype, and coordinates are
+  promoted with `numlua.result_type`.
+- `convolve`/`correlate` are 1-D only, reject empty or boolean operands, and
+  support complex operands (`correlate` conjugates its second operand);
   `i0` uses a truncated power series. `nextafter`/`spacing` are scalar Lua
   helpers and do not cover every subnormal/overflow boundary.
 - `interp` requires a strictly increasing 1-D `xp` grid and returns `float64`;
@@ -3605,7 +3614,8 @@ dtype, or backend constraints are forwarded as-is.
 - `gradient` defaults to `edge_order = 1` and accepts `{ edge_order = 2 }` as
   its fourth argument; second-order edges need at least three elements. Spacing
   may be uniform, a coordinate vector for one selected axis, or one entry per
-  selected axis. Integer/bool input promotes to `float64`.
+  selected axis. Integer/bool input promotes to `float64`; complex input keeps
+  its complex dtype.
 - Text I/O stores numeric and bool fields: no shape/dtype metadata, quoted
   string columns, or parsed header metadata. `quotechar` makes quoted fields
   atomic during reading, including embedded comment markers, but `savetxt`

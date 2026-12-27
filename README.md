@@ -918,7 +918,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1856 tests.
+It currently contains 1861 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -1069,9 +1069,10 @@ This is an MVP, not a complete NumPy replacement:
   helpers and `linalg.eig`/`eigvals` return complex tensors, and
   `real`/`imag`/`conj`/`angle`/`real_if_close`/`sign`/`nan_to_num`/`isreal`/
   `iscomplex`/`isclose`/`array2string`, complex rounding/sorting/NaN reductions,
-  complex-preserving ATen-backed linalg helpers, and `mean`/`average`/`var`/`std`
-  handle complex inputs; complex `.npy`/text I/O and complex literals in Lua
-  tables are not supported. The `lib` namespace also exposes
+  complex-preserving ATen-backed linalg helpers, complex
+  `trapezoid`/`gradient`/`interp`/`convolve`/`correlate`/`median`, and
+  `mean`/`average`/`var`/`std` handle complex inputs; complex `.npy`/text I/O and
+  complex literals in Lua tables are not supported. The `lib` namespace also exposes
   `tracemalloc_domain`, `add_docstring`/`add_newdoc`, `introspect`, and
   complex-branch `scimath`/`emath` helpers. `isfortran` is always false;
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D inputs,
