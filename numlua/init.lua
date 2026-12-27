@@ -7091,6 +7091,7 @@ function numlua.vecdot(left, right, axis_value)
   if left:dtype() ~= promoted then left = left:to(promoted) end
   if right:dtype() ~= promoted then right = right:to(promoted) end
   local a, b = numlua.broadcast_arrays(left, right)
+  if a.is_complex and a:is_complex() then a = a:conj() end
   local dim = axis_value == nil and a:dim() or axis_value
   if dim == 0 then
     error("numlua.vecdot: axis must be non-zero", 2)
@@ -17056,6 +17057,94 @@ function numlua.polynomial.polyutils.getdomain(x)
   local values = t:to("float64")
   return torch.tensor({ values:min():item(), values:max():item() },
     { dtype = "float64" })
+end
+
+function numlua.polynomial.polyutils.as_series(alist, trim)
+  if type(alist) ~= "table" then
+    error("numlua.polynomial.polyutils.as_series expects a table or list " ..
+      "of arrays", 2)
+  end
+  if trim ~= nil and type(trim) ~= "boolean" then
+    error("numlua.polynomial.polyutils.as_series: trim must be boolean or nil",
+      2)
+  end
+  if trim == nil then trim = true end
+  local converted = {}
+  local has_complex = false
+  for index = 1, #alist do
+    local item = alist[index]
+    local t
+    if torch.is_tensor(item) then
+      t = item
+    elseif type(item) == "number" or type(item) == "boolean" then
+      t = torch.tensor({ item })
+    elseif type(item) == "table" then
+      local ok, result = pcall(torch.tensor, item)
+      if not ok then
+        error("numlua.polynomial.polyutils.as_series: coefficient array is " ..
+          "not numeric", 2)
+      end
+      t = result
+    else
+      error("numlua.polynomial.polyutils.as_series expects numeric " ..
+        "coefficient arrays", 2)
+    end
+    if t:dim() == 0 then t = t:reshape({ 1 }) end
+    if t:dim() ~= 1 then
+      error("numlua.polynomial.polyutils.as_series: coefficient array is " ..
+        "not 1-d", 2)
+    end
+    if t:numel() == 0 then
+      error("numlua.polynomial.polyutils.as_series: coefficient array is " ..
+        "empty", 2)
+    end
+    if t.is_complex and t:is_complex() then has_complex = true end
+    converted[index] = t
+  end
+  local dtype = has_complex and "complex128" or "float64"
+  local result = {}
+  for index = 1, #converted do
+    local value = converted[index]:to(dtype)
+    if trim then
+      value = numlua.polynomial.polyutils.trimseq(value)
+    else
+      value = value:clone()
+    end
+    result[index] = value
+  end
+  return result
+end
+
+function numlua.polynomial.polyutils.format_float(x, parens)
+  if parens ~= nil and type(parens) ~= "boolean" then
+    error("numlua.polynomial.polyutils.format_float: parens must be " ..
+      "boolean or nil", 2)
+  end
+  if type(x) ~= "number" then return tostring(x) end
+  local options = numlua.get_printoptions()
+  if x ~= x then return options.nanstr end
+  if x == math.huge or x == -math.huge then return options.infstr end
+  local precision = options.precision
+  local exp_format = false
+  if x ~= 0 then
+    local magnitude = math.abs(x)
+    local threshold = 10 ^ math.min(0, math.floor(-(precision - 1) / 2))
+    if magnitude >= 1e8 or magnitude < threshold then exp_format = true end
+  end
+  local trim = options.floatmode == "fixed" and "k" or "0"
+  local unique = options.floatmode ~= "fixed"
+  local format_options = {
+    precision = precision, trim = trim, unique = unique,
+    sign = options.sign == "+",
+  }
+  local text
+  if exp_format then
+    text = numlua.format_float_scientific(x, format_options)
+    if parens then text = "(" .. text .. ")" end
+  else
+    text = numlua.format_float_positional(x, format_options)
+  end
+  return text
 end
 
 function numlua.polynomial.polyutils.mapparms(old, new)

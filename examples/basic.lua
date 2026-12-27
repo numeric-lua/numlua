@@ -327,6 +327,8 @@ print("scimath imag: " .. scimath_sqrt:imag():item())
 print("complex median real: " .. numlua.median(spectrum):real():item())
 print("polyutils trim: " .. numlua.polynomial.polyutils.trimcoef(
   { 1, 2, 0 }):numel())
+print("sqrtm: " .. numlua.linalg.sqrtm(
+  numlua.array({ { 4, 0 }, { 0, 9 } }, { dtype = "float64" })):get(1, 1))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

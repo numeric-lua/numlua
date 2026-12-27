@@ -950,10 +950,15 @@ Low-level polynomial helpers: `trimseq(seq)` removes trailing zeros from a 1-D
 sequence (returning the first zero when all entries are zero); `trimcoef(c[,
 tol])` trims trailing coefficients whose absolute value is `<= tol` (returning
 a single zero when all are trimmed and supporting complex values);
-`getdomain(x)` returns the real min/max interval or complex bounding box;
-`mapparms(old, new)` returns the affine `offset, scale` between two-element
-domains (real Lua numbers or 0-D complex tensors); and `mapdomain(x, old, new)`
-applies that affine map to points/tensors/tables.
+`as_series(alist[, trim])` converts a list of scalar/1-D coefficient arrays to
+`float64` or `complex128` 1-D tensors (trimming trailing zeros by default and
+rejecting empty/non-1-D entries); `format_float(x[, parens])` formats a number
+using `get_printoptions` precision/floatmode/sign/nanstr/infstr, choosing
+scientific notation outside the positional range and optionally wrapping
+scientific text in parentheses; `getdomain(x)` returns the real min/max interval
+or complex bounding box; `mapparms(old, new)` returns the affine `offset, scale`
+between two-element domains (real Lua numbers or 0-D complex tensors); and
+`mapdomain(x, old, new)` applies that affine map to points/tensors/tables.
 
 ### `numlua.argmax(t[, axis[, keepdims]])`
 
@@ -1698,6 +1703,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.lu(t)` (tensor/table/number) | returns `P, L, U` for a matrix or stack |
 | `numlua.linalg.lu_solve(p, l, u, b)` | tensor/table/number; solves using `P, L, U` factors |
 | `numlua.linalg.svdvals(t)` | tensor/table/number; singular-value vector |
+| `numlua.linalg.sqrtm(t)` | tensor/table/number; real-matrix principal square root (batched, eig-based) |
 | `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | tensor/table/number; vector norm wrapper |
 | `numlua.linalg.cholesky(t)` (tensor/table/number) | lower Cholesky factor (batched) |
 | `numlua.linalg.eigvals(t)` (tensor/table/number) | general real-matrix eigenvalues as complex tensors (batched) |
@@ -1754,7 +1760,8 @@ singular value, and `"nuc"` the nuclear norm; all three use the SVD. `"fro"` is
 the default Frobenius norm, and the remaining orders follow NumPy's max/min
 absolute column- or row-sum rules. Unsupported orders raise a
 `numlua.linalg.matrix_norm:` error.
-`vdot` flattens both operands first and promotes mixed dtypes. `multi_dot`
+`vdot` flattens both operands first, promotes mixed dtypes, and conjugates
+the first operand for complex inputs (NumPy's Hermitian inner product). `multi_dot`
 promotes all operands to a common dtype and multiplies left-to-right, accepting
 either 2-D matrices or matching batch shapes. `matrix_rank` uses the SVD with an optional absolute
 tolerance and accepts batches. `slogdet` returns `sign, logabsdet` as Lua
@@ -1768,6 +1775,10 @@ real matrices. `matrix_power` accepts integer exponents
 `infinity`, and `"fro"` and accepts batches; singular matrices return `inf` for
 1/inf/fro. `solve`/`qr`/`lu_solve`/`pinv`/`lstsq` also accept leading
 batches.
+`sqrtm` computes the principal square root of real square matrices using the
+`eig` decomposition (batched); it returns real tensors when the result is real
+to numerical precision and complex tensors otherwise (complex inputs are not
+supported yet).
 `tensorinv`/`tensorsolve` reshape tensor systems into matrix pinv/solve
 operations. `lu` returns the ATen `P, L, U` factors, `lu_solve` solves a
 vector/matrix right-hand side from those factors, `svdvals` returns the
@@ -2001,8 +2012,9 @@ axis is the first one.
 Accepts tensors, tables, or numbers as operands.
 
 Promotes mixed operand dtypes with `numlua.result_type`, broadcasts the
-operands, multiplies elementwise, and sums along the selected 1-based axis (the
-last axis by default).
+operands, conjugates the first operand when complex (NumPy's Hermitian vector
+dot product), multiplies elementwise, and sums along the selected 1-based axis
+(the last axis by default).
 
 ### `numlua.unstack(t[, axis])`
 
@@ -3375,7 +3387,10 @@ dtype, or backend constraints are forwarded as-is.
 - `dot`/`matmul`/`tensordot`/`einsum` follow NumPy's shape rules where
   documented; `dot`, `matmul`, `inner`, `outer`, `cross`, `tensordot`,
   `einsum`, `vdot`, and `multi_dot` promote mixed operand dtypes with
-  `numlua.result_type` before delegating arithmetic to ATen. `cross` supports
+  `numlua.result_type` before delegating arithmetic to ATen. `vecdot` and
+  `linalg.vdot` conjugate their first complex operand. `linalg.sqrtm` supports
+  real square matrices (using the eig-based principal root) and has no complex
+  matrix input path yet. `cross` supports
   3-component vectors only (not NumPy's 2-component form), requires the same
   rank for both operands, and broadcasts batch axes through ATen.
 - `linalg.vdot` flattens and promotes both operands; `linalg.multi_dot`

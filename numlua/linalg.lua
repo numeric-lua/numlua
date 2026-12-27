@@ -653,6 +653,63 @@ function linalg.eigvals(t)
   return eig_pair_to_complex(torch.linalg.eigvals(input))
 end
 
+function linalg.sqrtm(t)
+  local input = array_input(t, "sqrtm")
+  if input.is_complex and input:is_complex() then
+    error("numlua.linalg.sqrtm currently supports real tensors only", 2)
+  end
+  input = working_float(input)
+  local ndim = input:dim()
+  if ndim < 2 then
+    error("numlua.linalg.sqrtm expects at least a 2-D tensor", 2)
+  end
+  if input:size(ndim - 1) ~= input:size(ndim) then
+    error("numlua.linalg.sqrtm expects square matrices", 2)
+  end
+  if ndim > 2 then
+    local count = batch_count(input)
+    local size = input:size(ndim)
+    local flat = input:reshape(count, size, size)
+    local outputs = {}
+    for index = 1, count do
+      outputs[index] = linalg.sqrtm(flat:select(1, index))
+    end
+    local shape = batch_shape(input)
+    shape[#shape + 1] = size
+    shape[#shape + 1] = size
+    if count == 0 then
+      return torch.empty(shape, { dtype = input:dtype() })
+    end
+    return torch.stack(outputs, 1):reshape(shape)
+  end
+  local values, vectors = linalg.eig(input)
+  local roots = values:sqrt()
+  local size = roots:numel()
+  local root_real, root_imag = roots:real():totable(),
+    roots:imag():totable()
+  local diag_real, diag_imag = {}, {}
+  for row = 1, size do
+    diag_real[row], diag_imag[row] = {}, {}
+    for column = 1, size do
+      diag_real[row][column] = 0
+      diag_imag[row][column] = 0
+    end
+    diag_real[row][row] = root_real[row]
+    diag_imag[row][row] = root_imag[row]
+  end
+  local real_dtype = roots:dtype() == "complex64" and "float32" or "float64"
+  local diagonal = torch.complex(
+    torch.tensor(diag_real, { dtype = real_dtype }),
+    torch.tensor(diag_imag, { dtype = real_dtype }))
+  local result = vectors:matmul(diagonal):matmul(vectors:inverse())
+  local imag_max = result:imag():abs():max():item()
+  local real_max = result:real():abs():max():item()
+  if imag_max <= 1e-10 * math.max(1, real_max) then
+    return result:real()
+  end
+  return result
+end
+
 function linalg.matrix_power(t, exponent)
   t = square(t, "matrix_power")
   if type(exponent) ~= "number" or exponent % 1 ~= 0 then
@@ -783,6 +840,9 @@ function linalg.vdot(a, b)
       "elements", 2)
   end
   a, b = promote_pair(a, b)
+  local complex = (a.is_complex and a:is_complex()) or
+    (b.is_complex and b:is_complex())
+  if complex then a = a:conj() end
   return a:reshape({ a:numel() }):dot(b:reshape({ b:numel() }))
 end
 
