@@ -375,6 +375,7 @@ local files = {
   "test_linalg_int_promotion.lua",
   "test_gzip_text_memmap.lua",
   "test_flatiter_print_ulp.lua",
+  "test_fft_api.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

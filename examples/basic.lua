@@ -311,6 +311,9 @@ print("linalg det dtype: " .. numlua.linalg.det(
 print("memmap alias: " .. type(numlua.memmap))
 local flat = numlua.flatiter(numlua.array({ 7, 8 }))
 print("flatiter first: " .. flat())
+local spectrum = numlua.fft.fft(
+  numlua.array({ 1, 0, 0, 0 }, { dtype = "float64" }))
+print("fft DC: " .. spectrum:real():get(1))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

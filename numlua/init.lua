@@ -10277,6 +10277,242 @@ function fft_api.rfftfreq(n, d)
   return torch.tensor(values, { dtype = "float64" })
 end
 
+function fft_api._input(value, name)
+  local t = shape_array_like(value, "fft." .. name)
+  if t:dim() < 1 then
+    error("numlua.fft." .. name .. " expects at least a 1-D tensor", 2)
+  end
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then
+    t = t:to("float64")
+  end
+  return t
+end
+
+function fft_api._as_complex(result)
+  if result.is_complex and result:is_complex() then return result end
+  local dim = result:dim()
+  if dim >= 1 and result:size(dim) == 2 and
+      (result:dtype() == "float32" or result:dtype() == "float64") then
+    return torch.complex(result:select(dim, 1), result:select(dim, 2))
+  end
+  return result
+end
+
+function fft_api._check_n(n, name)
+  if n ~= nil and (type(n) ~= "number" or n ~= n or n % 1 ~= 0 or
+      n < 1) then
+    error("numlua.fft." .. name .. ": n must be a positive integer or nil", 2)
+  end
+end
+
+function fft_api._check_norm(norm, name)
+  if norm ~= nil and norm ~= "backward" and norm ~= "ortho" and
+      norm ~= "forward" then
+    error("numlua.fft." .. name ..
+      ": norm must be 'backward', 'ortho', 'forward', or nil", 2)
+  end
+end
+
+function fft_api._single_axis(t, axis, name)
+  if axis == nil then return t:dim() end
+  if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 or axis == 0 then
+    error("numlua.fft." .. name .. ": axis must be a non-zero integer or nil",
+      2)
+  end
+  local dim = axis > 0 and axis or t:dim() + axis + 1
+  if dim < 1 or dim > t:dim() then
+    error(string.format(
+      "numlua.fft.%s: axis %d is out of range for a %d-D tensor", name,
+      axis, t:dim()), 2)
+  end
+  return dim
+end
+
+function fft_api._nd_axes(t, axes, name, count)
+  local ndim = t:dim()
+  if axes == nil then
+    if count ~= nil and ndim < count then
+      error(string.format(
+        "numlua.fft.%s expects at least %d dimensions", name, count), 2)
+    end
+    local result = {}
+    local start = count and (ndim - count + 1) or 1
+    for index = start, ndim do result[#result + 1] = index end
+    return result
+  end
+  if type(axes) ~= "table" then
+    error("numlua.fft." .. name .. ": axes must be a table or nil", 2)
+  end
+  local result = fft_axes(t, axes, name)
+  if count ~= nil and #result ~= count then
+    error(string.format(
+      "numlua.fft.%s expects %d axes, got %d", name, count, #result), 2)
+  end
+  return result
+end
+
+function fft_api._check_s(s, name, axes)
+  if s == nil then return end
+  if type(s) ~= "table" or #s ~= #axes then
+    error("numlua.fft." .. name ..
+      ": s must be a table with one size per axis", 2)
+  end
+  for index = 1, #s do
+    local value = s[index]
+    if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+        value < 1 then
+      error("numlua.fft." .. name .. ": s entries must be positive integers",
+        2)
+    end
+  end
+end
+
+function fft_api.fft(a, n, axis, norm)
+  local t = fft_api._input(a, "fft")
+  local dim = fft_api._single_axis(t, axis, "fft")
+  fft_api._check_n(n, "fft")
+  fft_api._check_norm(norm, "fft")
+  return fft_api._as_complex(torch.fft.fft(t, n, dim, norm))
+end
+
+function fft_api.ifft(a, n, axis, norm)
+  local t = fft_api._input(a, "ifft")
+  local dim = fft_api._single_axis(t, axis, "ifft")
+  fft_api._check_n(n, "ifft")
+  fft_api._check_norm(norm, "ifft")
+  if not (t.is_complex and t:is_complex()) then
+    error("numlua.fft.ifft expects a complex tensor", 2)
+  end
+  return fft_api._as_complex(torch.fft.ifft(t, n, dim, norm))
+end
+
+function fft_api.rfft(a, n, axis, norm)
+  local t = fft_api._input(a, "rfft")
+  local dim = fft_api._single_axis(t, axis, "rfft")
+  fft_api._check_n(n, "rfft")
+  fft_api._check_norm(norm, "rfft")
+  if t.is_complex and t:is_complex() then
+    error("numlua.fft.rfft expects a real tensor", 2)
+  end
+  return fft_api._as_complex(torch.fft.rfft(t, n, dim, norm))
+end
+
+function fft_api.irfft(a, n, axis, norm)
+  local t = fft_api._input(a, "irfft")
+  local dim = fft_api._single_axis(t, axis, "irfft")
+  fft_api._check_n(n, "irfft")
+  fft_api._check_norm(norm, "irfft")
+  if not (t.is_complex and t:is_complex()) then
+    error("numlua.fft.irfft expects a complex tensor", 2)
+  end
+  return torch.fft.irfft(t, n, dim, norm)
+end
+
+function fft_api.fft2(a, s, axes, norm)
+  local t = fft_api._input(a, "fft2")
+  local selected = fft_api._nd_axes(t, axes, "fft2", 2)
+  fft_api._check_s(s, "fft2", selected)
+  fft_api._check_norm(norm, "fft2")
+  return fft_api._as_complex(torch.fft.fft2(t, s, selected, norm))
+end
+
+function fft_api.ifft2(a, s, axes, norm)
+  local t = fft_api._input(a, "ifft2")
+  local selected = fft_api._nd_axes(t, axes, "ifft2", 2)
+  fft_api._check_s(s, "ifft2", selected)
+  fft_api._check_norm(norm, "ifft2")
+  if not (t.is_complex and t:is_complex()) then
+    error("numlua.fft.ifft2 expects a complex tensor", 2)
+  end
+  return fft_api._as_complex(torch.fft.ifft2(t, s, selected, norm))
+end
+
+function fft_api.rfft2(a, s, axes, norm)
+  local t = fft_api._input(a, "rfft2")
+  local selected = fft_api._nd_axes(t, axes, "rfft2", 2)
+  fft_api._check_s(s, "rfft2", selected)
+  fft_api._check_norm(norm, "rfft2")
+  if t.is_complex and t:is_complex() then
+    error("numlua.fft.rfft2 expects a real tensor", 2)
+  end
+  return fft_api._as_complex(torch.fft.rfft2(t, s, selected, norm))
+end
+
+function fft_api.irfft2(a, s, axes, norm)
+  local t = fft_api._input(a, "irfft2")
+  local selected = fft_api._nd_axes(t, axes, "irfft2", 2)
+  fft_api._check_s(s, "irfft2", selected)
+  fft_api._check_norm(norm, "irfft2")
+  if not (t.is_complex and t:is_complex()) then
+    error("numlua.fft.irfft2 expects a complex tensor", 2)
+  end
+  return torch.fft.irfft2(t, s, selected, norm)
+end
+
+function fft_api.fftn(a, s, axes, norm)
+  local t = fft_api._input(a, "fftn")
+  local selected = fft_api._nd_axes(t, axes, "fftn")
+  fft_api._check_s(s, "fftn", selected)
+  fft_api._check_norm(norm, "fftn")
+  return fft_api._as_complex(torch.fft.fftn(t, s, selected, norm))
+end
+
+function fft_api.ifftn(a, s, axes, norm)
+  local t = fft_api._input(a, "ifftn")
+  local selected = fft_api._nd_axes(t, axes, "ifftn")
+  fft_api._check_s(s, "ifftn", selected)
+  fft_api._check_norm(norm, "ifftn")
+  if not (t.is_complex and t:is_complex()) then
+    error("numlua.fft.ifftn expects a complex tensor", 2)
+  end
+  return fft_api._as_complex(torch.fft.ifftn(t, s, selected, norm))
+end
+
+function fft_api.rfftn(a, s, axes, norm)
+  local t = fft_api._input(a, "rfftn")
+  local selected = fft_api._nd_axes(t, axes, "rfftn")
+  fft_api._check_s(s, "rfftn", selected)
+  fft_api._check_norm(norm, "rfftn")
+  if t.is_complex and t:is_complex() then
+    error("numlua.fft.rfftn expects a real tensor", 2)
+  end
+  return fft_api._as_complex(torch.fft.rfftn(t, s, selected, norm))
+end
+
+function fft_api.irfftn(a, s, axes, norm)
+  local t = fft_api._input(a, "irfftn")
+  local selected = fft_api._nd_axes(t, axes, "irfftn")
+  fft_api._check_s(s, "irfftn", selected)
+  fft_api._check_norm(norm, "irfftn")
+  if not (t.is_complex and t:is_complex()) then
+    error("numlua.fft.irfftn expects a complex tensor", 2)
+  end
+  return torch.fft.irfftn(t, s, selected, norm)
+end
+
+function fft_api.hfft(a, n, axis, norm)
+  local t = fft_api._input(a, "hfft")
+  local dim = fft_api._single_axis(t, axis, "hfft")
+  fft_api._check_n(n, "hfft")
+  fft_api._check_norm(norm, "hfft")
+  if not (t.is_complex and t:is_complex()) then
+    error("numlua.fft.hfft expects a complex tensor", 2)
+  end
+  return torch.fft.hfft(t, n, dim, norm)
+end
+
+function fft_api.ihfft(a, n, axis, norm)
+  local t = fft_api._input(a, "ihfft")
+  local dim = fft_api._single_axis(t, axis, "ihfft")
+  fft_api._check_n(n, "ihfft")
+  fft_api._check_norm(norm, "ihfft")
+  if t.is_complex and t:is_complex() then
+    error("numlua.fft.ihfft expects a real tensor", 2)
+  end
+  return fft_api._as_complex(torch.fft.ihfft(t, n, dim, norm))
+end
+
 function numlua.as_strided(t, sizes, strides, storage_offset)
   local name = "numlua.lib.stride_tricks.as_strided"
   t = shape_array_like(t, "as_strided")

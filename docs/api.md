@@ -947,10 +947,39 @@ supported by the underlying luatorch median path). `axis` may also be a
 non-empty table of unique axes; selected dimensions are transposed to the end
 and flattened before the median kernel, preserving the remaining axis order.
 
+### `numlua.fft.fft(a[, n[, axis[, norm]]])`, `ifft`, `rfft`, `irfft`
+
+1-D transforms over a selected 1-based axis (default last axis). `a` may be a
+tensor, table, or number; non-floating real inputs are promoted to `float64`.
+`n` optionally pads/truncates the transformed axis; `norm` is `"backward"`
+(default), `"ortho"`, or `"forward"`. `fft`/`ifft`/`rfft`/`ihfft` return
+luatorch complex tensors (`complex64`/`complex128`), while `irfft`/`hfft`
+return real tensors. `fft`/`ifft` accept complex tensors; `rfft`/`ihfft`
+expect real inputs; `irfft`/`hfft` expect complex inputs.
+
+### `numlua.fft.fft2(a[, s[, axes[, norm]]])`, `ifft2`, `rfft2`, `irfft2`
+
+2-D transforms over two 1-based axes (default last two). `s` is an optional
+table with one target size per selected axis; `axes` must contain two unique
+axes. Complex-output variants return complex tensors; `irfft2` returns real
+values and expects a complex half-spectrum.
+
+### `numlua.fft.fftn(a[, s[, axes[, norm]]])`, `ifftn`, `rfftn`, `irfftn`
+
+N-D transforms over all axes by default or a table of unique 1-based axes.
+`axes` and `s` must have matching lengths; `rfftn`/`irfftn` transform the
+half-spectrum only over the last selected axis.
+
+### `numlua.fft.hfft(a[, n[, axis[, norm]]])`, `ihfft`
+
+Hermitian half-spectrum transforms over one axis (`axis` defaults to last,
+1-based). `hfft` expects a complex tensor and returns real values; `ihfft`
+expects real input and returns a complex tensor.
+
 ### `numlua.fft.fftshift(t[, axes])`, `numlua.fft.ifftshift(t[, axes])`, `numlua.fft.fftfreq(n[, d])`, `numlua.fft.rfftfreq(n[, d])`
 
-Real-valued FFT helpers. `fftshift`/`ifftshift` roll selected 1-based axes by
-half their length (all axes by default) and accept tensors, tables, or numbers.
+FFT helpers. `fftshift`/`ifftshift` roll selected 1-based axes by half their
+length (all axes by default) and accept tensors, tables, or numbers.
 `fftfreq` returns the `n` DFT sample frequencies and `rfftfreq` returns the
 `n // 2 + 1` non-negative frequencies, both as `float64` tensors with spacing
 `d` (default `1.0`).
@@ -1370,7 +1399,8 @@ numbers produces a 0-D tensor.
 | `numlua.parzen(M)` / `nuttall(M)` / `bohman(M)` / `flattop(M)` / `exponential(M[, center[, tau]])` | more window functions |
 | `numlua.chebwin(M, at)` | Dolph-Chebyshev window |
 | `numlua.gaussian(M, std)` / `general_gaussian(M, p, sig)` / `general_cosine(M, a[, sym])` / `general_hamming(M, alpha[, sym])` | Gaussian and general cosine windows |
-| `numlua.fft.fftshift` / `ifftshift` / `fftfreq` / `rfftfreq` | real FFT helper operations |
+| `numlua.fft.fft` / `ifft` / `rfft` / `irfft` / `fft2` / `ifft2` / `rfft2` / `irfft2` / `fftn` / `ifftn` / `rfftn` / `irfftn` / `hfft` / `ihfft` | 1-D, 2-D and N-D FFT transforms over torch.fft |
+| `numlua.fft.fftshift` / `ifftshift` / `fftfreq` / `rfftfreq` | FFT helper operations |
 | `numlua.fv(rate, nper, pmt, pv[, when])` / `pv` / `pmt` / `nper` | financial value helpers |
 | `numlua.ipmt(rate, per, nper, pv[, fv[, when]])` / `numlua.ppmt` | interest/principal portions |
 | `numlua.irr(values[, guess])` / `numlua.mirr(values, fin, rein)` | IRR/MIRR cash-flow helpers |
@@ -3365,8 +3395,11 @@ dtype, or backend constraints are forwarded as-is.
   `format_float_scientific` produce standalone float strings. `fromregex` uses Lua patterns and one
   capture (or the whole match) per value, or up to four same-dtype columns from
   a dtype table.
-- No complex dtype is supported, so `isrealobj` is always true and
-  `iscomplexobj`/`isfortran` always false.
+- Core array construction/arithmetic targets the real dtypes; `fft` helpers
+  return luatorch complex tensors (`complex64`/`complex128`) with `:real()`,
+  `:imag()`, and `:conj()`, and `iscomplexobj` recognizes them. Complex `.npy`
+  I/O and complex scalar type aliases are not exposed; `isfortran` is always
+  false. Non-floating FFT inputs promote to `float64`.
 - `copyto`/`putmask` mutate their destination; `copyto` accepts optional
   `where` and `casting` arguments (default `unsafe`), `putmask` requires
   broadcastable replacement values, `place` cycles values over masked flat
