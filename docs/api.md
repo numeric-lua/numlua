@@ -541,8 +541,11 @@ must be non-negative integer frequencies and `aweights` non-negative analytic
 weights, both matching the observation count. A one-variable input returns a
 0-D tensor, and integer input promotes to `float64`.
 
-`corrcoef(m[, y[, rowvar]])` normalizes `cov` by the per-variable standard
-deviations and clips round-off to `[-1, 1]`.
+Complex inputs use Hermitian products (`centered @ centered^H`) and preserve
+complex covariance/correlation dtypes; weighted covariance casts weights to the
+complex dtype for multiplication. `corrcoef(m[, y[, rowvar]])` normalizes `cov`
+by the per-variable standard deviations and clips round-off to `[-1, 1]`
+(clamping real and imaginary components independently for complex results).
 
 ### `numlua.prod(t[, axis[, keepdims]])`
 
@@ -1042,9 +1045,10 @@ scalar result is a 0-D tensor.
 
 Binary-search insertion positions in a 1-D sorted tensor. `side` is `"left"`
 (default) or `"right"`. Scalar values return a number; tables/tensors return an
-`int64` tensor. An optional 1-based `sorter` permutation is applied before the
-search; it must be a 1-D integer tensor/table with the same length and values
-in `1 .. numel(sorted)`.
+`int64` tensor. Complex inputs use lexicographic real-then-imaginary ordering
+for both the sorted axis and queries. An optional 1-based `sorter` permutation
+is applied before the search; it must be a 1-D integer tensor/table with the
+same length and values in `1 .. numel(sorted)`.
 
 ### `numlua.digitize(x, bins[, right])`
 
@@ -1833,7 +1837,7 @@ These functions are 1-based and return luatorch tensors:
 | `numlua.argsort(t[, axis[, descending[, stable]]])` | tensor/table/number; 1-based indices; at least 1-D input |
 | `numlua.msort(t)` | sort along the first axis |
 | `numlua.sort(t[, axis[, descending[, stable]]])` | tensor/table/number; sorted values; last axis by default |
-| `numlua.sort_complex(t)` | real-only lexicographic stand-in: sorts a `float64` copy along the last axis |
+| `numlua.sort_complex(t)` | lexicographically sorted complex array (always complex output) |
 | `numlua.unique(t[, options])` | unique values (sorted or `sorted=false`), optionally with index/inverse/counts |
 | `numlua.nonzero(t)` | one 1-based coordinate tensor per input axis |
 | `numlua.argwhere(t)` | `(N, ndim)` int64 matrix of 1-based non-zero coordinates |
@@ -1986,8 +1990,8 @@ invalid axes raise a `numlua.unique:` error. `equal_nan = true` collapses NaNs
 in the flat form and treats NaN-containing rows as equal along an axis.
 `sorted = false` preserves first-occurrence order while keeping the same
 index/inverse/count conventions. Complex values are compared lexicographically
-by real then imaginary part; `equal_nan = true` collapses complex entries with
-NaN components.
+by real then imaginary part (including slice-wise `axis` deduplication);
+`equal_nan = true` collapses complex entries with NaN components.
 
 ```lua
 local a = numlua.array({ { 3, 1, 2 }, { 3, 2, 1 } })
@@ -3593,10 +3597,12 @@ dtype, or backend constraints are forwarded as-is.
   stack along the first result axis, and all-NaN slices return NaN.
   `quantile`/`percentile`/`nanquantile`/`nanpercentile` support
   linear/lower/higher/midpoint/nearest interpolation.
-- `searchsorted` sorters are 1-based permutations of the sorted axis, and
-  `*_indices_from` derive 1-based coordinates from the input shape.
+- `searchsorted` sorters are 1-based permutations of the sorted axis,
+  `*_indices_from` derive 1-based coordinates from the input shape, and complex
+  search uses lexicographic ordering.
 - `partition`/`argpartition` return a fully sorted result, which satisfies the
-  kth-position contract but not NumPy's unspecified ordering of other elements.
+  kth-position contract but not NumPy's unspecified ordering of other elements;
+  complex inputs use lexicographic ordering.
 - `indices`, `diag_indices`, `tril_indices`, and `triu_indices` return 1-based
   integer tensors; `indices` adds a leading axis of length `ndim`.
 - `digitize` returns 1-based insertion positions; NumPy returns 0-based bins.

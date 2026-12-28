@@ -2192,6 +2192,7 @@ function M.partition(t, kth, axis_value)
   local dim = axis_value == nil and t:dim()
     or axis(axis_value, t:dim(), "partition")
   check_kth(kth, t:size(dim), "partition")
+  if t.is_complex and t:is_complex() then return M.sort(t, dim) end
   return (t:sort(dim, false))
 end
 
@@ -2203,6 +2204,7 @@ function M.argpartition(t, kth, axis_value)
   local dim = axis_value == nil and t:dim()
     or axis(axis_value, t:dim(), "argpartition")
   check_kth(kth, t:size(dim), "argpartition")
+  if t.is_complex and t:is_complex() then return M.argsort(t, dim) end
   local _, indices = t:sort(dim, false)
   return indices
 end

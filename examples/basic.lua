@@ -280,7 +280,7 @@ local topv, topi = numlua.top_k({ 3, 1, 4, 2 }, 1)
 print("top_k: " .. topv:item() .. "," .. topi:item())
 print("pow alias: " .. numlua.pow({ 2 }, 3):item())
 print("is_busday: " .. tostring(numlua.is_busday("2020-01-06"):item()))
-print("sort_complex: " .. numlua.sort_complex({ 5, 3, 1 }):get(1))
+print("sort_complex: " .. numlua.sort_complex({ 5, 3, 1 }):real():get(1))
 local byte_lo, byte_hi = numlua.lib.array_utils.byte_bounds(
   numlua.array({ 1, 2, 3 }, { dtype = "float64" }))
 print("byte_bounds: " .. (byte_hi - byte_lo))
@@ -331,6 +331,7 @@ print("sqrtm: " .. numlua.linalg.sqrtm(
   numlua.array({ { 4, 0 }, { 0, 9 } }, { dtype = "float64" })):get(1, 1))
 print("complex quantile: " .. numlua.quantile(spectrum, 0.5):real():item())
 print("complex unique: " .. numlua.unique(spectrum):numel())
+print("complex sort: " .. numlua.sort_complex(spectrum):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

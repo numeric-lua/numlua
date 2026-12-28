@@ -4109,7 +4109,8 @@ local function covariance_matrix(value, name, rowvar)
   else
     error("numlua." .. name .. " expects a 1-D or 2-D input", 2)
   end
-  if not matrix:is_floating_point() then
+  local complex = matrix.is_complex and matrix:is_complex()
+  if not matrix:is_floating_point() and not complex then
     matrix = matrix:to("float64")
   end
   return matrix
@@ -4169,23 +4170,29 @@ function numlua.cov(m, y, rowvar, ddof, fweights, aweights)
   end
   local frequency = weight_vector(fweights, "fweights", true)
   local analytic = weight_vector(aweights, "aweights", false)
+  local complex = data.is_complex and data:is_complex()
   if frequency == nil and analytic == nil then
     local centered = data:sub(data:mean(2, true))
-    local result = centered:matmul(centered:t()):div(count - ddof)
+    local right = complex and centered:conj():t() or centered:t()
+    local result = centered:matmul(right):div(count - ddof)
     if result:numel() == 1 then return result:reshape({}) end
     return result
   end
-  data = data:to("float64")
+  if not complex then data = data:to("float64") end
   local weights = frequency or torch.ones(count, { dtype = "float64" })
   if analytic ~= nil then weights = weights:mul(analytic) end
   local total = weights:sum():item()
   if total <= 0 then
     error("numlua.cov: weights must have positive sum", 2)
   end
-  local mean = data:matmul(weights:reshape({ count, 1 })):div(total)
+  local product_weights = complex and weights:to(data:dtype()) or weights
+  local mean = data:matmul(product_weights:reshape({ count, 1 })):div(total)
   local centered = data:sub(mean)
-  local weighted = centered:mul(weights:reshape({ 1, count }))
-  local numerator = weighted:matmul(centered:t())
+  local weighted = centered:mul(
+    complex and weights:to(data:dtype()):reshape({ 1, count })
+    or weights:reshape({ 1, count }))
+  local numerator = weighted:matmul(
+    complex and centered:conj():t() or centered:t())
   local denominator
   if analytic ~= nil then
     denominator = total - ddof * weights:mul(analytic):sum():item() / total
@@ -4206,7 +4213,12 @@ function numlua.corrcoef(m, y, rowvar)
   end
   local deviation = numlua.diagonal(covariance):sqrt()
   local denominator = deviation:outer(deviation)
-  return covariance:div(denominator):clamp(-1, 1)
+  local result = covariance:div(denominator)
+  if result.is_complex and result:is_complex() then
+    return torch.complex(result:real():clamp(-1, 1),
+      result:imag():clamp(-1, 1))
+  end
+  return result:clamp(-1, 1)
 end
 
 -- prod follows the same axis/keepdims rules as sum.  luatorch/ATen performs
@@ -5477,6 +5489,57 @@ function numlua.searchsorted(sorted, values, side, sorter)
       end
     end
     sorted = sorted:index_select(1, sorter)
+  end
+  if sorted.is_complex and sorted:is_complex() then
+    local hay_real = sorted:real():totable()
+    local hay_imag = sorted:imag():totable()
+    local function search_pair(target_real, target_imag, side_value)
+      local low, high = 1, #hay_real + 1
+      while low < high do
+        local mid = math.floor((low + high) / 2)
+        local ar, ai = hay_real[mid], hay_imag[mid]
+        local less = ar < target_real or
+          (ar == target_real and ai < target_imag)
+        local equal = ar == target_real and ai == target_imag
+        if less or (side_value == "right" and equal) then
+          low = mid + 1
+        else
+          high = mid
+        end
+      end
+      return low
+    end
+    if type(values) == "number" then
+      return search_pair(values, 0, side)
+    end
+    local target_real, target_imag
+    if torch.is_tensor(values) then
+      if values.is_complex and values:is_complex() then
+        target_real = values:reshape(-1):real():totable()
+        target_imag = values:reshape(-1):imag():totable()
+      else
+        target_real = values:reshape(-1):totable()
+        target_imag = {}
+        for index = 1, #target_real do target_imag[index] = 0 end
+      end
+    elseif type(values) == "table" then
+      local ok, converted = pcall(torch.tensor, values)
+      if not ok then
+        error("numlua.searchsorted values is not numeric: " ..
+          tostring(converted), 2)
+      end
+      target_real = converted:reshape(-1):totable()
+      target_imag = {}
+      for index = 1, #target_real do target_imag[index] = 0 end
+    else
+      error("numlua.searchsorted values must be a number, table, or tensor",
+        2)
+    end
+    local result = {}
+    for index = 1, #target_real do
+      result[index] = search_pair(target_real[index], target_imag[index], side)
+    end
+    return torch.tensor(result, { dtype = "int64" })
   end
   local haystack = sorted:totable()
   if type(values) == "number" then
@@ -7180,7 +7243,24 @@ local function unique_axis(t, dim, options)
   end
 
   local row_values = {}
-  for index = 1, count do row_values[index] = rows:select(1, index):totable() end
+  if t.is_complex and t:is_complex() then
+    local real_rows = rows:real()
+    local imag_rows = rows:imag()
+    for index = 1, count do
+      local real_values = real_rows:select(1, index):totable()
+      local imag_values = imag_rows:select(1, index):totable()
+      local flattened = {}
+      for element = 1, #real_values do
+        flattened[#flattened + 1] = real_values[element]
+        flattened[#flattened + 1] = imag_values[element]
+      end
+      row_values[index] = flattened
+    end
+  else
+    for index = 1, count do
+      row_values[index] = rows:select(1, index):totable()
+    end
+  end
   local order = {}
   for index = 1, count do order[index] = index end
   if options.sorted ~= false then
@@ -18100,7 +18180,12 @@ end
 
 function numlua.sort_complex(t)
   t = shape_array_like(t, "sort_complex")
-  return numlua.sort(t:to("float64"))
+  if not (t.is_complex and t:is_complex()) then
+    local dtype = (t:dtype() == "int8" or t:dtype() == "uint8" or
+      t:dtype() == "int16") and "complex64" or "complex128"
+    t = t:to(dtype)
+  end
+  return numlua.sort(t)
 end
 
 function numlua.einsum_path(subscripts, ...)
