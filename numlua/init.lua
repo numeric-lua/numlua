@@ -6725,6 +6725,106 @@ local function polynomial_values(value, name)
   return p:to("float64"):totable()
 end
 
+numlua._poly_util = {}
+
+function numlua._poly_util.is_complex(value)
+  return torch.is_tensor(value) and value.is_complex and value:is_complex()
+end
+
+function numlua._poly_util.pairs(value, prefix)
+  local t
+  if torch.is_tensor(value) then
+    t = value
+  elseif type(value) == "table" then
+    local ok, converted = pcall(torch.tensor, value)
+    if not ok then
+      error(prefix .. ": coefficients are not numeric", 3)
+    end
+    t = converted
+  else
+    error(prefix .. ": coefficients must be a 1-D tensor or table", 3)
+  end
+  if t:dim() ~= 1 then
+    error(prefix .. ": coefficients must be 1-D", 3)
+  end
+  if t:numel() == 0 then
+    error(prefix .. ": coefficients must not be empty", 3)
+  end
+  local complex = t.is_complex and t:is_complex()
+  local real = complex and t:real():to("float64"):totable()
+    or t:to("float64"):totable()
+  local imag = {}
+  if complex then
+    local values = t:imag():to("float64"):totable()
+    for index = 1, #real do imag[index] = values[index] end
+  else
+    for index = 1, #real do imag[index] = 0 end
+  end
+  local items = {}
+  for index = 1, #real do items[index] = { real[index], imag[index] } end
+  return items, complex
+end
+
+function numlua._poly_util.tensor(items, complex)
+  local real, imag = {}, {}
+  for index = 1, #items do
+    real[index] = items[index][1]
+    imag[index] = items[index][2] or 0
+  end
+  if complex then
+    return torch.complex(
+      torch.tensor(real, { dtype = "float64" }),
+      torch.tensor(imag, { dtype = "float64" }))
+  end
+  return torch.tensor(real, { dtype = "float64" })
+end
+
+function numlua._poly_util.zero_pair()
+  return { 0, 0 }
+end
+
+function numlua._poly_util.is_zero_pair(value)
+  return value[1] == 0 and value[2] == 0
+end
+
+function numlua._poly_util.multiply_pair(left, right)
+  return {
+    left[1] * right[1] - left[2] * right[2],
+    left[1] * right[2] + left[2] * right[1],
+  }
+end
+
+function numlua._poly_util.divide_pair(left, right)
+  local denominator = right[1] * right[1] + right[2] * right[2]
+  return {
+    (left[1] * right[1] + left[2] * right[2]) / denominator,
+    (left[2] * right[1] - left[1] * right[2]) / denominator,
+  }
+end
+
+function numlua._poly_util.trim_front(items)
+  local first = 1
+  while first < #items and numlua._poly_util.is_zero_pair(items[first]) do
+    first = first + 1
+  end
+  if first > #items then return { { 0, 0 } } end
+  local result = {}
+  for index = first, #items do result[#result + 1] = items[index] end
+  return result
+end
+
+function numlua._poly_util.trim_back(items, tolerance)
+  tolerance = tolerance or 0
+  local last = #items
+  while last > 1 and
+      math.sqrt(items[last][1] ^ 2 + items[last][2] ^ 2) <= tolerance do
+    last = last - 1
+  end
+  local result = {}
+  for index = 1, last do result[index] = items[index] end
+  return result
+end
+
 local function trimmed_coefficients(values)
   local first = 1
   while first < #values and values[first] == 0 do first = first + 1 end
@@ -6735,6 +6835,22 @@ local function trimmed_coefficients(values)
 end
 
 function numlua.polyadd(left, right)
+  local lt = polynomial_coefficients(left, "polyadd")
+  local rt = polynomial_coefficients(right, "polyadd")
+  if numlua._poly_util.is_complex(lt) or numlua._poly_util.is_complex(rt) then
+    local a = numlua._poly_util.pairs(lt, "numlua.polyadd")
+    local b = numlua._poly_util.pairs(rt, "numlua.polyadd")
+    local count = math.max(#a, #b)
+    local result = {}
+    for index = 1, count do
+      local ai, bi = index - (count - #a), index - (count - #b)
+      local pa = ai >= 1 and a[ai] or { 0, 0 }
+      local pb = bi >= 1 and b[bi] or { 0, 0 }
+      result[index] = { pa[1] + pb[1], pa[2] + pb[2] }
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_front(result), true)
+  end
   local a = polynomial_values(left, "polyadd")
   local b = polynomial_values(right, "polyadd")
   local count = math.max(#a, #b)
@@ -6748,6 +6864,22 @@ function numlua.polyadd(left, right)
 end
 
 function numlua.polysub(left, right)
+  local lt = polynomial_coefficients(left, "polysub")
+  local rt = polynomial_coefficients(right, "polysub")
+  if numlua._poly_util.is_complex(lt) or numlua._poly_util.is_complex(rt) then
+    local a = numlua._poly_util.pairs(lt, "numlua.polysub")
+    local b = numlua._poly_util.pairs(rt, "numlua.polysub")
+    local count = math.max(#a, #b)
+    local result = {}
+    for index = 1, count do
+      local ai, bi = index - (count - #a), index - (count - #b)
+      local pa = ai >= 1 and a[ai] or { 0, 0 }
+      local pb = bi >= 1 and b[bi] or { 0, 0 }
+      result[index] = { pa[1] - pb[1], pa[2] - pb[2] }
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_front(result), true)
+  end
   local a = polynomial_values(left, "polysub")
   local b = polynomial_values(right, "polysub")
   local count = math.max(#a, #b)
@@ -6761,6 +6893,23 @@ function numlua.polysub(left, right)
 end
 
 function numlua.polymul(left, right)
+  local lt = polynomial_coefficients(left, "polymul")
+  local rt = polynomial_coefficients(right, "polymul")
+  if numlua._poly_util.is_complex(lt) or numlua._poly_util.is_complex(rt) then
+    local a = numlua._poly_util.pairs(lt, "numlua.polymul")
+    local b = numlua._poly_util.pairs(rt, "numlua.polymul")
+    local result = {}
+    for index = 1, #a + #b - 1 do result[index] = { 0, 0 } end
+    for i = 1, #a do
+      for j = 1, #b do
+        local product = numlua._poly_util.multiply_pair(a[i], b[j])
+        local slot = result[i + j - 1]
+        slot[1], slot[2] = slot[1] + product[1], slot[2] + product[2]
+      end
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_front(result), true)
+  end
   local a = polynomial_values(left, "polymul")
   local b = polynomial_values(right, "polymul")
   local result = {}
@@ -6774,6 +6923,35 @@ function numlua.polymul(left, right)
 end
 
 function numlua.polydiv(dividend, divisor)
+  local dt = polynomial_coefficients(dividend, "polydiv")
+  local vt = polynomial_coefficients(divisor, "polydiv")
+  if numlua._poly_util.is_complex(dt) or numlua._poly_util.is_complex(vt) then
+    local a = numlua._poly_util.trim_front(
+      numlua._poly_util.pairs(dt, "numlua.polydiv"))
+    local b = numlua._poly_util.trim_front(
+      numlua._poly_util.pairs(vt, "numlua.polydiv"))
+    if #b == 1 and numlua._poly_util.is_zero_pair(b[1]) then
+      error("numlua.polydiv: divisor must not be zero", 2)
+    end
+    local quotient, remainder = {}, {}
+    for index = 1, #a do remainder[index] = { a[index][1], a[index][2] } end
+    local count = math.max(0, #a - #b + 1)
+    for index = 1, count do quotient[index] = { 0, 0 } end
+    for index = 1, count do
+      local coefficient = numlua._poly_util.divide_pair(remainder[index], b[1])
+      quotient[index] = coefficient
+      for j = 1, #b do
+        local product = numlua._poly_util.multiply_pair(coefficient, b[j])
+        local slot = remainder[index + j - 1]
+        slot[1], slot[2] = slot[1] - product[1], slot[2] - product[2]
+      end
+    end
+    if #quotient == 0 then quotient[1] = { 0, 0 } end
+    return numlua._poly_util.tensor(
+        numlua._poly_util.trim_front(quotient), true),
+      numlua._poly_util.tensor(
+        numlua._poly_util.trim_front(remainder), true)
+  end
   local a = trimmed_coefficients(polynomial_values(dividend, "polydiv"))
   local b = trimmed_coefficients(polynomial_values(divisor, "polydiv"))
   local zero = true
@@ -6800,10 +6978,13 @@ function numlua.polydiv(dividend, divisor)
 end
 
 function numlua.roots(coefficients)
-  local values = polynomial_values(coefficients, "roots")
+  local ct = polynomial_coefficients(coefficients, "roots")
+  local values = numlua._poly_util.pairs(ct, "numlua.roots")
   local first = 1
-  while first < #values and values[first] == 0 do first = first + 1 end
-  if values[first] == 0 then
+  while first < #values and numlua._poly_util.is_zero_pair(values[first]) do
+    first = first + 1
+  end
+  if numlua._poly_util.is_zero_pair(values[first]) then
     error("numlua.roots expects a non-zero polynomial", 2)
   end
   local degree = #values - first
@@ -6812,11 +6993,13 @@ function numlua.roots(coefficients)
   end
   local a = {}
   for index = 0, degree do
-    a[index] = values[first + index] / values[first]
+    a[index] = numlua._poly_util.divide_pair(values[first + index],
+      values[first])
   end
   local radius = 1
   for index = 1, degree do
-    radius = math.max(radius, 1 + math.abs(a[index]))
+    radius = math.max(radius,
+      1 + math.sqrt(a[index][1] ^ 2 + a[index][2] ^ 2))
   end
   local function csub(x, y) return { x[1] - y[1], x[2] - y[2] } end
   local function cmul(x, y)
@@ -6830,10 +7013,11 @@ function numlua.roots(coefficients)
     }
   end
   local function evaluate(x)
-    local result = { a[0], 0 }
+    local result = { a[0][1], a[0][2] }
     for index = 1, degree do
       result = cmul(result, x)
-      result[1] = result[1] + a[index]
+      result[1] = result[1] + a[index][1]
+      result[2] = result[2] + a[index][2]
     end
     return result
   end
@@ -6859,24 +7043,48 @@ function numlua.roots(coefficients)
     end
     if max_step < 1e-12 then break end
   end
-  local result = {}
+  local real_roots, imag_roots = {}, {}
+  local complex_result = false
   for index = 1, degree do
     local root = current[index]
+    real_roots[index] = root[1]
+    imag_roots[index] = root[2]
     if math.abs(root[2]) > 1e-6 * (1 + math.abs(root[1])) then
-      error("numlua.roots: complex roots are not supported by the real facade",
-        2)
+      complex_result = true
     end
-    result[index] = root[1]
   end
-  return torch.tensor(result, { dtype = "float64" })
+  if complex_result then
+    return torch.complex(
+      torch.tensor(real_roots, { dtype = "float64" }),
+      torch.tensor(imag_roots, { dtype = "float64" }))
+  end
+  return torch.tensor(real_roots, { dtype = "float64" })
 end
 
 function numlua.polyder(coefficients, order)
-  local values = polynomial_values(coefficients, "polyder")
+  local ct = polynomial_coefficients(coefficients, "polyder")
   order = order == nil and 1 or order
   if type(order) ~= "number" or order % 1 ~= 0 or order < 0 then
     error("numlua.polyder: order must be a non-negative integer", 2)
   end
+  if numlua._poly_util.is_complex(ct) then
+    local values = numlua._poly_util.pairs(ct, "numlua.polyder")
+    for _ = 1, order do
+      if #values <= 1 then
+        values = { { 0, 0 } }
+        break
+      end
+      local next = {}
+      for index = 1, #values - 1 do
+        local factor = #values - index
+        next[index] = { values[index][1] * factor, values[index][2] * factor }
+      end
+      values = next
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_front(values), true)
+  end
+  local values = polynomial_values(coefficients, "polyder")
   for _ = 1, order do
     if #values <= 1 then
       values = { 0 }
@@ -6892,11 +7100,25 @@ function numlua.polyder(coefficients, order)
 end
 
 function numlua.polyint(coefficients, constant)
-  local values = polynomial_values(coefficients, "polyint")
+  local ct = polynomial_coefficients(coefficients, "polyint")
   constant = constant == nil and 0 or constant
   if type(constant) ~= "number" then
     error("numlua.polyint: constant must be a number or nil", 2)
   end
+  if numlua._poly_util.is_complex(ct) then
+    local values = numlua._poly_util.pairs(ct, "numlua.polyint")
+    local result = {}
+    for index = 1, #values do
+      local divisor = #values - index + 1
+      result[index] = {
+        values[index][1] / divisor, values[index][2] / divisor,
+      }
+    end
+    result[#result + 1] = { constant, 0 }
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_front(result), true)
+  end
+  local values = polynomial_values(coefficients, "polyint")
   local result = {}
   for index = 1, #values do
     result[index] = values[index] / (#values - index + 1)
@@ -6908,10 +7130,33 @@ end
 function numlua.poly(roots)
   if torch.is_tensor(roots) then
     if roots:numel() == 0 then
+      if numlua._poly_util.is_complex(roots) then
+        return torch.tensor({ 1 }, { dtype = "complex128" })
+      end
       return torch.tensor({ 1 }, { dtype = "float64" })
     end
   elseif type(roots) == "table" and #roots == 0 then
     return torch.tensor({ 1 }, { dtype = "float64" })
+  end
+  local rt = polynomial_coefficients(roots, "poly")
+  if numlua._poly_util.is_complex(rt) then
+    local values = numlua._poly_util.pairs(rt, "numlua.poly")
+    local result = { { 1, 0 } }
+    for index = 1, #values do
+      local factor = { { -values[index][1], -values[index][2] }, { 1, 0 } }
+      local next = {}
+      for position = 1, #result + 1 do next[position] = { 0, 0 } end
+      for i = 1, #result do
+        for j = 1, #factor do
+          local product = numlua._poly_util.multiply_pair(
+            result[i], factor[j])
+          local slot = next[i + j - 1]
+          slot[1], slot[2] = slot[1] + product[1], slot[2] + product[2]
+        end
+      end
+      result = next
+    end
+    return numlua._poly_util.tensor(result, true)
   end
   local values = polynomial_values(roots, "poly")
   local result = { 1 }
@@ -16731,6 +16976,18 @@ end
 
 function numlua.polynomial.polynomial.polyadd(left, right)
   local prefix = "numlua.polynomial.polynomial.polyadd"
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local a = numlua._poly_util.pairs(left, prefix)
+    local b = numlua._poly_util.pairs(right, prefix)
+    local count = math.max(#a, #b)
+    local result = {}
+    for index = 1, count do
+      local pa = a[index] or { 0, 0 }
+      local pb = b[index] or { 0, 0 }
+      result[index] = { pa[1] + pb[1], pa[2] + pb[2] }
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local function values(value)
     if torch.is_tensor(value) then
       if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -16757,6 +17014,18 @@ end
 
 function numlua.polynomial.polynomial.polysub(left, right)
   local prefix = "numlua.polynomial.polynomial.polysub"
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local a = numlua._poly_util.pairs(left, prefix)
+    local b = numlua._poly_util.pairs(right, prefix)
+    local count = math.max(#a, #b)
+    local result = {}
+    for index = 1, count do
+      local pa = a[index] or { 0, 0 }
+      local pb = b[index] or { 0, 0 }
+      result[index] = { pa[1] - pb[1], pa[2] - pb[2] }
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local function values(value)
     if torch.is_tensor(value) then
       if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -16783,6 +17052,15 @@ end
 
 function numlua.polynomial.polynomial.polymulx(coefficients)
   local prefix = "numlua.polynomial.polynomial.polymulx"
+  if numlua._poly_util.is_complex(coefficients) then
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
+      return numlua._poly_util.tensor({ { 0, 0 } }, true)
+    end
+    local result = { { 0, 0 } }
+    for index = 1, #c do result[index + 1] = c[index] end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c
   if torch.is_tensor(coefficients) then
     if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -16825,6 +17103,20 @@ end
 
 function numlua.polynomial.polynomial.polymul(left, right)
   local prefix = "numlua.polynomial.polynomial.polymul"
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local a = numlua._poly_util.pairs(left, prefix)
+    local b = numlua._poly_util.pairs(right, prefix)
+    local result = {}
+    for index = 1, #a + #b - 1 do result[index] = { 0, 0 } end
+    for i = 1, #a do
+      for j = 1, #b do
+        local product = numlua._poly_util.multiply_pair(a[i], b[j])
+        local slot = result[i + j - 1]
+        slot[1], slot[2] = slot[1] + product[1], slot[2] + product[2]
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local function values(value)
     if torch.is_tensor(value) then
       if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -16853,6 +17145,37 @@ end
 
 function numlua.polynomial.polynomial.polydiv(left, right)
   local prefix = "numlua.polynomial.polynomial.polydiv"
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local a = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(left, prefix), 0)
+    local b = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(right, prefix), 0)
+    if #b == 1 and numlua._poly_util.is_zero_pair(b[1]) then
+      error(prefix .. ": division by zero", 2)
+    end
+    local remainder = {}
+    for index = 1, #a do remainder[index] = { a[index][1], a[index][2] } end
+    local quotient_count = math.max(0, #a - #b + 1)
+    local quotient = {}
+    for index = 1, quotient_count do quotient[index] = { 0, 0 } end
+    local divisor_lead = b[#b]
+    for degree = #a - #b, 0, -1 do
+      local index = degree + 1
+      local coefficient = numlua._poly_util.divide_pair(
+        remainder[index + #b - 1], divisor_lead)
+      quotient[index] = coefficient
+      for j = 1, #b do
+        local product = numlua._poly_util.multiply_pair(coefficient, b[j])
+        local slot = remainder[degree + j]
+        slot[1], slot[2] = slot[1] - product[1], slot[2] - product[2]
+      end
+    end
+    if #quotient == 0 then quotient[1] = { 0, 0 } end
+    return numlua._poly_util.tensor(
+        numlua._poly_util.trim_back(quotient, 0), true),
+      numlua._poly_util.tensor(
+        numlua._poly_util.trim_back(remainder, 0), true)
+  end
   local function values(value)
     if torch.is_tensor(value) then
       if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -16886,6 +17209,29 @@ end
 
 function numlua.polynomial.polynomial.polypow(coefficients, power, maxpower)
   local prefix = "numlua.polynomial.polynomial.polypow"
+  if numlua._poly_util.is_complex(coefficients) then
+    local _ = numlua._poly_util.pairs(coefficients, prefix)
+    if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+        power < 0 then
+      error(prefix .. ": power must be a non-negative integer", 2)
+    end
+    if maxpower == nil then maxpower = 16 end
+    if type(maxpower) ~= "number" or maxpower ~= maxpower or
+        maxpower % 1 ~= 0 or maxpower < 0 then
+      error(prefix .. ": maxpower must be a non-negative integer or nil", 2)
+    end
+    if power > maxpower then
+      error(prefix .. ": power is too large", 2)
+    end
+    local result = torch.complex(
+      torch.tensor({ 1 }, { dtype = "float64" }),
+      torch.tensor({ 0 }, { dtype = "float64" }))
+    local base = coefficients:to("complex128")
+    for _ = 1, power do
+      result = numlua.polynomial.polynomial.polymul(result, base)
+    end
+    return result
+  end
   local function values(value)
     if torch.is_tensor(value) then
       if value:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -16924,6 +17270,36 @@ end
 
 function numlua.polynomial.polynomial.polyder(coefficients, m, scl)
   local prefix = "numlua.polynomial.polynomial.polyder"
+  if numlua._poly_util.is_complex(coefficients) then
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for _ = 1, m do
+      if #c <= 1 then
+        c = { { 0, 0 } }
+      else
+        local result = {}
+        for index = 2, #c do
+          local degree = index - 1
+          result[index - 1] = {
+            c[index][1] * degree, c[index][2] * degree,
+          }
+        end
+        c = result
+      end
+      for index = 1, #c do
+        c[index][1] = c[index][1] * scl
+        c[index][2] = c[index][2] * scl
+      end
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local c
   if torch.is_tensor(coefficients) then
     if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -16963,6 +17339,63 @@ end
 
 function numlua.polynomial.polynomial.polyint(coefficients, m, k, lbnd, scl)
   local prefix = "numlua.polynomial.polynomial.polyint"
+  if numlua._poly_util.is_complex(coefficients) then
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    local constants = {}
+    if type(k) == "table" then
+      for index = 1, m do constants[index] = k[index] or 0 end
+    elseif k ~= nil then
+      if type(k) ~= "number" then
+        error(prefix .. ": k must be a number, table, or nil", 2)
+      end
+      for index = 1, m do constants[index] = k end
+    else
+      for index = 1, m do constants[index] = 0 end
+    end
+    for index = 1, m do
+      if type(constants[index]) ~= "number" then
+        error(prefix .. ": k entries must be numbers", 2)
+      end
+    end
+    lbnd = lbnd == nil and 0 or lbnd
+    if type(lbnd) ~= "number" then
+      error(prefix .. ": lbnd must be a number", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    local function evaluate(values, x)
+      local result = { 0, 0 }
+      for index = #values, 1, -1 do
+        result = {
+          result[1] * x + values[index][1],
+          result[2] * x + values[index][2],
+        }
+      end
+      return result
+    end
+    for step = 1, m do
+      local result = {}
+      for index = 1, #c + 1 do result[index] = { 0, 0 } end
+      for index = 1, #c do
+        result[index + 1] = { c[index][1] / index, c[index][2] / index }
+      end
+      c = result
+      for index = 1, #c do
+        c[index][1] = c[index][1] * scl
+        c[index][2] = c[index][2] * scl
+      end
+      local current = evaluate(c, lbnd)
+      c[1][1] = c[1][1] + constants[step] - current[1]
+      c[1][2] = c[1][2] - current[2]
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local function evaluate(c, x)
     local result = 0
     for index = #c, 1, -1 do result = result * x + c[index] end
@@ -17016,6 +17449,15 @@ end
 
 function numlua.polynomial.polynomial.polytrim(coefficients, tol)
   local prefix = "numlua.polynomial.polynomial.polytrim"
+  if numlua._poly_util.is_complex(coefficients) then
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    tol = tol == nil and 0 or tol
+    if type(tol) ~= "number" or tol < 0 then
+      error(prefix .. ": tol must be non-negative", 2)
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_back(c, tol), true)
+  end
   local c
   if torch.is_tensor(coefficients) then
     if coefficients:dim() ~= 1 then error(prefix .. ": coefficients must be 1-D", 2) end
@@ -17096,11 +17538,13 @@ function numlua.polynomial.polynomial.polyfromroots(roots)
 end
 
 function numlua.polynomial.polynomial.polyroots(coefficients)
-  local c = numlua.polynomial.polynomial.polytrim(coefficients, 0):totable()
-  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
-  local descending = {}
-  for index = #c, 1, -1 do descending[#descending + 1] = c[index] end
-  return numlua.roots(descending)
+  local trimmed = numlua.polynomial.polynomial.polytrim(coefficients, 0)
+  if trimmed:numel() < 2 then
+    return torch.tensor({},
+      { dtype = numlua._poly_util.is_complex(trimmed)
+        and "complex128" or "float64" })
+  end
+  return numlua.roots(numlua.flip(trimmed, 1))
 end
 
 function numlua.polynomial.polynomial.polycompanion(coefficients)

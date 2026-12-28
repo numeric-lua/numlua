@@ -738,29 +738,33 @@ shape `(degree+1, degree+1, columns)`).
 
 ### `numlua.roots(coefficients)`
 
-Returns the real roots of a descending-coefficient polynomial (tensor, table,
-or `poly1d`). Complex roots raise a `numlua.roots: complex roots are not
-supported` error.
+Returns the roots of a descending-coefficient polynomial (tensor, table, or
+`poly1d`). Real-coefficient polynomials with non-real roots return a complex
+tensor (`complex128`); complex coefficients are accepted as well, and purely
+real roots stay `float64`.
 
 ### `numlua.poly(roots)`
 
 Builds descending-degree `float64` coefficients for the monic polynomial with
-the given 1-D roots. An empty root sequence returns `{1}`.
+the given 1-D real roots, or `complex128` coefficients when roots are complex.
+An empty root sequence returns `{1}` (complex `{1}` for an empty complex
+tensor).
 
 ### `numlua.polyadd(left, right)`, `numlua.polysub`, `numlua.polymul`, `numlua.polydiv`
 
 Descending-coefficient polynomial arithmetic. `numlua.polyadd`/`numlua.polysub` align the
 leading degrees, `numlua.polymul` convolves coefficients, and `numlua.polydiv`
 returns quotient and remainder. Inputs are 1-D tensors, tables, or `poly1d`
-objects; results are `float64` and trim exact leading zeros. A zero divisor
-raises an error.
+objects; real results are `float64`, complex inputs return `complex128`, and
+results trim exact leading zeros. A zero divisor raises an error.
 
 ### `numlua.polyder(coefficients[, order])`, `numlua.polyint(coefficients[, constant])`
 
 Differentiate or integrate descending-degree coefficients (tensors, tables,
 or `poly1d` objects). `order` is a non-negative integer (default `1`);
 `constant` is the integration constant (default `0`). Results are `float64`
-with exact leading zeros trimmed.
+for real inputs or `complex128` for complex coefficients, with exact leading
+zeros trimmed.
 
 ### `numlua.poly1d(coefficients[, r[, variable]])`
 
@@ -947,8 +951,10 @@ Vandermonde matrix; `polyder`/`polyint` differentiate and integrate `m` times
 with optional scale and integration constants/lower bound;
 `polyline(off, scl)` builds a linear series, `polytrim(c[, tol])` drops
 trailing coefficients, `polyval`/`polyvalfromroots` preserve complex
-coefficients/points and promote to `complex128`, `polyfromroots` builds
-monomial coefficients from real roots, `polyroots` returns real roots, and `polycompanion` returns the standard companion matrix; `polyfit(x, y, deg[,
+coefficients/points and promote to `complex128`, `polyadd`/`polysub`/`polymul`/
+`polydiv`/`polypow`/`polymulx`/`polytrim`/`polyder`/`polyint` preserve complex
+coefficients as `complex128`, `polyfromroots` builds monomial coefficients from
+real roots, `polyroots` returns complex roots when needed, and `polycompanion` returns the standard companion matrix; `polyfit(x, y, deg[,
 options])` fits with optional `w`/`rcond`/`full` (`full=true` returns
 coefficients plus residuals, rank, singular values, and rcond); and `poly2cheb`/`cheb2poly` convert
 between power and Chebyshev bases. Results are `float64`. Basis constants

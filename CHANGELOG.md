@@ -28,10 +28,12 @@
   polynomial polyval/polyvalfromroots.
 - Add complex evaluation support to Chebyshev/Legendre/Hermite/HermiteE/
   Laguerre `*val` helpers.
+- Support complex roots and complex coefficient arithmetic in legacy and
+  power-basis polynomial helpers.
 
 ### Tests
 
-- 1896 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1901 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -46,7 +48,8 @@
   `test_complex_nan_unique.lua` covers complex NaN ops and unique/set helpers;
   `test_complex_misc_more.lua` covers complex sort/search/cov helpers;
   `test_complex_poly_bin_lex.lua` covers complex lexsort/bincount/polyfit/polyval;
-  `test_polynomial_complex_eval.lua` covers complex basis evaluations.
+  `test_polynomial_complex_eval.lua` covers complex basis evaluations;
+  `test_complex_poly_roots_arith.lua` covers complex roots/arithmetic.
 
 ## [0.32.0] — 2026-12-26
 
