@@ -6765,6 +6765,25 @@ function numlua._poly_util.pairs(value, prefix)
   return items, complex
 end
 
+function numlua._poly_util.add_scaled(result, slot, pair, scale)
+  local target = result[slot]
+  target[1] = target[1] + pair[1] * scale
+  target[2] = target[2] + pair[2] * scale
+end
+
+function numlua._poly_util.scale_all(items, scale)
+  for index = 1, #items do
+    items[index][1] = items[index][1] * scale
+    items[index][2] = items[index][2] * scale
+  end
+end
+
+function numlua._poly_util.eval_at(val_fn, point, items)
+  local tensor = numlua._poly_util.tensor(items, true)
+  local result = val_fn(point, tensor)
+  return { result:real():item(), result:imag():item() }
+end
+
 function numlua._poly_util.binary(left, right, prefix, subtract)
   if not (numlua._poly_util.is_complex(left) or
       numlua._poly_util.is_complex(right)) then
@@ -11917,6 +11936,63 @@ local function cheb_integrate_once(coefficients)
 end
 
 function cheb_api.chebint(coefficients, m, k, lbnd, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.chebyshev.chebint"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    local constants = {}
+    if type(k) == "table" then
+      for index = 1, m do constants[index] = k[index] or 0 end
+    elseif k ~= nil then
+      if type(k) ~= "number" then
+        error(prefix .. ": k must be a number, table, or nil", 2)
+      end
+      for index = 1, m do constants[index] = k end
+    else
+      for index = 1, m do constants[index] = 0 end
+    end
+    for index = 1, m do
+      if type(constants[index]) ~= "number" then
+        error(prefix .. ": k entries must be numbers", 2)
+      end
+    end
+    lbnd = lbnd == nil and 0 or lbnd
+    if type(lbnd) ~= "number" then
+      error(prefix .. ": lbnd must be a number", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for step = 1, m do
+      local result = {}
+      for index = 1, #c + 1 do result[index] = { 0, 0 } end
+      for index = 1, #c do
+        local degree = index - 1
+        local value = c[index]
+        if degree == 0 then
+          numlua._poly_util.add_scaled(result, 2, value, 1)
+        elseif degree == 1 then
+          numlua._poly_util.add_scaled(result, 3, value, 0.25)
+          numlua._poly_util.add_scaled(result, 1, value, 0.25)
+        else
+          numlua._poly_util.add_scaled(result, degree + 2, value,
+            1 / (2 * (degree + 1)))
+          numlua._poly_util.add_scaled(result, degree, value,
+            -1 / (2 * (degree - 1)))
+        end
+      end
+      c = result
+      numlua._poly_util.scale_all(c, scl)
+      local current = numlua._poly_util.eval_at(cheb_api.chebval, lbnd, c)
+      c[1][1] = c[1][1] + constants[step] - current[1]
+      c[1][2] = c[1][2] - current[2]
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local c = cheb_values(coefficients, "chebint")
   m = m == nil and 1 or m
   if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
@@ -12138,6 +12214,45 @@ local function cheb_derivative(c)
 end
 
 function cheb_api.chebder(coefficients, m, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.chebyshev.chebder"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    local function derivative(values)
+      if #values <= 1 then return { { 0, 0 } } end
+      local result = {}
+      for index = 1, #values - 1 do result[index] = { 0, 0 } end
+      for index = 2, #values do
+        local degree = index - 1
+        local value = values[index]
+        if degree == 1 then
+          numlua._poly_util.add_scaled(result, 1, value, 1)
+        elseif degree % 2 == 1 then
+          numlua._poly_util.add_scaled(result, 1, value, degree)
+          for target = 2, degree - 1, 2 do
+            numlua._poly_util.add_scaled(result, target + 1, value,
+              2 * degree)
+          end
+        else
+          for target = 1, degree - 1, 2 do
+            numlua._poly_util.add_scaled(result, target + 1, value,
+              2 * degree)
+          end
+        end
+      end
+      return result
+    end
+    for _ = 1, m do c = derivative(c) end
+    numlua._poly_util.scale_all(c, scl)
+    return numlua._poly_util.tensor(c, true)
+  end
   local c = cheb_values(coefficients, "chebder")
   m = m == nil and 1 or m
   if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
@@ -13578,6 +13693,37 @@ local function leg_eval_scalar(coefficients, x)
 end
 
 function leg_api.legder(coefficients, m, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.legendre.legder"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for _ = 1, m do
+      if #c <= 1 then
+        c = { { 0, 0 } }
+      else
+        local result = {}
+        for index = 1, #c - 1 do result[index] = { 0, 0 } end
+        for index = 2, #c do
+          local degree = index - 1
+          local coefficient = c[index]
+          for target = degree - 1, 0, -2 do
+            numlua._poly_util.add_scaled(result, target + 1, coefficient,
+              2 * target + 1)
+          end
+        end
+        c = result
+      end
+      numlua._poly_util.scale_all(c, scl)
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local c = leg_values(coefficients, "legder")
   m = m == nil and 1 or m
   if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
@@ -13627,6 +13773,61 @@ local function leg_integrate_once(coefficients)
 end
 
 function leg_api.legint(coefficients, m, k, lbnd, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.legendre.legint"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    local constants = {}
+    if type(k) == "table" then
+      for index = 1, m do constants[index] = k[index] or 0 end
+    elseif k ~= nil then
+      if type(k) ~= "number" then
+        error(prefix .. ": k must be a number, table, or nil", 2)
+      end
+      for index = 1, m do constants[index] = k end
+    else
+      for index = 1, m do constants[index] = 0 end
+    end
+    for index = 1, m do
+      if type(constants[index]) ~= "number" then
+        error(prefix .. ": k entries must be numbers", 2)
+      end
+    end
+    lbnd = lbnd == nil and 0 or lbnd
+    if type(lbnd) ~= "number" then
+      error(prefix .. ": lbnd must be a number", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for step = 1, m do
+      local result = {}
+      for index = 1, #c + 1 do result[index] = { 0, 0 } end
+      for index = 1, #c do
+        local degree = index - 1
+        local coefficient = c[index]
+        if degree == 0 then
+          numlua._poly_util.add_scaled(result, 2, coefficient, 1)
+        else
+          local denominator = 2 * degree + 1
+          numlua._poly_util.add_scaled(result, degree + 2, coefficient,
+            1 / denominator)
+          numlua._poly_util.add_scaled(result, degree, coefficient,
+            -1 / denominator)
+        end
+      end
+      c = result
+      numlua._poly_util.scale_all(c, scl)
+      local current = numlua._poly_util.eval_at(leg_api.legval, lbnd, c)
+      c[1][1] = c[1][1] + constants[step] - current[1]
+      c[1][2] = c[1][2] - current[2]
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local c = leg_values(coefficients, "legint")
   m = m == nil and 1 or m
   if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
@@ -13990,6 +14191,34 @@ function numlua.polynomial.hermite.hermvander(x, degree)
 end
 
 function numlua.polynomial.hermite.hermder(coefficients, m, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite.hermder"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for _ = 1, m do
+      if #c <= 1 then
+        c = { { 0, 0 } }
+      else
+        local result = {}
+        for index = 1, #c - 1 do result[index] = { 0, 0 } end
+        for index = 2, #c do
+          local degree = index - 1
+          numlua._poly_util.add_scaled(result, index - 1, c[index],
+            2 * degree)
+        end
+        c = result
+      end
+      numlua._poly_util.scale_all(c, scl)
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local prefix = "numlua.polynomial.hermite.hermder"
   local function values(value)
     if torch.is_tensor(value) then
@@ -14033,6 +14262,54 @@ function numlua.polynomial.hermite.hermder(coefficients, m, scl)
 end
 
 function numlua.polynomial.hermite.hermint(coefficients, m, k, lbnd, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite.hermint"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    local constants = {}
+    if type(k) == "table" then
+      for index = 1, m do constants[index] = k[index] or 0 end
+    elseif k ~= nil then
+      if type(k) ~= "number" then
+        error(prefix .. ": k must be a number, table, or nil", 2)
+      end
+      for index = 1, m do constants[index] = k end
+    else
+      for index = 1, m do constants[index] = 0 end
+    end
+    for index = 1, m do
+      if type(constants[index]) ~= "number" then
+        error(prefix .. ": k entries must be numbers", 2)
+      end
+    end
+    lbnd = lbnd == nil and 0 or lbnd
+    if type(lbnd) ~= "number" then
+      error(prefix .. ": lbnd must be a number", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for step = 1, m do
+      local result = {}
+      for index = 1, #c + 1 do result[index] = { 0, 0 } end
+      for index = 1, #c do
+        local degree = index - 1
+        numlua._poly_util.add_scaled(result, degree + 2, c[index],
+          1 / (2 * (degree + 1)))
+      end
+      c = result
+      numlua._poly_util.scale_all(c, scl)
+      local current = numlua._poly_util.eval_at(
+        numlua.polynomial.hermite.hermval, lbnd, c)
+      c[1][1] = c[1][1] + constants[step] - current[1]
+      c[1][2] = c[1][2] - current[2]
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local prefix = "numlua.polynomial.hermite.hermint"
   local function values(value)
     if torch.is_tensor(value) then
@@ -15142,6 +15419,36 @@ function numlua.polynomial.laguerre.lagtrim(coefficients, tol)
 end
 
 function numlua.polynomial.laguerre.lagder(coefficients, m, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.laguerre.lagder"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for _ = 1, m do
+      if #c <= 1 then
+        c = { { 0, 0 } }
+      else
+        local result = {}
+        for index = 1, #c - 1 do result[index] = { 0, 0 } end
+        for index = 2, #c do
+          local coefficient = c[index]
+          for target = 1, index - 1 do
+            numlua._poly_util.add_scaled(result, target, coefficient, -1)
+          end
+        end
+        c = result
+      end
+      numlua._poly_util.scale_all(c, scl)
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local prefix = "numlua.polynomial.laguerre.lagder"
   local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
   m = m == nil and 1 or m
@@ -15170,6 +15477,60 @@ function numlua.polynomial.laguerre.lagder(coefficients, m, scl)
 end
 
 function numlua.polynomial.laguerre.lagint(coefficients, m, k, lbnd, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.laguerre.lagint"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    local constants = {}
+    if type(k) == "table" then
+      for index = 1, m do constants[index] = k[index] or 0 end
+    elseif k ~= nil then
+      if type(k) ~= "number" then
+        error(prefix .. ": k must be a number, table, or nil", 2)
+      end
+      for index = 1, m do constants[index] = k end
+    else
+      for index = 1, m do constants[index] = 0 end
+    end
+    for index = 1, m do
+      if type(constants[index]) ~= "number" then
+        error(prefix .. ": k entries must be numbers", 2)
+      end
+    end
+    lbnd = lbnd == nil and 0 or lbnd
+    if type(lbnd) ~= "number" then
+      error(prefix .. ": lbnd must be a number", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for step = 1, m do
+      local length = #c
+      local result = {}
+      for index = 1, length + 1 do result[index] = { 0, 0 } end
+      local suffix = { 0, 0 }
+      for degree = length - 1, 0, -1 do
+        local value = {
+          -c[degree + 1][1] - suffix[1],
+          -c[degree + 1][2] - suffix[2],
+        }
+        result[degree + 2] = value
+        suffix = { suffix[1] + value[1], suffix[2] + value[2] }
+      end
+      c = result
+      numlua._poly_util.scale_all(c, scl)
+      local current = numlua._poly_util.eval_at(
+        numlua.polynomial.laguerre.lagval, lbnd, c)
+      c[1][1] = c[1][1] + constants[step] - current[1]
+      c[1][2] = c[1][2] - current[2]
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local prefix = "numlua.polynomial.laguerre.lagint"
   local function evaluate(c, x)
     local p0, result = 1, c[1]
@@ -16214,6 +16575,34 @@ function numlua.polynomial.hermite_e.hermetrim(coefficients, tol)
 end
 
 function numlua.polynomial.hermite_e.hermeder(coefficients, m, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite_e.hermeder"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for _ = 1, m do
+      if #c <= 1 then
+        c = { { 0, 0 } }
+      else
+        local result = {}
+        for index = 1, #c - 1 do result[index] = { 0, 0 } end
+        for index = 2, #c do
+          local degree = index - 1
+          numlua._poly_util.add_scaled(result, index - 1, c[index], degree)
+        end
+        c = result
+      end
+      numlua._poly_util.scale_all(c, scl)
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local prefix = "numlua.polynomial.hermite_e.hermeder"
   local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
   m = m == nil and 1 or m
@@ -16240,6 +16629,55 @@ function numlua.polynomial.hermite_e.hermeder(coefficients, m, scl)
 end
 
 function numlua.polynomial.hermite_e.hermeint(coefficients, m, k, lbnd, scl)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite_e.hermeint"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    m = m == nil and 1 or m
+    if type(m) ~= "number" or m ~= m or m % 1 ~= 0 or m < 0 then
+      error(prefix .. ": m must be a non-negative integer", 2)
+    end
+    local constants = {}
+    if type(k) == "table" then
+      for index = 1, m do constants[index] = k[index] or 0 end
+    elseif k ~= nil then
+      if type(k) ~= "number" then
+        error(prefix .. ": k must be a number, table, or nil", 2)
+      end
+      for index = 1, m do constants[index] = k end
+    else
+      for index = 1, m do constants[index] = 0 end
+    end
+    for index = 1, m do
+      if type(constants[index]) ~= "number" then
+        error(prefix .. ": k entries must be numbers", 2)
+      end
+    end
+    lbnd = lbnd == nil and 0 or lbnd
+    if type(lbnd) ~= "number" then
+      error(prefix .. ": lbnd must be a number", 2)
+    end
+    scl = scl == nil and 1 or scl
+    if type(scl) ~= "number" then
+      error(prefix .. ": scl must be a number", 2)
+    end
+    for step = 1, m do
+      local result = {}
+      for index = 1, #c + 1 do result[index] = { 0, 0 } end
+      for index = 1, #c do
+        local degree = index - 1
+        numlua._poly_util.add_scaled(result, degree + 2, c[index],
+          1 / (degree + 1))
+      end
+      c = result
+      numlua._poly_util.scale_all(c, scl)
+      local current = numlua._poly_util.eval_at(
+        numlua.polynomial.hermite_e.hermeval, lbnd, c)
+      c[1][1] = c[1][1] + constants[step] - current[1]
+      c[1][2] = c[1][2] - current[2]
+    end
+    return numlua._poly_util.tensor(c, true)
+  end
   local prefix = "numlua.polynomial.hermite_e.hermeint"
   local function evaluate(c, x)
     local p0, result = 1, c[1]

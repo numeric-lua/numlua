@@ -32,10 +32,12 @@
   power-basis polynomial helpers.
 - Add complex add/sub/trim/mulx support to Chebyshev/Legendre/Hermite/
   HermiteE/Laguerre basis helpers.
+- Add complex derivative/integral support to Chebyshev/Legendre/Hermite/
+  HermiteE/Laguerre basis helpers.
 
 ### Tests
 
-- 1906 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1911 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -52,7 +54,8 @@
   `test_complex_poly_bin_lex.lua` covers complex lexsort/bincount/polyfit/polyval;
   `test_polynomial_complex_eval.lua` covers complex basis evaluations;
   `test_complex_poly_roots_arith.lua` covers complex roots/arithmetic;
-  `test_polynomial_basis_complex_arith.lua` covers basis add/sub/trim/mulx.
+  `test_polynomial_basis_complex_arith.lua` covers basis add/sub/trim/mulx;
+  `test_polynomial_basis_complex_calc.lua` covers basis der/int.
 
 ## [0.32.0] — 2026-12-26
 
