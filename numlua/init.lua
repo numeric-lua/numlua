@@ -6765,6 +6765,44 @@ function numlua._poly_util.pairs(value, prefix)
   return items, complex
 end
 
+function numlua._poly_util.mulx_pairs(kind, c)
+  if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
+    return { { 0, 0 } }
+  end
+  local result = {}
+  for index = 1, #c + 1 do result[index] = { 0, 0 } end
+  local function add(slot, value, scale)
+    numlua._poly_util.add_scaled(result, slot, value, scale)
+  end
+  for index = 1, #c do
+    local degree = index - 1
+    local value = c[index]
+    if kind == "cheb" then
+      if degree == 0 then add(2, value, 1)
+      else add(index + 1, value, 0.5); add(index - 1, value, 0.5) end
+    elseif kind == "leg" then
+      if degree == 0 then
+        add(2, value, 1)
+      else
+        local denominator = 2 * degree + 1
+        add(degree + 2, value, (degree + 1) / denominator)
+        add(degree, value, degree / denominator)
+      end
+    elseif kind == "herm" then
+      add(degree + 2, value, 0.5)
+      if degree >= 1 then add(degree, value, degree) end
+    elseif kind == "herme" then
+      add(degree + 2, value, 1)
+      if degree >= 1 then add(degree, value, degree) end
+    elseif kind == "lag" then
+      add(degree + 1, value, 2 * degree + 1)
+      add(degree + 2, value, -(degree + 1))
+      if degree >= 1 then add(degree, value, -degree) end
+    end
+  end
+  return result
+end
+
 function numlua._poly_util.add_scaled(result, slot, pair, scale)
   local target = result[slot]
   target[1] = target[1] + pair[1] * scale
@@ -12067,6 +12105,68 @@ local function cheb_mul_lists(a, b)
 end
 
 function cheb_api.chebdiv(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.chebyshev.chebdiv"
+    local a = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(left, prefix), 1e-14)
+    local b = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(right, prefix), 1e-14)
+    local max_abs = 0
+    for index = 1, #b do
+      max_abs = math.max(max_abs,
+        math.sqrt(b[index][1] ^ 2 + b[index][2] ^ 2))
+    end
+    if max_abs == 0 then error(prefix .. ": division by zero", 2) end
+    if #b == 1 then
+      local quotient = {}
+      for index = 1, #a do
+        quotient[index] = numlua._poly_util.divide_pair(a[index], b[1])
+      end
+      return numlua._poly_util.tensor(quotient, true),
+        numlua._poly_util.tensor({ { 0, 0 } }, true)
+    end
+    local function mul_lists(x, y)
+      local out = {}
+      for index = 1, #x + #y - 1 do out[index] = { 0, 0 } end
+      for i = 1, #x do
+        for j = 1, #y do
+          local term = numlua._poly_util.multiply_pair(x[i], y[j])
+          numlua._poly_util.add_scaled(out, i + j - 1, term, 0.5)
+          numlua._poly_util.add_scaled(out, math.abs(i - j) + 1, term, 0.5)
+        end
+      end
+      return out
+    end
+    local numerator = {}
+    for index = 1, #a do numerator[index] = { a[index][1], a[index][2] } end
+    local quotient = {}
+    for index = 1, math.max(1, #a - #b + 1) do quotient[index] = { 0, 0 } end
+    while #numerator >= #b do
+      numerator = numlua._poly_util.trim_back(numerator, 1e-12)
+      if #numerator < #b then break end
+      local m, n = #numerator - 1, #b - 1
+      local qdeg = m - n
+      local factor = numlua._poly_util.divide_pair(numerator[#numerator], b[#b])
+      local scalar = qdeg == 0 and 1 or 2
+      factor = { factor[1] * scalar, factor[2] * scalar }
+      local qslot = quotient[qdeg + 1]
+      qslot[1], qslot[2] = qslot[1] + factor[1], qslot[2] + factor[2]
+      local term = {}
+      for index = 1, qdeg + 1 do term[index] = { 0, 0 } end
+      term[qdeg + 1] = factor
+      local product = mul_lists(term, b)
+      for index = 1, #product do
+        if numerator[index] == nil then numerator[index] = { 0, 0 } end
+        numerator[index][1] = numerator[index][1] - product[index][1]
+        numerator[index][2] = numerator[index][2] - product[index][2]
+      end
+      numerator = numlua._poly_util.trim_back(numerator, 1e-12)
+    end
+    local remainder = numlua._poly_util.trim_back(numerator, 1e-12)
+    quotient = numlua._poly_util.trim_back(quotient, 1e-12)
+    return numlua._poly_util.tensor(quotient, true),
+      numlua._poly_util.tensor(remainder, true)
+  end
   local a = cheb_trim_values(cheb_values(left, "chebdiv"), 1e-14)
   local b = cheb_trim_values(cheb_values(right, "chebdiv"), 1e-14)
   local max_abs = 0
@@ -12109,6 +12209,24 @@ function cheb_api.chebdiv(left, right)
 end
 
 function cheb_api.chebpow(coefficients, power, maxpower)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.chebyshev.chebpow"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+        power < 0 then
+      error(prefix .. ": power must be a non-negative integer", 2)
+    end
+    if maxpower == nil then maxpower = 16 end
+    if type(maxpower) ~= "number" or maxpower ~= maxpower or
+        maxpower % 1 ~= 0 or maxpower < 0 then
+      error(prefix .. ": maxpower must be a non-negative integer or nil", 2)
+    end
+    if power > maxpower then error(prefix .. ": power is too large", 2) end
+    local result = numlua._poly_util.tensor({ { 1, 0 } }, true)
+    local base = numlua._poly_util.tensor(c, true)
+    for _ = 1, power do result = cheb_api.chebmul(result, base) end
+    return result
+  end
   local c = cheb_values(coefficients, "chebpow")
   if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
       power < 0 then
@@ -12175,6 +12293,21 @@ function cheb_api.chebsub(left, right)
 end
 
 function cheb_api.chebmul(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.chebyshev.chebmul"
+    local a = numlua._poly_util.pairs(left, prefix)
+    local b = numlua._poly_util.pairs(right, prefix)
+    local result = {}
+    for index = 1, #a + #b - 1 do result[index] = { 0, 0 } end
+    for i = 1, #a do
+      for j = 1, #b do
+        local term = numlua._poly_util.multiply_pair(a[i], b[j])
+        numlua._poly_util.add_scaled(result, i + j - 1, term, 0.5)
+        numlua._poly_util.add_scaled(result, math.abs(i - j) + 1, term, 0.5)
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local a = cheb_values(left, "chebmul")
   local b = cheb_values(right, "chebmul")
   local result = {}
@@ -12830,6 +12963,38 @@ function cheb_api.chebvander3d(x, y, z, degrees)
 end
 
 function cheb_api.cheb2poly(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.chebyshev.cheb2poly"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local previous_previous, previous = { 1 }, { 0, 1 }
+    local result = {}
+    for index = 1, #c do
+      local degree = index - 1
+      local polynomial
+      if degree == 0 then polynomial = { 1 }
+      elseif degree == 1 then polynomial = { 0, 1 }
+      else
+        polynomial = {}
+        for position = 1, #previous + 1 do polynomial[position] = 0 end
+        for position = 1, #previous do
+          polynomial[position + 1] = polynomial[position + 1] +
+            2 * previous[position]
+        end
+        for position = 1, #previous_previous do
+          polynomial[position] = polynomial[position] -
+            previous_previous[position]
+        end
+        previous_previous, previous = previous, polynomial
+      end
+      for position = 1, #polynomial do
+        if result[position] == nil then result[position] = { 0, 0 } end
+        numlua._poly_util.add_scaled(result, position, c[index],
+          polynomial[position])
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c = cheb_trim_values(cheb_values(coefficients, "cheb2poly"), 0)
   local values = {}
   for index = 1, #c do values[index] = c[index] end
@@ -12838,6 +13003,20 @@ function cheb_api.cheb2poly(coefficients)
 end
 
 function cheb_api.poly2cheb(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.chebyshev.poly2cheb"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local result = { { 0, 0 } }
+    for index = #c, 1, -1 do
+      result = numlua._poly_util.mulx_pairs("cheb", result)
+      result[1] = {
+        result[1][1] + c[index][1], result[1][2] + c[index][2],
+      }
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_back(result, 1e-14), true)
+  end
   local c = cheb_trim_values(cheb_values(coefficients, "poly2cheb"), 0)
   local result = { 0 }
   for index = #c, 1, -1 do
@@ -13218,6 +13397,20 @@ function leg_api.legfit(x, y, degree, options)
 end
 
 function leg_api.poly2leg(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.legendre.poly2leg"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local result = { { 0, 0 } }
+    for index = #c, 1, -1 do
+      result = numlua._poly_util.mulx_pairs("leg", result)
+      result[1] = {
+        result[1][1] + c[index][1], result[1][2] + c[index][2],
+      }
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_back(result, 1e-14), true)
+  end
   local c = leg_trim_values(leg_values(coefficients, "poly2leg"), 0)
   local result = { 0 }
   for index = #c, 1, -1 do
@@ -13229,6 +13422,38 @@ function leg_api.poly2leg(coefficients)
 end
 
 function leg_api.leg2poly(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.legendre.leg2poly"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local previous_previous, previous = { 1 }, { 0, 1 }
+    local result = {}
+    for index = 1, #c do
+      local degree = index - 1
+      local polynomial
+      if degree == 0 then polynomial = { 1 }
+      elseif degree == 1 then polynomial = { 0, 1 }
+      else
+        polynomial = {}
+        for position = 1, #previous + 1 do polynomial[position] = 0 end
+        for position = 1, #previous do
+          polynomial[position + 1] = polynomial[position + 1] +
+            (2 * degree - 1) * previous[position] / degree
+        end
+        for position = 1, #previous_previous do
+          polynomial[position] = polynomial[position] -
+            (degree - 1) * previous_previous[position] / degree
+        end
+        previous_previous, previous = previous, polynomial
+      end
+      for position = 1, #polynomial do
+        if result[position] == nil then result[position] = { 0, 0 } end
+        numlua._poly_util.add_scaled(result, position, c[index],
+          polynomial[position])
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c = leg_trim_values(leg_values(coefficients, "leg2poly"), 0)
   local previous_previous = { 1 }
   local previous = { 0, 1 }
@@ -13892,6 +14117,24 @@ function leg_api.legtrim(coefficients, tol)
 end
 
 function leg_api.legmul(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.legendre.mul"
+    local a = leg_api.leg2poly(left)
+    local b = leg_api.leg2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pa = numlua._poly_util.pairs(a, prefix)
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local result = {}
+    for index = 1, #pa + #pb - 1 do result[index] = { 0, 0 } end
+    for i = 1, #pa do
+      for j = 1, #pb do
+        local product = numlua._poly_util.multiply_pair(pa[i], pb[j])
+        numlua._poly_util.add_scaled(result, i + j - 1, product, 1)
+      end
+    end
+    return leg_api.poly2leg(numlua._poly_util.tensor(result, true))
+  end
   local a = leg_api.leg2poly(left):totable()
   local b = leg_api.leg2poly(right):totable()
   local result = {}
@@ -13905,6 +14148,26 @@ function leg_api.legmul(left, right)
 end
 
 function leg_api.legdiv(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.legendre.div"
+    local a = leg_api.leg2poly(left)
+    local b = leg_api.leg2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local nonzero = false
+    for index = 1, #pb do
+      if not numlua._poly_util.is_zero_pair(pb[index]) then
+        nonzero = true
+        break
+      end
+    end
+    if not nonzero then error(prefix .. ": division by zero", 2) end
+    local quotient, remainder = numlua.polydiv(
+      numlua.flip(a, 1), numlua.flip(b, 1))
+    return leg_api.poly2leg(numlua.flip(quotient, 1)),
+      leg_api.poly2leg(numlua.flip(remainder, 1))
+  end
   local a = leg_api.leg2poly(left):totable()
   local b = leg_api.leg2poly(right):totable()
   local nonzero = false
@@ -13925,6 +14188,24 @@ function leg_api.legdiv(left, right)
 end
 
 function leg_api.legpow(coefficients, power, maxpower)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.legendre.pow"
+    local _ = numlua._poly_util.pairs(coefficients, prefix)
+    if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+        power < 0 then
+      error(prefix .. ": power must be a non-negative integer", 2)
+    end
+    if maxpower == nil then maxpower = 16 end
+    if type(maxpower) ~= "number" or maxpower ~= maxpower or
+        maxpower % 1 ~= 0 or maxpower < 0 then
+      error(prefix .. ": maxpower must be a non-negative integer or nil", 2)
+    end
+    if power > maxpower then error(prefix .. ": power is too large", 2) end
+    local result = numlua._poly_util.tensor({ { 1, 0 } }, true)
+    local base = coefficients:to("complex128")
+    for _ = 1, power do result = leg_api.legmul(result, base) end
+    return result
+  end
   local c = leg_values(coefficients, "legpow")
   if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
       power < 0 then
@@ -14431,6 +14712,21 @@ numlua.polynomial.hermite.hermone = torch.tensor({ 1 }, { dtype = "float64" })
 numlua.polynomial.hermite.hermx = torch.tensor({ 0, 0.5 }, { dtype = "float64" })
 
 function numlua.polynomial.hermite.poly2herm(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite.poly2herm"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local result = { { 0, 0 } }
+    for index = #c, 1, -1 do
+      result = numlua._poly_util.mulx_pairs("herm", result)
+      result[1] = {
+        result[1][1] + c[index][1], result[1][2] + c[index][2],
+      }
+    end
+    local trimmed = numlua._poly_util.trim_back(result, 1e-14)
+    if #trimmed == 0 then error(prefix .. ": empty result", 2) end
+    return numlua._poly_util.tensor(trimmed, true)
+  end
   local prefix = "numlua.polynomial.hermite.poly2herm"
   local c = numlua.polynomial.hermite.hermtrim(coefficients, 0):totable()
   local result = { 0 }
@@ -14444,6 +14740,38 @@ function numlua.polynomial.hermite.poly2herm(coefficients)
 end
 
 function numlua.polynomial.hermite.herm2poly(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite.herm2poly"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local previous_previous, previous = { 1 }, { 0, 2 }
+    local result = {}
+    for index = 1, #c do
+      local degree = index - 1
+      local polynomial
+      if degree == 0 then polynomial = { 1 }
+      elseif degree == 1 then polynomial = { 0, 2 }
+      else
+        polynomial = {}
+        for position = 1, #previous + 1 do polynomial[position] = 0 end
+        for position = 1, #previous do
+          polynomial[position + 1] = polynomial[position + 1] +
+            2 * previous[position]
+        end
+        for position = 1, #previous_previous do
+          polynomial[position] = polynomial[position] -
+            2 * (degree - 1) * previous_previous[position]
+        end
+        previous_previous, previous = previous, polynomial
+      end
+      for position = 1, #polynomial do
+        if result[position] == nil then result[position] = { 0, 0 } end
+        numlua._poly_util.add_scaled(result, position, c[index],
+          polynomial[position])
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c = numlua.polynomial.hermite.hermtrim(coefficients, 0):totable()
   local previous_previous = { 1 }
   local previous = { 0, 2 }
@@ -14476,6 +14804,24 @@ function numlua.polynomial.hermite.herm2poly(coefficients)
 end
 
 function numlua.polynomial.hermite.hermmul(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.hermite.mul"
+    local a = numlua.polynomial.hermite.herm2poly(left)
+    local b = numlua.polynomial.hermite.herm2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pa = numlua._poly_util.pairs(a, prefix)
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local result = {}
+    for index = 1, #pa + #pb - 1 do result[index] = { 0, 0 } end
+    for i = 1, #pa do
+      for j = 1, #pb do
+        local product = numlua._poly_util.multiply_pair(pa[i], pb[j])
+        numlua._poly_util.add_scaled(result, i + j - 1, product, 1)
+      end
+    end
+    return numlua.polynomial.hermite.poly2herm(numlua._poly_util.tensor(result, true))
+  end
   local a = numlua.polynomial.hermite.herm2poly(left):totable()
   local b = numlua.polynomial.hermite.herm2poly(right):totable()
   local result = {}
@@ -14489,6 +14835,26 @@ function numlua.polynomial.hermite.hermmul(left, right)
 end
 
 function numlua.polynomial.hermite.hermdiv(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.hermite.div"
+    local a = numlua.polynomial.hermite.herm2poly(left)
+    local b = numlua.polynomial.hermite.herm2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local nonzero = false
+    for index = 1, #pb do
+      if not numlua._poly_util.is_zero_pair(pb[index]) then
+        nonzero = true
+        break
+      end
+    end
+    if not nonzero then error(prefix .. ": division by zero", 2) end
+    local quotient, remainder = numlua.polydiv(
+      numlua.flip(a, 1), numlua.flip(b, 1))
+    return numlua.polynomial.hermite.poly2herm(numlua.flip(quotient, 1)),
+      numlua.polynomial.hermite.poly2herm(numlua.flip(remainder, 1))
+  end
   local a = numlua.polynomial.hermite.herm2poly(left):totable()
   local b = numlua.polynomial.hermite.herm2poly(right):totable()
   local nonzero = false
@@ -14509,6 +14875,24 @@ function numlua.polynomial.hermite.hermdiv(left, right)
 end
 
 function numlua.polynomial.hermite.hermpow(coefficients, power, maxpower)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite.pow"
+    local _ = numlua._poly_util.pairs(coefficients, prefix)
+    if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+        power < 0 then
+      error(prefix .. ": power must be a non-negative integer", 2)
+    end
+    if maxpower == nil then maxpower = 16 end
+    if type(maxpower) ~= "number" or maxpower ~= maxpower or
+        maxpower % 1 ~= 0 or maxpower < 0 then
+      error(prefix .. ": maxpower must be a non-negative integer or nil", 2)
+    end
+    if power > maxpower then error(prefix .. ": power is too large", 2) end
+    local result = numlua._poly_util.tensor({ { 1, 0 } }, true)
+    local base = coefficients:to("complex128")
+    for _ = 1, power do result = numlua.polynomial.hermite.hermmul(result, base) end
+    return result
+  end
   local c = numlua.polynomial.hermite.hermtrim(coefficients, 0):totable()
   if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
       power < 0 then
@@ -15606,6 +15990,20 @@ numlua.polynomial.laguerre.lagone = torch.tensor({ 1 }, { dtype = "float64" })
 numlua.polynomial.laguerre.lagx = torch.tensor({ 1, -1 }, { dtype = "float64" })
 
 function numlua.polynomial.laguerre.poly2lag(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.laguerre.poly2lag"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local result = { { 0, 0 } }
+    for index = #c, 1, -1 do
+      result = numlua._poly_util.mulx_pairs("lag", result)
+      result[1] = {
+        result[1][1] + c[index][1], result[1][2] + c[index][2],
+      }
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_back(result, 1e-14), true)
+  end
   local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
   local result = { 0 }
   for index = #c, 1, -1 do
@@ -15616,6 +16014,40 @@ function numlua.polynomial.laguerre.poly2lag(coefficients)
 end
 
 function numlua.polynomial.laguerre.lag2poly(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.laguerre.lag2poly"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local previous_previous, previous = { 1 }, { 1, -1 }
+    local result = {}
+    for index = 1, #c do
+      local degree = index - 1
+      local polynomial
+      if degree == 0 then polynomial = { 1 }
+      elseif degree == 1 then polynomial = { 1, -1 }
+      else
+        polynomial = {}
+        for position = 1, #previous + 1 do polynomial[position] = 0 end
+        for position = 1, #previous do
+          polynomial[position] = polynomial[position] +
+            (2 * degree - 1) * previous[position] / degree
+          polynomial[position + 1] = polynomial[position + 1] -
+            previous[position] / degree
+        end
+        for position = 1, #previous_previous do
+          polynomial[position] = polynomial[position] -
+            (degree - 1) * previous_previous[position] / degree
+        end
+        previous_previous, previous = previous, polynomial
+      end
+      for position = 1, #polynomial do
+        if result[position] == nil then result[position] = { 0, 0 } end
+        numlua._poly_util.add_scaled(result, position, c[index],
+          polynomial[position])
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
   local previous_previous = { 1 }
   local previous = { 1, -1 }
@@ -15650,6 +16082,24 @@ function numlua.polynomial.laguerre.lag2poly(coefficients)
 end
 
 function numlua.polynomial.laguerre.lagmul(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.laguerre.mul"
+    local a = numlua.polynomial.laguerre.lag2poly(left)
+    local b = numlua.polynomial.laguerre.lag2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pa = numlua._poly_util.pairs(a, prefix)
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local result = {}
+    for index = 1, #pa + #pb - 1 do result[index] = { 0, 0 } end
+    for i = 1, #pa do
+      for j = 1, #pb do
+        local product = numlua._poly_util.multiply_pair(pa[i], pb[j])
+        numlua._poly_util.add_scaled(result, i + j - 1, product, 1)
+      end
+    end
+    return numlua.polynomial.laguerre.poly2lag(numlua._poly_util.tensor(result, true))
+  end
   local a = numlua.polynomial.laguerre.lag2poly(left):totable()
   local b = numlua.polynomial.laguerre.lag2poly(right):totable()
   local result = {}
@@ -15663,6 +16113,26 @@ function numlua.polynomial.laguerre.lagmul(left, right)
 end
 
 function numlua.polynomial.laguerre.lagdiv(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.laguerre.div"
+    local a = numlua.polynomial.laguerre.lag2poly(left)
+    local b = numlua.polynomial.laguerre.lag2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local nonzero = false
+    for index = 1, #pb do
+      if not numlua._poly_util.is_zero_pair(pb[index]) then
+        nonzero = true
+        break
+      end
+    end
+    if not nonzero then error(prefix .. ": division by zero", 2) end
+    local quotient, remainder = numlua.polydiv(
+      numlua.flip(a, 1), numlua.flip(b, 1))
+    return numlua.polynomial.laguerre.poly2lag(numlua.flip(quotient, 1)),
+      numlua.polynomial.laguerre.poly2lag(numlua.flip(remainder, 1))
+  end
   local a = numlua.polynomial.laguerre.lag2poly(left):totable()
   local b = numlua.polynomial.laguerre.lag2poly(right):totable()
   local nonzero = false
@@ -15683,6 +16153,24 @@ function numlua.polynomial.laguerre.lagdiv(left, right)
 end
 
 function numlua.polynomial.laguerre.lagpow(coefficients, power, maxpower)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.laguerre.pow"
+    local _ = numlua._poly_util.pairs(coefficients, prefix)
+    if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+        power < 0 then
+      error(prefix .. ": power must be a non-negative integer", 2)
+    end
+    if maxpower == nil then maxpower = 16 end
+    if type(maxpower) ~= "number" or maxpower ~= maxpower or
+        maxpower % 1 ~= 0 or maxpower < 0 then
+      error(prefix .. ": maxpower must be a non-negative integer or nil", 2)
+    end
+    if power > maxpower then error(prefix .. ": power is too large", 2) end
+    local result = numlua._poly_util.tensor({ { 1, 0 } }, true)
+    local base = coefficients:to("complex128")
+    for _ = 1, power do result = numlua.polynomial.laguerre.lagmul(result, base) end
+    return result
+  end
   local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
   if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
       power < 0 then
@@ -16750,6 +17238,20 @@ numlua.polynomial.hermite_e.hermeone = torch.tensor({ 1 }, { dtype = "float64" }
 numlua.polynomial.hermite_e.hermex = torch.tensor({ 0, 1 }, { dtype = "float64" })
 
 function numlua.polynomial.hermite_e.poly2herme(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite_e.poly2herme"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local result = { { 0, 0 } }
+    for index = #c, 1, -1 do
+      result = numlua._poly_util.mulx_pairs("herme", result)
+      result[1] = {
+        result[1][1] + c[index][1], result[1][2] + c[index][2],
+      }
+    end
+    return numlua._poly_util.tensor(
+      numlua._poly_util.trim_back(result, 1e-14), true)
+  end
   local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
   local result = { 0 }
   for index = #c, 1, -1 do
@@ -16760,6 +17262,38 @@ function numlua.polynomial.hermite_e.poly2herme(coefficients)
 end
 
 function numlua.polynomial.hermite_e.herme2poly(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite_e.herme2poly"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    local previous_previous, previous = { 1 }, { 0, 1 }
+    local result = {}
+    for index = 1, #c do
+      local degree = index - 1
+      local polynomial
+      if degree == 0 then polynomial = { 1 }
+      elseif degree == 1 then polynomial = { 0, 1 }
+      else
+        polynomial = {}
+        for position = 1, #previous + 1 do polynomial[position] = 0 end
+        for position = 1, #previous do
+          polynomial[position + 1] = polynomial[position + 1] +
+            previous[position]
+        end
+        for position = 1, #previous_previous do
+          polynomial[position] = polynomial[position] -
+            (degree - 1) * previous_previous[position]
+        end
+        previous_previous, previous = previous, polynomial
+      end
+      for position = 1, #polynomial do
+        if result[position] == nil then result[position] = { 0, 0 } end
+        numlua._poly_util.add_scaled(result, position, c[index],
+          polynomial[position])
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
   local previous_previous = { 1 }
   local previous = { 0, 1 }
@@ -16791,6 +17325,24 @@ function numlua.polynomial.hermite_e.herme2poly(coefficients)
 end
 
 function numlua.polynomial.hermite_e.hermemul(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.hermite_e.mul"
+    local a = numlua.polynomial.hermite_e.herme2poly(left)
+    local b = numlua.polynomial.hermite_e.herme2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pa = numlua._poly_util.pairs(a, prefix)
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local result = {}
+    for index = 1, #pa + #pb - 1 do result[index] = { 0, 0 } end
+    for i = 1, #pa do
+      for j = 1, #pb do
+        local product = numlua._poly_util.multiply_pair(pa[i], pb[j])
+        numlua._poly_util.add_scaled(result, i + j - 1, product, 1)
+      end
+    end
+    return numlua.polynomial.hermite_e.poly2herme(numlua._poly_util.tensor(result, true))
+  end
   local a = numlua.polynomial.hermite_e.herme2poly(left):totable()
   local b = numlua.polynomial.hermite_e.herme2poly(right):totable()
   local result = {}
@@ -16804,6 +17356,26 @@ function numlua.polynomial.hermite_e.hermemul(left, right)
 end
 
 function numlua.polynomial.hermite_e.hermediv(left, right)
+  if numlua._poly_util.is_complex(left) or numlua._poly_util.is_complex(right) then
+    local prefix = "numlua.polynomial.hermite_e.div"
+    local a = numlua.polynomial.hermite_e.herme2poly(left)
+    local b = numlua.polynomial.hermite_e.herme2poly(right)
+    if not (a.is_complex and a:is_complex()) then a = a:to("complex128") end
+    if not (b.is_complex and b:is_complex()) then b = b:to("complex128") end
+    local pb = numlua._poly_util.pairs(b, prefix)
+    local nonzero = false
+    for index = 1, #pb do
+      if not numlua._poly_util.is_zero_pair(pb[index]) then
+        nonzero = true
+        break
+      end
+    end
+    if not nonzero then error(prefix .. ": division by zero", 2) end
+    local quotient, remainder = numlua.polydiv(
+      numlua.flip(a, 1), numlua.flip(b, 1))
+    return numlua.polynomial.hermite_e.poly2herme(numlua.flip(quotient, 1)),
+      numlua.polynomial.hermite_e.poly2herme(numlua.flip(remainder, 1))
+  end
   local a = numlua.polynomial.hermite_e.herme2poly(left):totable()
   local b = numlua.polynomial.hermite_e.herme2poly(right):totable()
   local nonzero = false
@@ -16824,6 +17396,24 @@ function numlua.polynomial.hermite_e.hermediv(left, right)
 end
 
 function numlua.polynomial.hermite_e.hermepow(coefficients, power, maxpower)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite_e.pow"
+    local _ = numlua._poly_util.pairs(coefficients, prefix)
+    if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
+        power < 0 then
+      error(prefix .. ": power must be a non-negative integer", 2)
+    end
+    if maxpower == nil then maxpower = 16 end
+    if type(maxpower) ~= "number" or maxpower ~= maxpower or
+        maxpower % 1 ~= 0 or maxpower < 0 then
+      error(prefix .. ": maxpower must be a non-negative integer or nil", 2)
+    end
+    if power > maxpower then error(prefix .. ": power is too large", 2) end
+    local result = numlua._poly_util.tensor({ { 1, 0 } }, true)
+    local base = coefficients:to("complex128")
+    for _ = 1, power do result = numlua.polynomial.hermite_e.hermemul(result, base) end
+    return result
+  end
   local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
   if type(power) ~= "number" or power ~= power or power % 1 ~= 0 or
       power < 0 then
