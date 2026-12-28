@@ -36,10 +36,12 @@
   HermiteE/Laguerre basis helpers.
 - Add complex multiplication/division/power and basis-to-power conversions to
   Chebyshev/Legendre/Hermite/HermiteE/Laguerre helpers.
+- Add complex roots/fromroots support to the five polynomial basis helpers and
+  fix complex `numlua.poly` factor ordering.
 
 ### Tests
 
-- 1916 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1921 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -58,7 +60,8 @@
   `test_complex_poly_roots_arith.lua` covers complex roots/arithmetic;
   `test_polynomial_basis_complex_arith.lua` covers basis add/sub/trim/mulx;
   `test_polynomial_basis_complex_calc.lua` covers basis der/int;
-  `test_polynomial_basis_complex_muldiv.lua` covers basis mul/div/pow/conversions.
+  `test_polynomial_basis_complex_muldiv.lua` covers basis mul/div/pow/conversions;
+  `test_polynomial_basis_complex_roots.lua` covers basis roots/fromroots.
 
 ## [0.32.0] — 2026-12-26
 

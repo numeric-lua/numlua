@@ -6853,6 +6853,15 @@ function numlua._poly_util.trim(value, prefix, tolerance)
     numlua._poly_util.trim_back(c, tolerance), true)
 end
 
+function numlua._poly_util.empty(complex)
+  if complex then
+    return torch.complex(
+      torch.tensor({}, { dtype = "float64" }),
+      torch.tensor({}, { dtype = "float64" }))
+  end
+  return torch.tensor({}, { dtype = "float64" })
+end
+
 function numlua._poly_util.tensor(items, complex)
   local real, imag = {}, {}
   for index = 1, #items do
@@ -7077,7 +7086,7 @@ function numlua.roots(coefficients)
   end
   local degree = #values - first
   if degree <= 0 then
-    return torch.tensor({}, { dtype = "float64" })
+    return numlua._poly_util.empty(numlua._poly_util.is_complex(ct))
   end
   local a = {}
   for index = 0, degree do
@@ -7231,7 +7240,7 @@ function numlua.poly(roots)
     local values = numlua._poly_util.pairs(rt, "numlua.poly")
     local result = { { 1, 0 } }
     for index = 1, #values do
-      local factor = { { -values[index][1], -values[index][2] }, { 1, 0 } }
+      local factor = { { 1, 0 }, { -values[index][1], -values[index][2] } }
       local next = {}
       for position = 1, #result + 1 do next[position] = { 0, 0 } end
       for i = 1, #result do
@@ -12631,13 +12640,12 @@ local function cheb_to_power_coefficients(c)
 end
 
 function cheb_api.chebroots(coefficients)
-  local c = cheb_values(coefficients, "chebroots")
-  local ascending = cheb_to_power_coefficients(c)
-  local descending = {}
-  for index = #ascending, 1, -1 do
-    descending[#descending + 1] = ascending[index]
+  local ascending = cheb_api.cheb2poly(coefficients)
+  if ascending:numel() < 2 then
+    return numlua._poly_util.empty(
+      numlua._poly_util.is_complex(ascending))
   end
-  return numlua.roots(descending)
+  return numlua.roots(numlua.flip(ascending, 1))
 end
 
 function cheb_api.chebweight(x)
@@ -13028,6 +13036,16 @@ function cheb_api.poly2cheb(coefficients)
 end
 
 function cheb_api.chebfromroots(roots)
+  if numlua._poly_util.is_complex(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.chebyshev.chebfromroots: roots must be 1-D", 2)
+    end
+    local ascending = roots:numel() == 0
+      and torch.complex(torch.tensor({ 1 }, { dtype = "float64" }),
+        torch.tensor({ 0 }, { dtype = "float64" }))
+      or numlua.flip(numlua.poly(roots), 1)
+    return cheb_api.poly2cheb(ascending)
+  end
   local values
   if torch.is_tensor(roots) then
     if roots:dim() ~= 1 then
@@ -13487,6 +13505,16 @@ end
 
 do
 function leg_api.legfromroots(roots)
+  if numlua._poly_util.is_complex(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.legendre.legfromroots: roots must be 1-D", 2)
+    end
+    local ascending = roots:numel() == 0
+      and torch.complex(torch.tensor({ 1 }, { dtype = "float64" }),
+        torch.tensor({ 0 }, { dtype = "float64" }))
+      or numlua.flip(numlua.poly(roots), 1)
+    return leg_api.poly2leg(ascending)
+  end
   local values
   if torch.is_tensor(roots) then
     if roots:dim() ~= 1 then
@@ -13526,14 +13554,12 @@ function leg_api.legfromroots(roots)
 end
 
 function leg_api.legroots(coefficients)
-  local c = leg_trim_values(leg_values(coefficients, "legroots"), 0)
-  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
-  local ascending = leg_api.leg2poly(c):totable()
-  local descending = {}
-  for index = #ascending, 1, -1 do
-    descending[#descending + 1] = ascending[index]
+  local ascending = leg_api.leg2poly(coefficients)
+  if ascending:numel() < 2 then
+    return numlua._poly_util.empty(
+      numlua._poly_util.is_complex(ascending))
   end
-  return numlua.roots(descending)
+  return numlua.roots(numlua.flip(ascending, 1))
 end
 
 function leg_api.legcompanion(coefficients)
@@ -14917,6 +14943,16 @@ function numlua.polynomial.hermite.hermpow(coefficients, power, maxpower)
 end
 
 function numlua.polynomial.hermite.hermfromroots(roots)
+  if numlua._poly_util.is_complex(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.hermite.hermfromroots: roots must be 1-D", 2)
+    end
+    local ascending = roots:numel() == 0
+      and torch.complex(torch.tensor({ 1 }, { dtype = "float64" }),
+        torch.tensor({ 0 }, { dtype = "float64" }))
+      or numlua.flip(numlua.poly(roots), 1)
+    return numlua.polynomial.hermite.poly2herm(ascending)
+  end
   local values
   if torch.is_tensor(roots) then
     if roots:dim() ~= 1 then
@@ -14956,14 +14992,12 @@ function numlua.polynomial.hermite.hermfromroots(roots)
 end
 
 function numlua.polynomial.hermite.hermroots(coefficients)
-  local c = numlua.polynomial.hermite.hermtrim(coefficients, 0):totable()
-  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
-  local ascending = numlua.polynomial.hermite.herm2poly(c):totable()
-  local descending = {}
-  for index = #ascending, 1, -1 do
-    descending[#descending + 1] = ascending[index]
+  local ascending = numlua.polynomial.hermite.herm2poly(coefficients)
+  if ascending:numel() < 2 then
+    return numlua._poly_util.empty(
+      numlua._poly_util.is_complex(ascending))
   end
-  return numlua.roots(descending)
+  return numlua.roots(numlua.flip(ascending, 1))
 end
 
 function numlua.polynomial.hermite.hermcompanion(coefficients)
@@ -16195,6 +16229,16 @@ function numlua.polynomial.laguerre.lagpow(coefficients, power, maxpower)
 end
 
 function numlua.polynomial.laguerre.lagfromroots(roots)
+  if numlua._poly_util.is_complex(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.laguerre.lagfromroots: roots must be 1-D", 2)
+    end
+    local ascending = roots:numel() == 0
+      and torch.complex(torch.tensor({ 1 }, { dtype = "float64" }),
+        torch.tensor({ 0 }, { dtype = "float64" }))
+      or numlua.flip(numlua.poly(roots), 1)
+    return numlua.polynomial.laguerre.poly2lag(ascending)
+  end
   local values
   if torch.is_tensor(roots) then
     if roots:dim() ~= 1 then
@@ -16234,14 +16278,12 @@ function numlua.polynomial.laguerre.lagfromroots(roots)
 end
 
 function numlua.polynomial.laguerre.lagroots(coefficients)
-  local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
-  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
-  local ascending = numlua.polynomial.laguerre.lag2poly(c):totable()
-  local descending = {}
-  for index = #ascending, 1, -1 do
-    descending[#descending + 1] = ascending[index]
+  local ascending = numlua.polynomial.laguerre.lag2poly(coefficients)
+  if ascending:numel() < 2 then
+    return numlua._poly_util.empty(
+      numlua._poly_util.is_complex(ascending))
   end
-  return numlua.roots(descending)
+  return numlua.roots(numlua.flip(ascending, 1))
 end
 
 function numlua.polynomial.laguerre.lagcompanion(coefficients)
@@ -17438,6 +17480,16 @@ function numlua.polynomial.hermite_e.hermepow(coefficients, power, maxpower)
 end
 
 function numlua.polynomial.hermite_e.hermefromroots(roots)
+  if numlua._poly_util.is_complex(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.hermite_e.hermefromroots: roots must be 1-D", 2)
+    end
+    local ascending = roots:numel() == 0
+      and torch.complex(torch.tensor({ 1 }, { dtype = "float64" }),
+        torch.tensor({ 0 }, { dtype = "float64" }))
+      or numlua.flip(numlua.poly(roots), 1)
+    return numlua.polynomial.hermite_e.poly2herme(ascending)
+  end
   local values
   if torch.is_tensor(roots) then
     if roots:dim() ~= 1 then
@@ -17477,14 +17529,12 @@ function numlua.polynomial.hermite_e.hermefromroots(roots)
 end
 
 function numlua.polynomial.hermite_e.hermeroots(coefficients)
-  local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
-  if #c < 2 then return torch.tensor({}, { dtype = "float64" }) end
-  local ascending = numlua.polynomial.hermite_e.herme2poly(c):totable()
-  local descending = {}
-  for index = #ascending, 1, -1 do
-    descending[#descending + 1] = ascending[index]
+  local ascending = numlua.polynomial.hermite_e.herme2poly(coefficients)
+  if ascending:numel() < 2 then
+    return numlua._poly_util.empty(
+      numlua._poly_util.is_complex(ascending))
   end
-  return numlua.roots(descending)
+  return numlua.roots(numlua.flip(ascending, 1))
 end
 
 function numlua.polynomial.hermite_e.hermecompanion(coefficients)
@@ -18750,9 +18800,8 @@ end
 function numlua.polynomial.polynomial.polyroots(coefficients)
   local trimmed = numlua.polynomial.polynomial.polytrim(coefficients, 0)
   if trimmed:numel() < 2 then
-    return torch.tensor({},
-      { dtype = numlua._poly_util.is_complex(trimmed)
-        and "complex128" or "float64" })
+    return numlua._poly_util.empty(
+      numlua._poly_util.is_complex(trimmed))
   end
   return numlua.roots(numlua.flip(trimmed, 1))
 end

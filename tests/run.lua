@@ -393,6 +393,7 @@ local files = {
   "test_polynomial_basis_complex_arith.lua",
   "test_polynomial_basis_complex_calc.lua",
   "test_polynomial_basis_complex_muldiv.lua",
+  "test_polynomial_basis_complex_roots.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
