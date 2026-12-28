@@ -6765,6 +6765,37 @@ function numlua._poly_util.pairs(value, prefix)
   return items, complex
 end
 
+function numlua._poly_util.binary(left, right, prefix, subtract)
+  if not (numlua._poly_util.is_complex(left) or
+      numlua._poly_util.is_complex(right)) then
+    return nil
+  end
+  local a = numlua._poly_util.pairs(left, prefix)
+  local b = numlua._poly_util.pairs(right, prefix)
+  local count = math.max(#a, #b)
+  local result = {}
+  for index = 1, count do
+    local pa = a[index] or { 0, 0 }
+    local pb = b[index] or { 0, 0 }
+    if subtract then
+      result[index] = { pa[1] - pb[1], pa[2] - pb[2] }
+    else
+      result[index] = { pa[1] + pb[1], pa[2] + pb[2] }
+    end
+  end
+  return numlua._poly_util.tensor(result, true)
+end
+
+function numlua._poly_util.trim(value, prefix, tolerance)
+  tolerance = tolerance == nil and 0 or tolerance
+  if type(tolerance) ~= "number" or tolerance < 0 then
+    error(prefix .. ": tol must be non-negative", 2)
+  end
+  local c = numlua._poly_util.pairs(value, prefix)
+  return numlua._poly_util.tensor(
+    numlua._poly_util.trim_back(c, tolerance), true)
+end
+
 function numlua._poly_util.tensor(items, complex)
   local real, imag = {}, {}
   for index = 1, #items do
@@ -11934,6 +11965,9 @@ local function cheb_trim_values(coefficients, tolerance)
 end
 
 function cheb_api.chebtrim(coefficients, tol)
+  if numlua._poly_util.is_complex(coefficients) then
+    return numlua._poly_util.trim(coefficients, "numlua.polynomial.chebyshev.chebtrim", tol)
+  end
   local c = cheb_values(coefficients, "chebtrim")
   tol = tol == nil and 0 or tol
   if type(tol) ~= "number" or tol < 0 then
@@ -12039,6 +12073,8 @@ function cheb_api.chebvander(x, degree)
 end
 
 function cheb_api.chebadd(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.chebyshev.chebadd", false)
+  if complex_result ~= nil then return complex_result end
   local a = cheb_values(left, "chebadd")
   local b = cheb_values(right, "chebadd")
   local count = math.max(#a, #b)
@@ -12050,6 +12086,8 @@ function cheb_api.chebadd(left, right)
 end
 
 function cheb_api.chebsub(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.chebyshev.chebsub", true)
+  if complex_result ~= nil then return complex_result end
   local a = cheb_values(left, "chebsub")
   local b = cheb_values(right, "chebsub")
   local count = math.max(#a, #b)
@@ -12429,6 +12467,26 @@ local function cheb_mulx_values(c)
 end
 
 function cheb_api.chebmulx(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local c = numlua._poly_util.pairs(coefficients,
+      "numlua.polynomial.chebyshev.chebmulx")
+    if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
+      return numlua._poly_util.tensor({ { 0, 0 } }, true)
+    end
+    local result = {}
+    for index = 1, #c + 1 do result[index] = { 0, 0 } end
+    for index = 1, #c do
+      local degree = index - 1
+      local coefficient = c[index]
+      local function add(slot, scale)
+        local target = result[slot]
+        target[1] = target[1] + coefficient[1] * scale
+        target[2] = target[2] + coefficient[2] * scale
+      end
+      if degree == 0 then add(2, 1) else add(index + 1, 0.5); add(index - 1, 0.5) end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c = cheb_values(coefficients, "chebmulx")
   return torch.tensor(cheb_mulx_values(c), { dtype = "float64" })
 end
@@ -12846,6 +12904,8 @@ function leg_api.legval(x, coefficients, tensor)
 end
 
 function leg_api.legadd(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.legendre.legadd", false)
+  if complex_result ~= nil then return complex_result end
   local a = leg_values(left, "legadd")
   local b = leg_values(right, "legadd")
   local count = math.max(#a, #b)
@@ -12857,6 +12917,8 @@ function leg_api.legadd(left, right)
 end
 
 function leg_api.legsub(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.legendre.legsub", true)
+  if complex_result ~= nil then return complex_result end
   local a = leg_values(left, "legsub")
   local b = leg_values(right, "legsub")
   local count = math.max(#a, #b)
@@ -12888,6 +12950,32 @@ local function leg_mulx_values(c)
 end
 
 function leg_api.legmulx(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local c = numlua._poly_util.pairs(coefficients,
+      "numlua.polynomial.legendre.legmulx")
+    if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
+      return numlua._poly_util.tensor({ { 0, 0 } }, true)
+    end
+    local result = {}
+    for index = 1, #c + 1 do result[index] = { 0, 0 } end
+    for index = 1, #c do
+      local degree = index - 1
+      local coefficient = c[index]
+      local function add(slot, scale)
+        local target = result[slot]
+        target[1] = target[1] + coefficient[1] * scale
+        target[2] = target[2] + coefficient[2] * scale
+      end
+      if degree == 0 then
+        add(2, 1)
+      else
+        local denominator = 2 * degree + 1
+        add(degree + 2, (degree + 1) / denominator)
+        add(degree, degree / denominator)
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local c = leg_values(coefficients, "legmulx")
   return torch.tensor(leg_mulx_values(c), { dtype = "float64" })
 end
@@ -13591,6 +13679,9 @@ function leg_api.legline(offset, scale)
 end
 
 function leg_api.legtrim(coefficients, tol)
+  if numlua._poly_util.is_complex(coefficients) then
+    return numlua._poly_util.trim(coefficients, "numlua.polynomial.legendre.legtrim", tol)
+  end
   local c = leg_values(coefficients, "legtrim")
   tol = tol == nil and 0 or tol
   if type(tol) ~= "number" or tol < 0 then
@@ -13765,6 +13856,8 @@ function numlua.polynomial.hermite.hermval(x, coefficients, tensor)
 end
 
 function numlua.polynomial.hermite.hermadd(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.hermite.hermadd", false)
+  if complex_result ~= nil then return complex_result end
   local prefix = "numlua.polynomial.hermite.hermadd"
   local function values(value)
     if torch.is_tensor(value) then
@@ -13791,6 +13884,8 @@ function numlua.polynomial.hermite.hermadd(left, right)
 end
 
 function numlua.polynomial.hermite.hermsub(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.hermite.hermsub", true)
+  if complex_result ~= nil then return complex_result end
   local prefix = "numlua.polynomial.hermite.hermsub"
   local function values(value)
     if torch.is_tensor(value) then
@@ -13817,6 +13912,29 @@ function numlua.polynomial.hermite.hermsub(left, right)
 end
 
 function numlua.polynomial.hermite.hermmulx(coefficients)
+  local complex_result = numlua._poly_util.is_complex(coefficients)
+  if complex_result then
+    local prefix = "numlua.polynomial.hermite.hermmulx"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
+      return numlua._poly_util.tensor({ { 0, 0 } }, true)
+    end
+    local result = {}
+    for index = 1, #c + 1 do result[index] = { 0, 0 } end
+    for index = 1, #c do
+      local degree = index - 1
+      local coefficient = c[index]
+      local target = result[degree + 2]
+      target[1] = target[1] + coefficient[1] / 2
+      target[2] = target[2] + coefficient[2] / 2
+      if degree >= 1 then
+        local lower = result[degree]
+        lower[1] = lower[1] + coefficient[1] * degree
+        lower[2] = lower[2] + coefficient[2] * degree
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local prefix = "numlua.polynomial.hermite.hermmulx"
   local function values(value)
     if torch.is_tensor(value) then
@@ -14001,6 +14119,9 @@ function numlua.polynomial.hermite.hermline(offset, scale)
 end
 
 function numlua.polynomial.hermite.hermtrim(coefficients, tol)
+  if numlua._poly_util.is_complex(coefficients) then
+    return numlua._poly_util.trim(coefficients, "numlua.polynomial.hermite.hermtrim", tol)
+  end
   local prefix = "numlua.polynomial.hermite.hermtrim"
   local c
   if torch.is_tensor(coefficients) then
@@ -14852,6 +14973,8 @@ function numlua.polynomial.laguerre.lagval(x, coefficients, tensor)
 end
 
 function numlua.polynomial.laguerre.lagadd(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.laguerre.lagadd", false)
+  if complex_result ~= nil then return complex_result end
   local prefix = "numlua.polynomial.laguerre.lagadd"
   local function values(value)
     if torch.is_tensor(value) then
@@ -14878,6 +15001,8 @@ function numlua.polynomial.laguerre.lagadd(left, right)
 end
 
 function numlua.polynomial.laguerre.lagsub(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.laguerre.lagsub", true)
+  if complex_result ~= nil then return complex_result end
   local prefix = "numlua.polynomial.laguerre.lagsub"
   local function values(value)
     if torch.is_tensor(value) then
@@ -14904,6 +15029,31 @@ function numlua.polynomial.laguerre.lagsub(left, right)
 end
 
 function numlua.polynomial.laguerre.lagmulx(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.laguerre.lagmulx"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
+      return numlua._poly_util.tensor({ { 0, 0 } }, true)
+    end
+    local result = {}
+    for index = 1, #c + 1 do result[index] = { 0, 0 } end
+    for index = 1, #c do
+      local degree = index - 1
+      local coefficient = c[index]
+      local same = result[degree + 1]
+      same[1] = same[1] + coefficient[1] * (2 * degree + 1)
+      same[2] = same[2] + coefficient[2] * (2 * degree + 1)
+      local higher = result[degree + 2]
+      higher[1] = higher[1] - coefficient[1] * (degree + 1)
+      higher[2] = higher[2] - coefficient[2] * (degree + 1)
+      if degree >= 1 then
+        local lower = result[degree]
+        lower[1] = lower[1] - coefficient[1] * degree
+        lower[2] = lower[2] - coefficient[2] * degree
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local prefix = "numlua.polynomial.laguerre.lagmulx"
   local c
   if torch.is_tensor(coefficients) then
@@ -14962,6 +15112,9 @@ function numlua.polynomial.laguerre.lagvander(x, degree)
 end
 
 function numlua.polynomial.laguerre.lagtrim(coefficients, tol)
+  if numlua._poly_util.is_complex(coefficients) then
+    return numlua._poly_util.trim(coefficients, "numlua.polynomial.laguerre.lagtrim", tol)
+  end
   local prefix = "numlua.polynomial.laguerre.lagtrim"
   local c
   if torch.is_tensor(coefficients) then
@@ -15900,6 +16053,8 @@ function numlua.polynomial.hermite_e.hermeval(x, coefficients, tensor)
 end
 
 function numlua.polynomial.hermite_e.hermeadd(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.hermite_e.hermeadd", false)
+  if complex_result ~= nil then return complex_result end
   local prefix = "numlua.polynomial.hermite_e.hermeadd"
   local function values(value)
     if torch.is_tensor(value) then
@@ -15926,6 +16081,8 @@ function numlua.polynomial.hermite_e.hermeadd(left, right)
 end
 
 function numlua.polynomial.hermite_e.hermesub(left, right)
+  local complex_result = numlua._poly_util.binary(left, right, "numlua.polynomial.hermite_e.hermesub", true)
+  if complex_result ~= nil then return complex_result end
   local prefix = "numlua.polynomial.hermite_e.hermesub"
   local function values(value)
     if torch.is_tensor(value) then
@@ -15952,6 +16109,28 @@ function numlua.polynomial.hermite_e.hermesub(left, right)
 end
 
 function numlua.polynomial.hermite_e.hermemulx(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite_e.hermemulx"
+    local c = numlua._poly_util.pairs(coefficients, prefix)
+    if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
+      return numlua._poly_util.tensor({ { 0, 0 } }, true)
+    end
+    local result = {}
+    for index = 1, #c + 1 do result[index] = { 0, 0 } end
+    for index = 1, #c do
+      local degree = index - 1
+      local coefficient = c[index]
+      local target = result[degree + 2]
+      target[1] = target[1] + coefficient[1]
+      target[2] = target[2] + coefficient[2]
+      if degree >= 1 then
+        local lower = result[degree]
+        lower[1] = lower[1] + coefficient[1] * degree
+        lower[2] = lower[2] + coefficient[2] * degree
+      end
+    end
+    return numlua._poly_util.tensor(result, true)
+  end
   local prefix = "numlua.polynomial.hermite_e.hermemulx"
   local c
   if torch.is_tensor(coefficients) then
@@ -16005,6 +16184,9 @@ function numlua.polynomial.hermite_e.hermevander(x, degree)
 end
 
 function numlua.polynomial.hermite_e.hermetrim(coefficients, tol)
+  if numlua._poly_util.is_complex(coefficients) then
+    return numlua._poly_util.trim(coefficients, "numlua.polynomial.hermite_e.hermetrim", tol)
+  end
   local prefix = "numlua.polynomial.hermite_e.hermetrim"
   local c
   if torch.is_tensor(coefficients) then
