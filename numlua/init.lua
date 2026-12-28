@@ -4686,19 +4686,33 @@ end
 function numlua.nancumsum(t, axis)
   t = shape_array_like(t, "nancumsum")
   check_axis(axis, "nancumsum")
-  if not t:is_floating_point() then
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then
     return numlua.cumsum(t, axis)
   end
-  return numlua.cumsum(t:masked_fill(nan_mask(t), 0), axis)
+  local fill = 0
+  if complex then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    fill = torch.complex(torch.tensor(0, { dtype = real_dtype }),
+      torch.tensor(0, { dtype = real_dtype }))
+  end
+  return numlua.cumsum(t:masked_fill(numlua.isnan(t), fill), axis)
 end
 
 function numlua.nancumprod(t, axis)
   t = shape_array_like(t, "nancumprod")
   check_axis(axis, "nancumprod")
-  if not t:is_floating_point() then
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then
     return numlua.cumprod(t, axis)
   end
-  return numlua.cumprod(t:masked_fill(nan_mask(t), 1), axis)
+  local fill = 1
+  if complex then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    fill = torch.complex(torch.tensor(1, { dtype = real_dtype }),
+      torch.tensor(0, { dtype = real_dtype }))
+  end
+  return numlua.cumprod(t:masked_fill(numlua.isnan(t), fill), axis)
 end
 
 -- argmax and argmin return 1-based flat indices when axis is nil, matching
@@ -5088,6 +5102,65 @@ local function check_nanquantile_q(q, name)
 end
 
 local function nanquantile_scalar(t, q, axis, keepdims, method)
+  local complex = t.is_complex and t:is_complex()
+  if complex then
+    local missing = numlua.isnan(t)
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    local function nan_value()
+      return torch.complex(
+        torch.tensor(0 / 0, { dtype = real_dtype }),
+        torch.tensor(0 / 0, { dtype = real_dtype }))
+    end
+    if not missing:any():item() then
+      return numlua.quantile(t, q, axis, keepdims, method)
+    end
+    if axis == nil then
+      local flat = t:reshape(-1)
+      local valid = flat:masked_select(missing:reshape(-1):logical_not())
+      if valid:numel() == 0 then return nan_value() end
+      return numlua.quantile(valid, q, nil, false, method)
+    end
+    local ndim = t:dim()
+    local dim = axis > 0 and axis or ndim + axis + 1
+    if dim < 1 or dim > ndim then
+      error(string.format(
+        "numlua.nanquantile: axis %d is out of range for a %d-D tensor",
+        axis, ndim), 2)
+    end
+    local moved = numlua.moveaxis(t, dim, ndim)
+    local moved_missing = numlua.moveaxis(missing, dim, ndim)
+    local size = moved:size(ndim)
+    if size == 0 then
+      error("numlua.nanquantile: cannot reduce an empty axis", 2)
+    end
+    local rows = 1
+    for index = 1, ndim - 1 do rows = rows * moved:size(index) end
+    local slices = moved:reshape(rows, size)
+    local missing_slices = moved_missing:reshape(rows, size)
+    local real_values, imag_values = {}, {}
+    for row = 1, rows do
+      local slice = slices:select(1, row)
+      local valid = slice:masked_select(
+        missing_slices:select(1, row):logical_not())
+      if valid:numel() == 0 then
+        real_values[row], imag_values[row] = 0 / 0, 0 / 0
+      else
+        local value = numlua.quantile(valid, q, nil, false, method)
+        real_values[row] = value:real():item()
+        imag_values[row] = value:imag():item()
+      end
+    end
+    local shape = {}
+    for index = 1, ndim - 1 do shape[index] = moved:size(index) end
+    if keepdims then shape[#shape + 1] = 1 end
+    local result = torch.complex(
+      torch.tensor(real_values, { dtype = real_dtype }),
+      torch.tensor(imag_values, { dtype = real_dtype })):reshape(shape)
+    if keepdims then
+      result = numlua.moveaxis(result, result:dim(), dim)
+    end
+    return result
+  end
   if not t:is_floating_point() or not t:ne(t):any():item() then
     local result = numlua.quantile(t, q, axis, keepdims, method)
     if type(result) == "number" then
@@ -5169,6 +5242,17 @@ function numlua.nanquantile(t, q, axis, keepdims, method)
   local parts = {}
   for index = 1, #q do
     parts[index] = nanquantile_scalar(t, q[index], axis, keepdims, method)
+  end
+  if axis == nil and t.is_complex and t:is_complex() then
+    local real_values, imag_values = {}, {}
+    for index = 1, #parts do
+      real_values[index] = parts[index]:real():item()
+      imag_values[index] = parts[index]:imag():item()
+    end
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    return torch.complex(
+      torch.tensor(real_values, { dtype = real_dtype }),
+      torch.tensor(imag_values, { dtype = real_dtype }))
   end
   return torch.stack(parts, 1)
 end
@@ -6758,6 +6842,52 @@ local function set_result(values, dtype)
   return torch.tensor(values, { dtype = dtype })
 end
 
+numlua._set_util = {}
+
+function numlua._set_util.items(t)
+  local real = t:real():reshape(-1):totable()
+  local imag = t:imag():reshape(-1):totable()
+  local result = {}
+  for index = 1, #real do
+    result[index] = {
+      r = real[index], i = imag[index],
+      key = tostring(real[index]) .. "|" .. tostring(imag[index]),
+    }
+  end
+  return result
+end
+
+function numlua._set_util.tensor(items, dtype)
+  local real_dtype = dtype == "complex64" and "float32" or "float64"
+  local real_values, imag_values = {}, {}
+  for index = 1, #items do
+    real_values[index] = items[index].r
+    imag_values[index] = items[index].i
+  end
+  return torch.complex(
+    torch.tensor(real_values, { dtype = real_dtype }),
+    torch.tensor(imag_values, { dtype = real_dtype }))
+end
+
+function numlua._set_util.promote(left, right)
+  local left_complex = left.is_complex and left:is_complex()
+  local right_complex = right.is_complex and right:is_complex()
+  if not left_complex and not right_complex then return left, right end
+  local dtype = numlua.result_type(left:dtype(), right:dtype())
+  if dtype ~= "complex64" and dtype ~= "complex128" then
+    dtype = "complex128"
+  end
+  if left:dtype() ~= dtype then left = left:to(dtype) end
+  if right:dtype() ~= dtype then right = right:to(dtype) end
+  return left, right
+end
+
+function numlua._set_util.lookup(items)
+  local lookup = {}
+  for _, item in ipairs(items) do lookup[item.key] = true end
+  return lookup
+end
+
 function numlua.intersect1d(left, right, assume_unique, return_indices)
   if assume_unique ~= nil and type(assume_unique) ~= "boolean" then
     error("numlua.intersect1d: assume_unique must be a boolean or nil", 2)
@@ -6767,6 +6897,36 @@ function numlua.intersect1d(left, right, assume_unique, return_indices)
   end
   local raw_a = set_sequence(left, "intersect1d")
   local raw_b = set_sequence(right, "intersect1d")
+  local complex_a = raw_a.is_complex and raw_a:is_complex()
+  local complex_b = raw_b.is_complex and raw_b:is_complex()
+  if complex_a or complex_b then
+    raw_a, raw_b = numlua._set_util.promote(raw_a, raw_b)
+    local a, b = raw_a, raw_b
+    if not assume_unique then
+      a, b = numlua.unique(a), numlua.unique(b)
+    end
+    local lookup = numlua._set_util.lookup(numlua._set_util.items(b))
+    local selected = {}
+    for _, item in ipairs(numlua._set_util.items(a)) do
+      if lookup[item.key] then selected[#selected + 1] = item end
+    end
+    local values = numlua._set_util.tensor(selected, a:dtype())
+    if not return_indices then return values end
+    local left_first, right_first = {}, {}
+    for index, item in ipairs(numlua._set_util.items(raw_a)) do
+      if left_first[item.key] == nil then left_first[item.key] = index end
+    end
+    for index, item in ipairs(numlua._set_util.items(raw_b)) do
+      if right_first[item.key] == nil then right_first[item.key] = index end
+    end
+    local left_indices, right_indices = {}, {}
+    for index, item in ipairs(selected) do
+      left_indices[index] = left_first[item.key]
+      right_indices[index] = right_first[item.key]
+    end
+    return values, torch.tensor(left_indices, { dtype = "int64" }),
+      torch.tensor(right_indices, { dtype = "int64" })
+  end
   local a, b = raw_a, raw_b
   if not assume_unique then
     a, b = numlua.unique(a), numlua.unique(b)
@@ -6795,8 +6955,15 @@ function numlua.intersect1d(left, right, assume_unique, return_indices)
 end
 
 function numlua.union1d(left, right)
-  local a = numlua.unique(set_sequence(left, "union1d"))
-  local b = numlua.unique(set_sequence(right, "union1d")):to(a:dtype())
+  local left_t = set_sequence(left, "union1d")
+  local right_t = set_sequence(right, "union1d")
+  local complex = (left_t.is_complex and left_t:is_complex()) or
+    (right_t.is_complex and right_t:is_complex())
+  if complex then
+    left_t, right_t = numlua._set_util.promote(left_t, right_t)
+  end
+  local a = numlua.unique(left_t)
+  local b = numlua.unique(right_t):to(a:dtype())
   return numlua.unique(torch.cat({ a, b }, 1))
 end
 
@@ -6810,6 +6977,27 @@ function numlua.setdiff1d(left, right, assume_unique, return_indices)
   local raw_a = set_sequence(left, "setdiff1d")
   local a = raw_a
   local b = set_sequence(right, "setdiff1d")
+  local complex_a = raw_a.is_complex and raw_a:is_complex()
+  local complex_b = b.is_complex and b:is_complex()
+  if complex_a or complex_b then
+    raw_a, b = numlua._set_util.promote(raw_a, b)
+    a = raw_a
+    if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
+    local lookup = numlua._set_util.lookup(numlua._set_util.items(b))
+    local selected = {}
+    for _, item in ipairs(numlua._set_util.items(a)) do
+      if not lookup[item.key] then selected[#selected + 1] = item end
+    end
+    local values = numlua._set_util.tensor(selected, a:dtype())
+    if not return_indices then return values end
+    local first = {}
+    for index, item in ipairs(numlua._set_util.items(raw_a)) do
+      if first[item.key] == nil then first[item.key] = index end
+    end
+    local indices = {}
+    for index, item in ipairs(selected) do indices[index] = first[item.key] end
+    return values, torch.tensor(indices, { dtype = "int64" })
+  end
   if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
   b = set_lookup(b:totable())
   local result = {}
@@ -6836,6 +7024,40 @@ function numlua.setxor1d(left, right, assume_unique, return_indices)
   end
   local raw_a = set_sequence(left, "setxor1d")
   local raw_b = set_sequence(right, "setxor1d")
+  local complex_a = raw_a.is_complex and raw_a:is_complex()
+  local complex_b = raw_b.is_complex and raw_b:is_complex()
+  if complex_a or complex_b then
+    raw_a, raw_b = numlua._set_util.promote(raw_a, raw_b)
+    local a, b = raw_a, raw_b
+    if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
+    local a_items, b_items = numlua._set_util.items(a),
+      numlua._set_util.items(b)
+    local a_lookup = numlua._set_util.lookup(a_items)
+    local b_lookup = numlua._set_util.lookup(b_items)
+    local selected = {}
+    for _, item in ipairs(a_items) do
+      if not b_lookup[item.key] then selected[#selected + 1] = item end
+    end
+    for _, item in ipairs(b_items) do
+      if not a_lookup[item.key] then selected[#selected + 1] = item end
+    end
+    local tensor = numlua._set_util.tensor(selected, a:dtype())
+    local values = assume_unique and tensor or numlua.unique(tensor)
+    if not return_indices then return values end
+    local first = {}
+    for index, item in ipairs(numlua._set_util.items(raw_a)) do
+      if first[item.key] == nil then first[item.key] = index end
+    end
+    local raw_a_count = raw_a:numel()
+    for index, item in ipairs(numlua._set_util.items(raw_b)) do
+      if first[item.key] == nil then first[item.key] = raw_a_count + index end
+    end
+    local indices = {}
+    for index, item in ipairs(numlua._set_util.items(values)) do
+      indices[index] = first[item.key]
+    end
+    return values, torch.tensor(indices, { dtype = "int64" })
+  end
   local a, b = raw_a, raw_b
   if not assume_unique then a, b = numlua.unique(a), numlua.unique(b) end
   b = b:to(a:dtype())
@@ -6871,8 +7093,21 @@ function numlua.isin(element, test_elements, invert)
   if invert ~= nil and type(invert) ~= "boolean" then
     error("numlua.isin: invert must be a boolean or nil", 2)
   end
-  local lookup = set_lookup(
-    numlua.unique(set_sequence(test_elements, "isin")):totable())
+  local test_tensor = set_sequence(test_elements, "isin")
+  if (element.is_complex and element:is_complex()) or
+      (test_tensor.is_complex and test_tensor:is_complex()) then
+    element, test_tensor = numlua._set_util.promote(element, test_tensor)
+    local lookup = numlua._set_util.lookup(
+      numlua._set_util.items(numlua.unique(test_tensor)))
+    local mask = {}
+    for _, item in ipairs(numlua._set_util.items(element)) do
+      mask[#mask + 1] = lookup[item.key] == true
+    end
+    local result = torch.tensor(mask, { dtype = "bool" })
+    if invert then result = result:logical_not() end
+    return result:reshape(element:sizes())
+  end
+  local lookup = set_lookup(numlua.unique(test_tensor):totable())
   local mask = {}
   for _, value in ipairs(element:reshape(-1):totable()) do
     mask[#mask + 1] = lookup[value] == true
@@ -7044,6 +7279,107 @@ function numlua.unique(t, options)
   local want_counts = options.return_counts == true
   local flat = t:reshape({ t:numel() })
   local values, inverse, counts
+  if t.is_complex and t:is_complex() then
+    local real_values = flat:real():totable()
+    local imag_values = flat:imag():totable()
+    local equal_nan = options.equal_nan == true
+    local function is_nan(value)
+      return value ~= value
+    end
+    local function same(left, right)
+      if equal_nan then
+        local left_nan = is_nan(real_values[left]) or
+          is_nan(imag_values[left])
+        local right_nan = is_nan(real_values[right]) or
+          is_nan(imag_values[right])
+        if left_nan and right_nan then return true end
+      end
+      return real_values[left] == real_values[right] and
+        imag_values[left] == imag_values[right]
+    end
+    local slots, firsts, count_list, representatives = {}, {}, {}, {}
+    for position = 1, #real_values do
+      local slot
+      for candidate = 1, #representatives do
+        if same(representatives[candidate], position) then
+          slot = candidate
+          break
+        end
+      end
+      if slot == nil then
+        representatives[#representatives + 1] = position
+        slots[#slots + 1] = #representatives
+      else
+        slots[#slots + 1] = slot
+      end
+    end
+    for slot = 1, #representatives do
+      firsts[slot] = representatives[slot]
+      count_list[slot] = 0
+    end
+    for position = 1, #slots do
+      count_list[slots[position]] = count_list[slots[position]] + 1
+    end
+    local order = {}
+    for slot = 1, #representatives do order[slot] = slot end
+    if options.sorted ~= false then
+      local function compare(left, right)
+        local li = representatives[left]
+        local ri = representatives[right]
+        local lr, li_imag = real_values[li], imag_values[li]
+        local rr, ri_imag = real_values[ri], imag_values[ri]
+        if lr ~= rr then
+          if is_nan(lr) then return false end
+          if is_nan(rr) then return true end
+          return lr < rr
+        end
+        if li_imag ~= ri_imag then
+          if is_nan(li_imag) then return false end
+          if is_nan(ri_imag) then return true end
+          return li_imag < ri_imag
+        end
+        return left < right
+      end
+      table.sort(order, compare)
+    end
+    local remap = {}
+    for new_slot = 1, #order do remap[order[new_slot]] = new_slot end
+    local out_real, out_imag, out_first, out_count = {}, {}, {}, {}
+    for new_slot = 1, #order do
+      local old_slot = order[new_slot]
+      local representative = representatives[old_slot]
+      out_real[new_slot] = real_values[representative]
+      out_imag[new_slot] = imag_values[representative]
+      out_first[new_slot] = firsts[old_slot]
+      out_count[new_slot] = count_list[old_slot]
+    end
+    for position = 1, #slots do slots[position] = remap[slots[position]] end
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    values = torch.complex(
+      torch.tensor(out_real, { dtype = real_dtype }),
+      torch.tensor(out_imag, { dtype = real_dtype }))
+    inverse = torch.tensor(slots, { dtype = "int64" })
+    counts = want_counts and
+      torch.tensor(out_count, { dtype = "int64" }) or nil
+    if want_index then
+      local index_tensor = torch.tensor(out_first, { dtype = "int64" })
+      if not (want_inverse or want_counts) then
+        return values, index_tensor
+      end
+      local result = { values, index_tensor }
+      if want_inverse then result[#result + 1] = inverse end
+      if want_counts then result[#result + 1] = counts end
+      return unpack(result, 1, #result)
+    end
+    if want_inverse then
+      inverse = inverse:reshape(t:dim() == 0 and { 1 } or t:sizes())
+    end
+    if not (want_index or want_inverse or want_counts) then return values end
+    local result = { values }
+    if want_inverse then result[#result + 1] = inverse end
+    if want_counts then result[#result + 1] = counts end
+    return unpack(result, 1, #result)
+  end
   if options.sorted == false then
     local items = flat:totable()
     local keys, slots, firsts, count_list = {}, {}, {}, {}

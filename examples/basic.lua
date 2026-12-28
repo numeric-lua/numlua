@@ -330,6 +330,7 @@ print("polyutils trim: " .. numlua.polynomial.polyutils.trimcoef(
 print("sqrtm: " .. numlua.linalg.sqrtm(
   numlua.array({ { 4, 0 }, { 0, 9 } }, { dtype = "float64" })):get(1, 1))
 print("complex quantile: " .. numlua.quantile(spectrum, 0.5):real():item())
+print("complex unique: " .. numlua.unique(spectrum):numel())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

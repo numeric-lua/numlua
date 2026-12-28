@@ -593,7 +593,8 @@ values are removed per slice and an all-NaN slice yields NaN. A scalar q with
 no axis returns a 0-D tensor; with an axis the reduced dimension follows the
 usual `keepdims` rules, and `axis` may be a non-empty table of unique axes
 (selected dimensions are combined by transpose/flatten). A q table stacks
-results along the first result axis.
+results along the first result axis. Complex inputs treat any NaN component
+as missing, sort lexicographically, and interpolate component-wise.
 `method` is `"linear"` (default), `"lower"`, `"higher"`, `"midpoint"`,
 `"nearest"`, `"interpolated_inverted_cdf"`, `"hazen"`, `"weibull"`,
 `"median_unbiased"`, `"normal_unbiased"`, `"inverted_cdf"`,
@@ -619,7 +620,9 @@ numlua.nan_to_num(numlua.array({ 0 / 0, math.huge }), 7, 8, 9)
 NaN-aware cumulative reductions. NaN is treated as zero for `nancumsum` and as
 one for `nancumprod`; an omitted axis flattens the input, while a 1-based axis
 accumulates along that dimension. Integer input follows the ordinary cumulative
-reduction and floating input keeps its dtype.
+reduction and floating input keeps its dtype. Complex inputs treat entries with
+any NaN component as missing (zero/one complex fill) and preserve the complex
+dtype.
 
 ### `numlua.max(t[, axis[, keepdims]])`
 
@@ -1982,7 +1985,9 @@ index results are `int64`, and requested results follow NumPy's fixed order:
 invalid axes raise a `numlua.unique:` error. `equal_nan = true` collapses NaNs
 in the flat form and treats NaN-containing rows as equal along an axis.
 `sorted = false` preserves first-occurrence order while keeping the same
-index/inverse/count conventions.
+index/inverse/count conventions. Complex values are compared lexicographically
+by real then imaginary part; `equal_nan = true` collapses complex entries with
+NaN components.
 
 ```lua
 local a = numlua.array({ { 3, 1, 2 }, { 3, 2, 1 } })
@@ -2122,7 +2127,9 @@ values in C order; `options.order = "F"` uses Fortran order, and
 `return_indices = true` makes `intersect1d` return `values, left_indices,
 right_indices`, `setdiff1d` return `values, left_indices`, and `setxor1d`
 return `values, indices`; indices are 1-based into the left input followed by
-the right input. `numlua.union1d` does not take those flags. `numlua.isin(element,
+the right input. `numlua.union1d` does not take those flags. Complex set inputs are promoted to
+a common complex dtype and compared/returned in lexicographic order.
+`numlua.isin(element,
 test_elements[, invert])` returns a boolean mask with `element`'s shape;
 `numlua.in1d` is the flattened form.
 
