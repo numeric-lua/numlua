@@ -335,6 +335,9 @@ print("complex sort: " .. numlua.sort_complex(spectrum):dtype())
 print("complex bincount: " .. numlua.bincount(
   { 1, 1 }, numlua.fft.fft(numlua.array({ 1, 2 },
     { dtype = "float64" }))):real():get(2))
+print("chebval complex: " .. numlua.polynomial.chebyshev.chebval(
+  numlua.fft.fft(numlua.array({ 1, 2 }, { dtype = "float64" })),
+  { 1, 2 }):real():get(1))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

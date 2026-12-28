@@ -11527,6 +11527,7 @@ end
 
 local function cheb_point(value, name)
   if torch.is_tensor(value) then
+    if value.is_complex and value:is_complex() then return value end
     return numlua.astype(value, "float64")
   end
   if type(value) == "number" then
@@ -11564,6 +11565,7 @@ local function cheb_coefficient_array(value, name)
       error(prefix .. ": coefficients must not be empty", 2)
     end
   end
+  if converted.is_complex and converted:is_complex() then return converted end
   return converted:to("float64")
 end
 
@@ -11575,12 +11577,17 @@ function cheb_api.chebval(x, coefficients, tensor)
   end
   if tensor == nil then tensor = true end
   local point = cheb_point(x, "chebval")
+  local c_complex = c.is_complex and c:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype = (c_complex or x_complex) and "complex128" or "float64"
+  c = c:to(dtype)
+  point = point:to(dtype)
   local two_x = point:mul(2)
   if c:dim() == 1 then
     local b1 = torch.zeros_like(point)
     local b2 = torch.zeros_like(point)
     for index = c:size(1), 1, -1 do
-      local value = two_x:mul(b1):sub(b2):add(c:get(index))
+      local value = two_x:mul(b1):sub(b2):add(c:select(1, index))
       b2, b1 = b1, value
     end
     return b1:sub(point:mul(b2))
@@ -12514,23 +12521,26 @@ function leg_api.legval(x, coefficients, tensor)
       error(prefix .. ": coefficients must not be empty", 2)
     end
   end
-  c = c:to("float64")
   if tensor ~= nil and type(tensor) ~= "boolean" then
     error(prefix .. ": tensor must be a boolean or nil", 2)
   end
   if tensor == nil then tensor = true end
   local point = cheb_point(x, "legval")
+  local c_complex = c.is_complex and c:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype = (c_complex or x_complex) and "complex128" or "float64"
+  c = c:to(dtype)
+  point = point:to(dtype)
   if c:dim() == 1 then
-    local values = c:totable()
     local p0 = torch.ones_like(point)
-    local result = p0:mul(values[1])
-    if #values >= 2 then
+    local result = p0:mul(c:select(1, 1))
+    if c:size(1) >= 2 then
       local p1 = point:clone()
-      result = result:add(p1:mul(values[2]))
-      for degree = 1, #values - 2 do
+      result = result:add(p1:mul(c:select(1, 2)))
+      for degree = 1, c:size(1) - 2 do
         local next = point:mul(p1):mul(2 * degree + 1)
           :sub(p0:mul(degree)):div(degree + 1)
-        result = result:add(next:mul(values[degree + 2]))
+        result = result:add(next:mul(c:select(1, degree + 2)))
         p0, p1 = p1, next
       end
     end
@@ -12554,7 +12564,7 @@ function leg_api.legval(x, coefficients, tensor)
     for axis = 1, #point_shape do
       full_shape[#full_shape + 1] = point_shape[axis]
     end
-    local ones_full = torch.ones(full_shape, { dtype = "float64" })
+    local ones_full = torch.ones(full_shape, { dtype = dtype })
     local expanded_shape = {}
     for axis = 1, #coefficient_shape do expanded_shape[axis] = 1 end
     for axis = 1, #point_shape do
@@ -13433,22 +13443,25 @@ function numlua.polynomial.hermite.hermval(x, coefficients, tensor)
       error(prefix .. ": coefficients must not be empty", 2)
     end
   end
-  c = c:to("float64")
   if tensor ~= nil and type(tensor) ~= "boolean" then
     error(prefix .. ": tensor must be a boolean or nil", 2)
   end
   if tensor == nil then tensor = true end
   local point = cheb_point(x, "hermval")
+  local c_complex = c.is_complex and c:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype = (c_complex or x_complex) and "complex128" or "float64"
+  c = c:to(dtype)
+  point = point:to(dtype)
   if c:dim() == 1 then
-    local values = c:totable()
     local p0 = torch.ones_like(point)
-    local result = p0:mul(values[1])
-    if #values >= 2 then
+    local result = p0:mul(c:select(1, 1))
+    if c:size(1) >= 2 then
       local p1 = point:mul(2)
-      result = result:add(p1:mul(values[2]))
-      for degree = 1, #values - 2 do
+      result = result:add(p1:mul(c:select(1, 2)))
+      for degree = 1, c:size(1) - 2 do
         local next = point:mul(p1):mul(2):sub(p0:mul(2 * degree))
-        result = result:add(next:mul(values[degree + 2]))
+        result = result:add(next:mul(c:select(1, degree + 2)))
         p0, p1 = p1, next
       end
     end
@@ -13472,7 +13485,7 @@ function numlua.polynomial.hermite.hermval(x, coefficients, tensor)
     for axis = 1, #point_shape do
       full_shape[#full_shape + 1] = point_shape[axis]
     end
-    local ones_full = torch.ones(full_shape, { dtype = "float64" })
+    local ones_full = torch.ones(full_shape, { dtype = dtype })
     local expanded_shape = {}
     for axis = 1, #coefficient_shape do expanded_shape[axis] = 1 end
     for axis = 1, #point_shape do
@@ -14513,23 +14526,26 @@ function numlua.polynomial.laguerre.lagval(x, coefficients, tensor)
       error(prefix .. ": coefficients must not be empty", 2)
     end
   end
-  c = c:to("float64")
   if tensor ~= nil and type(tensor) ~= "boolean" then
     error(prefix .. ": tensor must be a boolean or nil", 2)
   end
   if tensor == nil then tensor = true end
   local point = cheb_point(x, "lagval")
+  local c_complex = c.is_complex and c:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype = (c_complex or x_complex) and "complex128" or "float64"
+  c = c:to(dtype)
+  point = point:to(dtype)
   if c:dim() == 1 then
-    local values = c:totable()
     local p0 = torch.ones_like(point)
-    local result = p0:mul(values[1])
-    if #values >= 2 then
+    local result = p0:mul(c:select(1, 1))
+    if c:size(1) >= 2 then
       local p1 = p0:sub(point)
-      result = result:add(p1:mul(values[2]))
-      for degree = 1, #values - 2 do
+      result = result:add(p1:mul(c:select(1, 2)))
+      for degree = 1, c:size(1) - 2 do
         local next = p1:mul(2 * degree + 1):sub(point:mul(p1))
           :sub(p0:mul(degree)):div(degree + 1)
-        result = result:add(next:mul(values[degree + 2]))
+        result = result:add(next:mul(c:select(1, degree + 2)))
         p0, p1 = p1, next
       end
     end
@@ -14553,7 +14569,7 @@ function numlua.polynomial.laguerre.lagval(x, coefficients, tensor)
     for axis = 1, #point_shape do
       full_shape[#full_shape + 1] = point_shape[axis]
     end
-    local ones_full = torch.ones(full_shape, { dtype = "float64" })
+    local ones_full = torch.ones(full_shape, { dtype = dtype })
     local expanded_shape = {}
     for axis = 1, #coefficient_shape do expanded_shape[axis] = 1 end
     for axis = 1, #point_shape do
@@ -15562,22 +15578,25 @@ function numlua.polynomial.hermite_e.hermeval(x, coefficients, tensor)
       error(prefix .. ": coefficients must not be empty", 2)
     end
   end
-  c = c:to("float64")
   if tensor ~= nil and type(tensor) ~= "boolean" then
     error(prefix .. ": tensor must be a boolean or nil", 2)
   end
   if tensor == nil then tensor = true end
   local point = cheb_point(x, "hermeval")
+  local c_complex = c.is_complex and c:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype = (c_complex or x_complex) and "complex128" or "float64"
+  c = c:to(dtype)
+  point = point:to(dtype)
   if c:dim() == 1 then
-    local values = c:totable()
     local p0 = torch.ones_like(point)
-    local result = p0:mul(values[1])
-    if #values >= 2 then
+    local result = p0:mul(c:select(1, 1))
+    if c:size(1) >= 2 then
       local p1 = point:clone()
-      result = result:add(p1:mul(values[2]))
-      for degree = 1, #values - 2 do
+      result = result:add(p1:mul(c:select(1, 2)))
+      for degree = 1, c:size(1) - 2 do
         local next = point:mul(p1):sub(p0:mul(degree))
-        result = result:add(next:mul(values[degree + 2]))
+        result = result:add(next:mul(c:select(1, degree + 2)))
         p0, p1 = p1, next
       end
     end
@@ -15601,7 +15620,7 @@ function numlua.polynomial.hermite_e.hermeval(x, coefficients, tensor)
     for axis = 1, #point_shape do
       full_shape[#full_shape + 1] = point_shape[axis]
     end
-    local ones_full = torch.ones(full_shape, { dtype = "float64" })
+    local ones_full = torch.ones(full_shape, { dtype = dtype })
     local expanded_shape = {}
     for axis = 1, #coefficient_shape do expanded_shape[axis] = 1 end
     for axis = 1, #point_shape do

@@ -793,7 +793,9 @@ the npy/npz writers (`save`/`tofile`/`savez`/`savez_compressed`), and
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
 results are `float64`). `chebval` evaluates with Clenshaw's algorithm, accepts scalar/table/tensor
 points, and supports multidimensional coefficient arrays with `tensor = true`
-(default) or `tensor = false`; `chebvalnd` evaluates generic N-D series from a
+(default) or `tensor = false`; complex coefficients/points are accepted by
+Chebyshev, Legendre, Hermite, HermiteE, and Laguerre `*val` evaluators and
+promote to `complex128`; `chebvalnd` evaluates generic N-D series from a
 table of point arrays. `chebadd`/`chebsub` align coefficient lists, `chebmul`
 applies `T_m*T_n = (T_{m+n} + T_|m-n|)/2`, and `chebder` differentiates `m`
 times (optional `scl` scales the result). `chebint`
