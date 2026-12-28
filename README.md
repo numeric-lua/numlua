@@ -918,7 +918,7 @@ wrap results with an independent index walk and cover every constant-value
 form; the selection and I/O tests cover empty/0-D branches, Unicode and
 colliding `.npz` names, EOCD comments, invalid members, zero-width text
 tensors, sequential handles, and truncation.
-It currently contains 1886 tests.
+It currently contains 1891 tests.
 `examples/basic.lua` is runnable with the same `LUA_PATH`.
 
 ## Performance notes
@@ -1073,7 +1073,8 @@ This is an MVP, not a complete NumPy replacement:
   `trapezoid`/`gradient`/`interp`/`convolve`/`correlate`/`median`/`nanmedian`/
   `quantile`/`nanquantile`/`percentile`/`nanpercentile`/`nancumsum`/
   `nancumprod`/`unique`/set helpers/`polyval`/`sort_complex`/`partition`/
-  `searchsorted`/`cov`/`corrcoef`, and
+  `searchsorted`/`cov`/`corrcoef`/`lexsort`/`bincount`/`polyfit`/`polyval`/
+  `polyvalfromroots`, and
   `mean`/`average`/`var`/`std` handle complex inputs; complex `.npy`/text I/O and
   complex literals in Lua tables are not supported. The `lib` namespace also exposes
   `tracemalloc_domain`, `add_docstring`/`add_newdoc`, `introspect`,

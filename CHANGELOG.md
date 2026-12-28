@@ -24,10 +24,12 @@
   complex unique/set helpers.
 - Add complex support to sort_complex, partition/argpartition, searchsorted,
   unique axis, and Hermitian cov/corrcoef.
+- Add complex support to lexsort, bincount weights, polyfit, and ascending
+  polynomial polyval/polyvalfromroots.
 
 ### Tests
 
-- 1886 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1891 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -40,7 +42,8 @@
   and sqrtm;
   `test_complex_stats_quantile_polyval.lua` covers complex stats/polyval;
   `test_complex_nan_unique.lua` covers complex NaN ops and unique/set helpers;
-  `test_complex_misc_more.lua` covers complex sort/search/cov helpers.
+  `test_complex_misc_more.lua` covers complex sort/search/cov helpers;
+  `test_complex_poly_bin_lex.lua` covers complex lexsort/bincount/polyfit/polyval.
 
 ## [0.32.0] — 2026-12-26
 

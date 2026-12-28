@@ -5588,6 +5588,47 @@ end
 
 function numlua.bincount(input, weights, minlength)
   input = shape_array_like(input, "bincount")
+  if weights ~= nil then
+    weights = shape_array_like(weights, "bincount")
+    if weights.is_complex and weights:is_complex() then
+      if input:dim() ~= 1 or weights:dim() ~= 1 or
+          input:numel() ~= weights:numel() then
+        error("numlua.bincount expects 1-D input and weights of equal length",
+          2)
+      end
+      if minlength ~= nil and (type(minlength) ~= "number" or
+          minlength ~= minlength or minlength % 1 ~= 0 or minlength < 0) then
+        error("numlua.bincount: minlength must be a non-negative integer", 2)
+      end
+      local indices = input:totable()
+      local real_w = weights:real():totable()
+      local imag_w = weights:imag():totable()
+      local maximum = -1
+      for index = 1, #indices do
+        local value = indices[index]
+        if type(value) ~= "number" or value % 1 ~= 0 or value < 0 then
+          error("numlua.bincount: input must contain non-negative integers", 2)
+        end
+        if value > maximum then maximum = value end
+      end
+      local length = maximum + 1
+      if minlength ~= nil and minlength > length then length = minlength end
+      local out_real, out_imag = {}, {}
+      for index = 1, length do
+        out_real[index], out_imag[index] = 0, 0
+      end
+      for index = 1, #indices do
+        local slot = indices[index] + 1
+        out_real[slot] = out_real[slot] + real_w[index]
+        out_imag[slot] = out_imag[slot] + imag_w[index]
+      end
+      local real_dtype = weights:dtype() == "complex64" and "float32" or
+        "float64"
+      return torch.complex(
+        torch.tensor(out_real, { dtype = real_dtype }),
+        torch.tensor(out_imag, { dtype = real_dtype }))
+    end
+  end
   return torch.bincount(input, weights, minlength)
 end
 
@@ -6557,6 +6598,7 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
       if value:dim() ~= 1 and value:dim() ~= 2 then
         error("numlua.polyfit expects 1-D or 2-D y", 2)
       end
+      if value.is_complex and value:is_complex() then return value end
       return value:to("float64")
     elseif type(value) == "table" then
       local ok, converted = pcall(torch.tensor, value, { dtype = "float64" })
@@ -6593,6 +6635,8 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
   end
 
   local design = numlua.vander(x, degree + 1, true)
+  local complex_y = y.is_complex and y:is_complex()
+  if complex_y then design = design:to("complex128") end
   local target = y
   if weights ~= nil then
     local values
@@ -6614,11 +6658,13 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
       error("numlua.polyfit: weights must have positive sum", 2)
     end
     local scale = values:sqrt()
-    design = design:mul(scale:reshape({ x:numel(), 1 }))
+    local design_scale = complex_y and scale:to(design:dtype()) or scale
+    design = design:mul(design_scale:reshape({ x:numel(), 1 }))
+    local target_scale = complex_y and scale:to(y:dtype()) or scale
     if y:dim() == 1 then
-      target = y:mul(scale)
+      target = y:mul(target_scale)
     else
-      target = y:mul(scale:reshape({ x:numel(), 1 }))
+      target = y:mul(target_scale:reshape({ x:numel(), 1 }))
     end
   end
 
@@ -6633,7 +6679,8 @@ function numlua.polyfit(x, y, degree, rcond, full, weights, covariance)
   local coefficients = numlua.flip(ascending, 1)
   local residuals = torch.empty({ 0 }, { dtype = "float64" })
   if rank == degree + 1 and x:numel() > degree + 1 then
-    local difference = design:matmul(ascending):sub(target):pow(2)
+    local mismatch = design:matmul(ascending):sub(target)
+    local difference = complex_y and mismatch:abs():pow(2) or mismatch:pow(2)
     if y:dim() == 1 then
       residuals = difference:sum():reshape({})
     else
@@ -10643,24 +10690,49 @@ function numlua.lexsort(keys, axis_value)
   for row = 1, count do
     local values = {}
     for key = 1, #vectors do
-      values[key] = rows[key]:select(1, row):totable()
+      local selected = rows[key]:select(1, row)
+      if selected.is_complex and selected:is_complex() then
+        values[key] = {
+          complex = true,
+          real = selected:real():totable(),
+          imag = selected:imag():totable(),
+        }
+      else
+        values[key] = { complex = false, real = selected:totable() }
+      end
     end
     local indices = {}
     for index = 1, length do indices[index] = index end
     table.sort(indices, function(left, right)
       for key = #values, 1, -1 do
-        local a, b = values[key][left], values[key][right]
-        if a ~= b then
-          if a ~= a or b ~= b then
-            if a ~= a and b ~= b then
-              -- NaNs compare equal for tie-breaking.
-            elseif a ~= a then
-              return false
-            else
-              return true
-            end
-          else
-            return a < b
+        local entry = values[key]
+        if entry.complex then
+          local ar, ai = entry.real[left], entry.imag[left]
+          local br, bi = entry.real[right], entry.imag[right]
+          if ar ~= br then
+            if ar ~= ar or br ~= br then
+              if ar ~= ar and br ~= br then
+                -- NaNs compare equal for tie-breaking.
+              elseif ar ~= ar then return false
+              else return true end
+            else return ar < br end
+          elseif ai ~= bi then
+            if ai ~= ai or bi ~= bi then
+              if ai ~= ai and bi ~= bi then
+                -- NaNs compare equal for tie-breaking.
+              elseif ai ~= ai then return false
+              else return true end
+            else return ai < bi end
+          end
+        else
+          local a, b = entry.real[left], entry.real[right]
+          if a ~= b then
+            if a ~= a or b ~= b then
+              if a ~= a and b ~= b then
+                -- NaNs compare equal for tie-breaking.
+              elseif a ~= a then return false
+              else return true end
+            else return a < b end
           end
         end
       end
@@ -16527,17 +16599,21 @@ function numlua.polynomial.polynomial.polyval(x, coefficients, tensor)
       error(prefix .. ": coefficients must not be empty", 2)
     end
   end
-  c = c:to("float64")
+  local point = (torch.is_tensor(x) and x.is_complex and x:is_complex())
+    and x or cheb_point(x, "polyval")
+  local c_complex = c.is_complex and c:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype = (c_complex or x_complex) and "complex128" or "float64"
+  c = c:to(dtype)
+  point = point:to(dtype)
   if tensor ~= nil and type(tensor) ~= "boolean" then
     error(prefix .. ": tensor must be a boolean or nil", 2)
   end
   if tensor == nil then tensor = true end
-  local point = cheb_point(x, "polyval")
   if c:dim() == 1 then
-    local values = c:totable()
-    local result = torch.zeros_like(point):add(values[#values])
-    for index = #values - 1, 1, -1 do
-      result = result:mul(point):add(values[index])
+    local result = torch.zeros_like(point):add(c:select(1, c:size(1)))
+    for index = c:size(1) - 1, 1, -1 do
+      result = result:mul(point):add(c:select(1, index))
     end
     return result
   end
@@ -16559,7 +16635,7 @@ function numlua.polynomial.polynomial.polyval(x, coefficients, tensor)
     for axis = 1, #point_shape do
       full_shape[#full_shape + 1] = point_shape[axis]
     end
-    local ones_full = torch.ones(full_shape, { dtype = "float64" })
+    local ones_full = torch.ones(full_shape, { dtype = dtype })
     local expanded_shape = {}
     for axis = 1, #coefficient_shape do expanded_shape[axis] = 1 end
     for axis = 1, #point_shape do
@@ -16597,12 +16673,17 @@ function numlua.polynomial.polynomial.polyvalfromroots(x, roots, tensor)
     error(prefix .. ": roots must be a tensor, table, or number", 2)
   end
   if r:dim() == 0 then r = r:reshape({ 1 }) end
-  r = r:to("float64")
+  local point = (torch.is_tensor(x) and x.is_complex and x:is_complex())
+    and x or cheb_point(x, "polyvalfromroots")
+  local r_complex = r.is_complex and r:is_complex()
+  local x_complex = point.is_complex and point:is_complex()
+  local dtype = (r_complex or x_complex) and "complex128" or "float64"
+  r = r:to(dtype)
+  point = point:to(dtype)
   if tensor ~= nil and type(tensor) ~= "boolean" then
     error(prefix .. ": tensor must be a boolean or nil", 2)
   end
   if tensor == nil then tensor = true end
-  local point = cheb_point(x, "polyvalfromroots")
   local work = r
   if point:dim() > 0 then
     if tensor then
@@ -16619,7 +16700,7 @@ function numlua.polynomial.polynomial.polyvalfromroots(x, roots, tensor)
   if root_count == 0 then
     local tail_shape = {}
     for axis = 2, work:dim() do tail_shape[#tail_shape + 1] = work:size(axis) end
-    local tail = torch.ones(tail_shape, { dtype = "float64" })
+    local tail = torch.ones(tail_shape, { dtype = dtype })
     return tail:mul(torch.ones_like(point))
   end
   local result = point:sub(work:select(1, 1))

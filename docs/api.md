@@ -726,8 +726,9 @@ the composed `poly1d` object (NumPy-style polynomial composition). Two `float32`
 ### `numlua.polyfit(x, y, degree[, rcond[, full[, w[, cov]]]])`
 
 Least-squares polynomial fit of 1-D `x` and 1-D or 2-D `y`, returning
-descending-degree `float64` coefficients (a vector for 1-D `y`, or an
-`(degree+1, columns)` matrix for 2-D `y`). `degree` must be a non-negative
+descending-degree `float64` coefficients for real `y` or `complex128`
+coefficients for complex `y` (a vector for 1-D `y`, or an `(degree+1, columns)`
+matrix for 2-D `y`). `degree` must be a non-negative
 integer smaller than the number of points. The optional arguments follow
 NumPy's order: `rcond` controls the SVD cutoff, `full` also returns
 `residuals, rank, singular_values, rcond` (and takes precedence over `cov`),
@@ -943,8 +944,9 @@ coefficients; `polypow` raises with optional `maxpower` (default 16);
 Vandermonde matrix; `polyder`/`polyint` differentiate and integrate `m` times
 with optional scale and integration constants/lower bound;
 `polyline(off, scl)` builds a linear series, `polytrim(c[, tol])` drops
-trailing coefficients, `polyfromroots` builds monomial coefficients from real
-roots, `polyroots` returns real roots, and `polycompanion` returns the standard companion matrix; `polyfit(x, y, deg[,
+trailing coefficients, `polyval`/`polyvalfromroots` preserve complex
+coefficients/points and promote to `complex128`, `polyfromroots` builds
+monomial coefficients from real roots, `polyroots` returns real roots, and `polycompanion` returns the standard companion matrix; `polyfit(x, y, deg[,
 options])` fits with optional `w`/`rcond`/`full` (`full=true` returns
 coefficients plus residuals, rank, singular values, and rcond); and `poly2cheb`/`cheb2poly` convert
 between power and Chebyshev bases. Results are `float64`. Basis constants
@@ -2433,7 +2435,8 @@ tensor dtype or `float32` for a scalar result.
 
 Returns stable `int64` indices for keys with a shared shape, using the last key
 as the primary sort key. `axis` defaults to the last axis and accepts negative
-indices; 1-based axes follow the facade convention.
+indices; 1-based axes follow the facade convention. Complex keys use
+lexicographic real-then-imaginary ordering.
 
 ## Dtype
 

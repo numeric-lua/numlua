@@ -387,6 +387,7 @@ local files = {
   "test_complex_stats_quantile_polyval.lua",
   "test_complex_nan_unique.lua",
   "test_complex_misc_more.lua",
+  "test_complex_poly_bin_lex.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
