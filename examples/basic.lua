@@ -365,6 +365,8 @@ print("complex linspace: " ..
 print("complex arange: " .. numlua.arange(cstart, cstop,
   numlua.array({ 1 }, { dtype = "complex128" })):dtype())
 print("complex sinc: " .. numlua.sinc(spectrum):dtype())
+local poly_demo = numlua.polynomial.Polynomial({ 1, 2, 3 })
+print("Polynomial class: " .. poly_demo(2):item())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

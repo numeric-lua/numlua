@@ -22841,4 +22841,404 @@ numlua.linalg.trace = numlua.trace
 numlua.linalg.diagonal = numlua.diagonal
 numlua.linalg.matrix_transpose = numlua.matrix_transpose
 
+-- ---------------------------------------------------------------------------
+-- Polynomial class facades (Polynomial/Chebyshev/Legendre/Hermite/HermiteE/
+-- Laguerre) over the existing basis helper modules.
+-- ---------------------------------------------------------------------------
+
+numlua._poly_class_util = {}
+
+function numlua._poly_class_util.build(name, module, names, default_domain)
+  local function is_instance(value)
+    return type(value) == "table" and
+      getmetatable(value) == rawget(_G, "__numlua_poly_class_mt_" .. name)
+  end
+
+  local class = {}
+  local methods = {}
+  local mt = {}
+  local instance_mt = { __numlua_poly_instance = true }
+
+  local function coerce_domain(value, label)
+    local tensor
+    if torch.is_tensor(value) then
+      tensor = value
+    elseif type(value) == "table" or type(value) == "number" then
+      local ok, converted = pcall(torch.tensor, value,
+        { dtype = "float64" })
+      if not ok then
+        error("numlua.polynomial." .. name .. ": " .. label ..
+          " is not numeric", 3)
+      end
+      tensor = converted
+    else
+      error("numlua.polynomial." .. name .. ": " .. label ..
+        " must be a 2-element sequence", 3)
+    end
+    tensor = tensor:to("float64")
+    if tensor:dim() ~= 1 or tensor:numel() ~= 2 then
+      error("numlua.polynomial." .. name .. ": " .. label ..
+        " must have 2 elements", 3)
+    end
+    local first, second = tensor:get(1), tensor:get(2)
+    if first ~= first or second ~= second or first == math.huge or
+        first == -math.huge or second == math.huge or
+        second == -math.huge then
+      error("numlua.polynomial." .. name .. ": " .. label ..
+        " must be finite", 3)
+    end
+    return tensor:clone()
+  end
+
+  local function coerce_coef(value)
+    local coef
+    if torch.is_tensor(value) then
+      coef = value
+    elseif type(value) == "table" or type(value) == "number" then
+      local ok, converted = pcall(torch.tensor, value)
+      if not ok then
+        error("numlua.polynomial." .. name ..
+          ": coefficients are not numeric", 3)
+      end
+      coef = converted
+    else
+      error("numlua.polynomial." .. name ..
+        ": coefficients must be a tensor, table, or number", 3)
+    end
+    if coef:dim() == 0 then coef = coef:reshape({ 1 }) end
+    if coef:dim() ~= 1 then
+      error("numlua.polynomial." .. name ..
+        ": coefficients must be 1-D", 3)
+    end
+    if coef:numel() == 0 then
+      error("numlua.polynomial." .. name ..
+        ": coefficients must not be empty", 3)
+    end
+    local complex = coef.is_complex and coef:is_complex()
+    if not complex and not coef:is_floating_point() then
+      coef = coef:to("float64")
+    end
+    return coef:clone()
+  end
+
+  local function make(value, domain, window, symbol)
+    local instance = {
+      coef = coerce_coef(value),
+      domain = coerce_domain(domain == nil and default_domain or domain,
+        "domain"),
+      window = coerce_domain(window == nil and default_domain or window,
+        "window"),
+      symbol = symbol == nil and "x" or symbol,
+    }
+    if type(instance.symbol) ~= "string" then
+      error("numlua.polynomial." .. name ..
+        ": symbol must be a string", 3)
+    end
+    return setmetatable(instance, instance_mt)
+  end
+
+  local function instance_class(value)
+    if type(value) == "table" and getmetatable(value) == instance_mt then
+      return instance_mt
+    end
+    return nil
+  end
+
+  local function same_instance(value)
+    return type(value) == "table" and getmetatable(value) == instance_mt
+  end
+
+  local function scalar_coef(value)
+    if torch.is_tensor(value) then
+      local tensor = value
+      if tensor:dim() == 0 then tensor = tensor:reshape({ 1 }) end
+      if tensor:dim() ~= 1 or tensor:numel() ~= 1 then
+        error("numlua.polynomial." .. name ..
+          ": scalar operand must have one element", 3)
+      end
+      if not (tensor.is_complex and tensor:is_complex()) and
+          not tensor:is_floating_point() then
+        tensor = tensor:to("float64")
+      end
+      return tensor:clone()
+    end
+    if type(value) == "number" then
+      return torch.tensor({ value }, { dtype = "float64" })
+    end
+    if type(value) == "table" then
+      local mt = getmetatable(value)
+      if mt ~= nil and rawget(mt, "__numlua_poly_instance") then
+        error("numlua.polynomial." .. name ..
+          ": operands must both be " .. name .. " instances", 3)
+      end
+    end
+    error("numlua.polynomial." .. name ..
+      ": operand must be a number, scalar tensor, or " .. name, 3)
+  end
+
+  local function result_instance(self, coef)
+    return make(coef, self.domain, self.window, self.symbol)
+  end
+
+  local function check_same(self, other)
+    if same_instance(other) then return other end
+    error("numlua.polynomial." .. name ..
+      ": operands must both be " .. name .. " instances", 3)
+  end
+
+  local function add_impl(self, other, subtract)
+    local coef
+    if same_instance(other) then
+      coef = subtract and module[names.sub](self.coef, other.coef)
+        or module[names.add](self.coef, other.coef)
+    else
+      coef = subtract and module[names.sub](self.coef, scalar_coef(other))
+        or module[names.add](self.coef, scalar_coef(other))
+    end
+    return result_instance(self, coef)
+  end
+
+  function instance_mt.__index(self, key)
+    if rawget(self, key) ~= nil then return rawget(self, key) end
+    return methods[key]
+  end
+
+  function instance_mt.__call(self, x)
+    local point = x
+    if not numlua.array_equal(self.domain, self.window) then
+      point = numlua.polynomial.polyutils.mapdomain(
+        x, self.domain, self.window)
+    end
+    return module[names.val](point, self.coef)
+  end
+
+  function instance_mt.__tostring(self)
+    return name .. "(coef = " .. tostring(self.coef) .. ")"
+  end
+
+  methods.val = function(self, x) return self(x) end
+
+  methods.degree = function(self)
+    return self.coef:numel() - 1
+  end
+
+  methods.trim = function(self, tol)
+    return result_instance(self, module[names.trim](self.coef, tol))
+  end
+
+  methods.deriv = function(self, m, scl)
+    return result_instance(self, module[names.deriv](self.coef, m, scl))
+  end
+
+  methods.integ = function(self, m, k, lbnd, scl)
+    return result_instance(
+      self, module[names.integ](self.coef, m, k, lbnd, scl))
+  end
+
+  methods.roots = function(self)
+    return module[names.roots](self.coef)
+  end
+
+  methods.companion = function(self)
+    return module[names.companion](self.coef)
+  end
+
+  methods.copy = function(self)
+    return make(self.coef:clone(), self.domain, self.window, self.symbol)
+  end
+
+  methods.divmod = function(self, other)
+    local right = same_instance(other) and other.coef or scalar_coef(other)
+    local quotient, remainder = module[names.div](self.coef, right)
+    return result_instance(self, quotient),
+      result_instance(self, remainder)
+  end
+
+  function instance_mt.__add(self, other)
+    if not same_instance(self) then
+      return add_impl(other, self, false)
+    end
+    return add_impl(self, other, false)
+  end
+
+  function instance_mt.__sub(self, other)
+    if not same_instance(self) then
+      if same_instance(other) then
+        return result_instance(other,
+          module[names.sub](scalar_coef(self), other.coef))
+      end
+      error("numlua.polynomial." .. name .. ": invalid operands", 3)
+    end
+    return add_impl(self, other, true)
+  end
+
+  function instance_mt.__unm(self)
+    return result_instance(self, self.coef:mul(-1))
+  end
+
+  function instance_mt.__mul(self, other)
+    if not same_instance(self) then
+      if same_instance(other) then
+        return result_instance(other,
+          numlua.multiply(scalar_coef(self), other.coef))
+      end
+      return result_instance(self,
+        numlua.multiply(self.coef, scalar_coef(other)))
+    end
+    if not same_instance(other) then
+      return result_instance(self,
+        numlua.multiply(self.coef, scalar_coef(other)))
+    end
+    return result_instance(self, module[names.mul](self.coef, other.coef))
+  end
+
+  function instance_mt.__div(self, other)
+    if not same_instance(self) then
+      error("numlua.polynomial." .. name ..
+        ": division requires a polynomial left operand", 3)
+    end
+    if not same_instance(other) then
+      local scalar = scalar_coef(other)
+      local complex_scalar = scalar.is_complex and scalar:is_complex()
+      local scalar_real = complex_scalar and scalar:real():item()
+        or scalar:item()
+      local scalar_imag = complex_scalar and scalar:imag():item() or 0
+      if scalar_real == 0 and scalar_imag == 0 then
+        error("numlua.polynomial." .. name .. ": division by zero", 3)
+      end
+      return result_instance(self, numlua.divide(self.coef, scalar))
+    end
+    local quotient = module[names.div](self.coef, other.coef)
+    return result_instance(self, quotient)
+  end
+
+  function instance_mt.__pow(self, exponent)
+    if type(exponent) ~= "number" or exponent ~= exponent or
+        exponent % 1 ~= 0 or exponent < 0 then
+      error("numlua.polynomial." .. name ..
+        ": power must be a non-negative integer", 3)
+    end
+    return result_instance(self,
+      module[names.pow](self.coef, exponent))
+  end
+
+  function instance_mt.__eq(left, right)
+    if not same_instance(left) or not same_instance(right) then
+      return false
+    end
+    return numlua.array_equal(left.coef, right.coef) and
+      numlua.array_equal(left.domain, right.domain) and
+      numlua.array_equal(left.window, right.window)
+  end
+
+  class._descriptor = {
+    module = module, names = names, default_domain = default_domain,
+  }
+  class._mt = instance_mt
+
+  function mt.__call(_, coef, domain, window, symbol)
+    return make(coef, domain, window, symbol)
+  end
+  function mt.__tostring(_) return name end
+  setmetatable(class, mt)
+
+  rawset(_G, "__numlua_poly_class_mt_" .. name, instance_mt)
+
+  class.basis = function(degree, domain, window, symbol)
+    if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+        degree < 0 then
+      error("numlua.polynomial." .. name ..
+        ": deg must be a non-negative integer", 3)
+    end
+    local values = {}
+    for index = 1, degree + 1 do values[index] = 0 end
+    values[degree + 1] = 1
+    return make(torch.tensor(values, { dtype = "float64" }),
+      domain, window, symbol)
+  end
+
+  class.identity = function(domain, window, symbol)
+    return class.basis(1, domain, window, symbol)
+  end
+
+  class.fromroots = function(roots, domain, window, symbol)
+    local coef = module[names.fromroots](roots)
+    return make(coef, domain, window, symbol)
+  end
+
+  class.fit = function(x, y, degree, opts)
+    if opts ~= nil and type(opts) ~= "table" then
+      error("numlua.polynomial." .. name ..
+        ": fit options must be a table or nil", 3)
+    end
+    local fit_opts = {}
+    local domain, window, symbol
+    if opts ~= nil then
+      for key, value in pairs(opts) do
+        if key == "domain" then domain = value
+        elseif key == "window" then window = value
+        elseif key == "symbol" then symbol = value
+        else fit_opts[key] = value end
+      end
+    end
+    local results = { module[names.fit](x, y, degree, fit_opts) }
+    local instance = make(results[1], domain, window, symbol)
+    if #results == 1 then return instance end
+    return instance, unpack(results, 2, #results)
+  end
+
+  numlua.polynomial[name] = class
+  return class
+end
+
+numlua._poly_class_util.build("Polynomial",
+  numlua.polynomial.polynomial, {
+    val = "polyval", add = "polyadd", sub = "polysub", mul = "polymul",
+    div = "polydiv", pow = "polypow", deriv = "polyder", integ = "polyint",
+    trim = "polytrim", roots = "polyroots", companion = "polycompanion",
+    fromroots = "polyfromroots", fit = "polyfit",
+  }, { -1, 1 })
+
+numlua._poly_class_util.build("Chebyshev",
+  numlua.polynomial.chebyshev, {
+    val = "chebval", add = "chebadd", sub = "chebsub", mul = "chebmul",
+    div = "chebdiv", pow = "chebpow", deriv = "chebder", integ = "chebint",
+    trim = "chebtrim", roots = "chebroots", companion = "chebcompanion",
+    fromroots = "chebfromroots", fit = "chebfit",
+  }, { -1, 1 })
+
+numlua._poly_class_util.build("Legendre",
+  numlua.polynomial.legendre, {
+    val = "legval", add = "legadd", sub = "legsub", mul = "legmul",
+    div = "legdiv", pow = "legpow", deriv = "legder", integ = "legint",
+    trim = "legtrim", roots = "legroots", companion = "legcompanion",
+    fromroots = "legfromroots", fit = "legfit",
+  }, { -1, 1 })
+
+numlua._poly_class_util.build("Hermite",
+  numlua.polynomial.hermite, {
+    val = "hermval", add = "hermadd", sub = "hermsub", mul = "hermmul",
+    div = "hermdiv", pow = "hermpow", deriv = "hermder", integ = "hermint",
+    trim = "hermtrim", roots = "hermroots", companion = "hermcompanion",
+    fromroots = "hermfromroots", fit = "hermfit",
+  }, { -1, 1 })
+
+numlua._poly_class_util.build("HermiteE",
+  numlua.polynomial.hermite_e, {
+    val = "hermeval", add = "hermeadd", sub = "hermesub", mul = "hermemul",
+    div = "hermediv", pow = "hermepow", deriv = "hermeder",
+    integ = "hermeint", trim = "hermetrim", roots = "hermeroots",
+    companion = "hermecompanion", fromroots = "hermefromroots",
+    fit = "hermefit",
+  }, { -1, 1 })
+
+numlua._poly_class_util.build("Laguerre",
+  numlua.polynomial.laguerre, {
+    val = "lagval", add = "lagadd", sub = "lagsub", mul = "lagmul",
+    div = "lagdiv", pow = "lagpow", deriv = "lagder", integ = "lagint",
+    trim = "lagtrim", roots = "lagroots", companion = "lagcompanion",
+    fromroots = "lagfromroots", fit = "lagfit",
+  }, { 0, 1 })
+
+
 return numlua

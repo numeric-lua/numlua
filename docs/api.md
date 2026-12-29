@@ -809,6 +809,36 @@ manipulation helpers (including `concatenate`/`stack`/`broadcast_arrays`/
 the npy/npz writers (`save`/`tofile`/`savez`/`savez_compressed`), and
 `savetxt`, using their coefficient tensor.
 
+### Polynomial classes (`numlua.polynomial.Polynomial`, `Chebyshev`, `Legendre`, `Hermite`, `HermiteE`, `Laguerre`)
+
+Callable class tables mirroring NumPy's polynomial classes over the existing
+basis helper modules. Each constructor takes `(coef[, domain[, window[,
+symbol]]])`; coefficients are ascending 1-D tensors/tables/numbers and preserve
+complex dtypes (`complex64`/`complex128`) or promote real inputs to `float64`.
+Defaults: `Polynomial`/`Chebyshev`/`Legendre`/`Hermite`/`HermiteE` use domain
+and window `{-1, 1}`, while `Laguerre` uses `{0, 1}`; `symbol` defaults to
+`"x"`. Non-identical domain/window pairs map evaluation points from `domain` to
+`window` before evaluating the basis.
+
+Instances expose `coef`, `domain`, `window`, and `symbol`, are callable (`p(x)`)
+and provide `:val(x)`, `:degree()`, `:trim([tol])`, `:deriv([m[, scl]])`,
+`:integ([m[, k[, lbnd[, scl]]]])`, `:roots()`, `:companion()`, `:copy()`, and
+`:divmod(other)`. Arithmetic metamethods support `+`, `-`, unary `-`, `*`, `/`,
+`^` (non-negative integer power), and `==` for matching class instances and
+Lua-number/scalar-complex coefficients. Class factories are `Class.basis(deg[,
+domain[, window[, symbol]]])`, `Class.identity([domain[, window[, symbol]]])`,
+`Class.fromroots(roots[, domain[, window[, symbol]]])`, and
+`Class.fit(x, y, deg[, options])` (options may include `domain`, `window`,
+`symbol`, and the basis fit options such as `w`/`rcond`/`full`).
+
+```lua
+local p = numlua.polynomial.Polynomial({ 1, 2, 3 })
+p(2)                       -- 17
+(p * p)(2)                 -- 289
+p:deriv()(2)               -- 14
+numlua.polynomial.Chebyshev.basis(2)(0.5) -- -0.5
+```
+
 ### `numlua.polynomial.chebyshev.chebval(x, c[, tensor])`, `chebval2d`, `chebval3d`, `chebvalnd`, `chebgrid2d`, `chebgrid3d`, `chebfit`, `chebadd`, `chebsub`, `chebmul`, `chebmulx`, `chebline`, `chebder`, `chebint`, `chebdiv`, `chebpow`, `chebvander`, `chebvander2d`, `chebvander3d`, `chebtrim`, `chebroots`, `chebweight`, `chebgauss`, `chebinterpolate`, `chebpts1`, `chebpts2`, `chebcompanion`, `cheb2poly`, `poly2cheb`, `chebfromroots`
 
 Ascending-degree Chebyshev series helpers (`c` is a 1-D tensor or table and
