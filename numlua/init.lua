@@ -2971,6 +2971,76 @@ function numlua.linspace(start, stop, num, opts)
   for key, value in pairs(opts) do
     if key ~= "endpoint" and key ~= "retstep" then clean[key] = value end
   end
+  local function complex_scalar_parts(value, label)
+    if type(value) == "number" then
+      if value ~= value or math.abs(value) == math.huge then
+        error("numlua.linspace: " .. label .. " must be finite", 2)
+      end
+      return { value, 0 }, false
+    end
+    if torch.is_tensor(value) and value.is_complex and value:is_complex() and
+        value:numel() == 1 then
+      local r, i = value:real():item(), value:imag():item()
+      if r ~= r or i ~= i or math.abs(r) == math.huge or
+          math.abs(i) == math.huge then
+        error("numlua.linspace: " .. label .. " must be finite", 2)
+      end
+      return { r, i }, true
+    end
+    return nil, false
+  end
+  local start_parts, start_complex = complex_scalar_parts(start, "start")
+  local stop_parts, stop_complex = complex_scalar_parts(stop, "stop")
+  if start_complex or stop_complex then
+    local dtype = clean.dtype or "complex128"
+    if dtype ~= "complex64" and dtype ~= "complex128" then
+      dtype = "complex128"
+    end
+    local real_dtype = dtype == "complex64" and "float32" or "float64"
+    local real_opts = {}
+    for key, value in pairs(clean) do
+      if key ~= "dtype" then real_opts[key] = value end
+    end
+    real_opts.dtype = real_dtype
+    if num == 0 then
+      local empty = numlua._poly_util.empty(true)
+      if retstep then
+        local nan = torch.complex(
+          torch.tensor(0 / 0, { dtype = real_dtype }),
+          torch.tensor(0 / 0, { dtype = real_dtype }))
+        return empty, nan
+      end
+      return empty
+    end
+    local function component_linspace(a, b)
+      if endpoint then
+        return torch.linspace(a, b, num, real_opts)
+      end
+      local step = (b - a) / num
+      return torch.linspace(a, a + step * (num - 1), num, real_opts)
+    end
+    local result = torch.complex(
+      component_linspace(start_parts[1], stop_parts[1]),
+      component_linspace(start_parts[2], stop_parts[2]))
+    if retstep then
+      local step_r, step_i
+      if endpoint then
+        if num > 1 then
+          step_r = (stop_parts[1] - start_parts[1]) / (num - 1)
+          step_i = (stop_parts[2] - start_parts[2]) / (num - 1)
+        else
+          step_r, step_i = 0 / 0, 0 / 0
+        end
+      else
+        step_r = (stop_parts[1] - start_parts[1]) / num
+        step_i = (stop_parts[2] - start_parts[2]) / num
+      end
+      return result, torch.complex(
+        torch.tensor(step_r, { dtype = real_dtype }),
+        torch.tensor(step_i, { dtype = real_dtype }))
+    end
+    return result
+  end
   if num == 0 then
     local empty = next(clean) == nil and torch.empty({ 0 })
       or torch.empty({ 0 }, clean)
@@ -4285,6 +4355,37 @@ function numlua._reduce_util.arg_extreme(t, axis, keepdims, maximum, name)
   local index = indices:select(axis, position)
   if keepdims then index = index:unsqueeze(axis) end
   return index
+end
+
+function numlua._reduce_util.complex_maximum(left, right)
+  local a, b = numlua.broadcast_arrays(left, right)
+  local ar, ai = a:real(), a:imag()
+  local br, bi = b:real(), b:imag()
+  local greater = ar:gt(br):logical_or(
+    ar:eq(br):logical_and(ai:ge(bi)))
+  return numlua.where(greater, a, b)
+end
+
+function numlua._reduce_util.complex_minimum(left, right)
+  local a, b = numlua.broadcast_arrays(left, right)
+  local ar, ai = a:real(), a:imag()
+  local br, bi = b:real(), b:imag()
+  local less = ar:lt(br):logical_or(
+    ar:eq(br):logical_and(ai:le(bi)))
+  return numlua.where(less, a, b)
+end
+
+function numlua._reduce_util.complex_bound(tensor, bound, dtype, real_dtype)
+  local value = torch.is_tensor(bound) and bound or torch.tensor(bound)
+  if value:dtype() ~= dtype then
+    if value.is_complex and value:is_complex() then
+      value = value:to(dtype)
+    else
+      local real = value:to(real_dtype)
+      value = torch.complex(real, torch.zeros_like(real))
+    end
+  end
+  return value
 end
 
 function numlua._reduce_util.complex_fill(value, real_dtype)
@@ -5896,7 +5997,10 @@ function numlua.histogram(t, options)
     else
       error("numlua.histogram: weights must be a tensor, table, or nil", 2)
     end
-    weights = weights:reshape(-1):to("float64")
+    weights = weights:reshape(-1)
+    if not (weights.is_complex and weights:is_complex()) then
+      weights = weights:to("float64")
+    end
     if weights:numel() ~= values:numel() then
       error("numlua.histogram: weights must match the input size", 2)
     end
@@ -5914,12 +6018,23 @@ function numlua.histogram(t, options)
   if options.density then
     local total = weights ~= nil and weights:sum()
       or torch.tensor(values:numel(), { dtype = "float64" })
-    if total:item() == 0 then
+    local complex_total = total.is_complex and total:is_complex()
+    if complex_total then
+      if total:real():item() == 0 and total:imag():item() == 0 then
+        error("numlua.histogram: density requires a non-zero total weight", 2)
+      end
+    elseif total:item() == 0 then
       error("numlua.histogram: density requires a non-zero total weight", 2)
     end
     local widths = edges:narrow(1, 2, bins):sub(
       edges:narrow(1, 1, bins))
-    counts = counts:to("float64"):div(total:mul(widths))
+    if counts.is_complex and counts:is_complex() then
+      local total_complex = total:to(counts:dtype())
+      local widths_complex = widths:to(counts:dtype())
+      counts = counts:div(total_complex:mul(widths_complex))
+    else
+      counts = counts:to("float64"):div(total:mul(widths))
+    end
   end
   return counts, edges
 end
@@ -6048,10 +6163,62 @@ function numlua.histogram2d(x, y, options)
     else
       error("numlua.histogram2d: weights must be a tensor, table, or nil", 2)
     end
-    weights = weights:reshape(-1):to("float64")
+    weights = weights:reshape(-1)
+    if not (weights.is_complex and weights:is_complex()) then
+      weights = weights:to("float64")
+    end
     if weights:numel() ~= x:numel() then
       error("numlua.histogram2d: weights must match the input size", 2)
     end
+  end
+
+  if weights ~= nil and weights.is_complex and weights:is_complex() then
+    local real_dtype = weights:dtype() == "complex64" and "float32" or
+      "float64"
+    local real_w = weights:real():totable()
+    local imag_w = weights:imag():totable()
+    local counts_real, counts_imag = {}, {}
+    for i = 1, count_x do
+      counts_real[i], counts_imag[i] = {}, {}
+      for j = 1, count_y do
+        counts_real[i][j], counts_imag[i][j] = 0, 0
+      end
+    end
+    local total_real, total_imag = 0, 0
+    local xpos = numlua.digitize(x, xedges, true)
+    local ypos = numlua.digitize(y, yedges, true)
+    for index = 1, x:numel() do
+      local i, j = xpos:get(index) - 1, ypos:get(index) - 1
+      if i >= 1 and i <= count_x and j >= 1 and j <= count_y then
+        local wr, wi = real_w[index], imag_w[index]
+        counts_real[i][j] = counts_real[i][j] + wr
+        counts_imag[i][j] = counts_imag[i][j] + wi
+        total_real = total_real + wr
+        total_imag = total_imag + wi
+      end
+    end
+    if options.density then
+      if total_real == 0 and total_imag == 0 then
+        error("numlua.histogram2d: density requires a non-zero total weight",
+          2)
+      end
+      for i = 1, count_x do
+        local dx = xedges:get(i + 1) - xedges:get(i)
+        for j = 1, count_y do
+          local dy = yedges:get(j + 1) - yedges:get(j)
+          local dr = total_real * dx * dy
+          local di = total_imag * dx * dy
+          local denominator = dr * dr + di * di
+          local cr, ci = counts_real[i][j], counts_imag[i][j]
+          counts_real[i][j] = (cr * dr + ci * di) / denominator
+          counts_imag[i][j] = (ci * dr - cr * di) / denominator
+        end
+      end
+    end
+    local result = torch.complex(
+      torch.tensor(counts_real, { dtype = real_dtype }),
+      torch.tensor(counts_imag, { dtype = real_dtype }))
+    return result, xedges, yedges
   end
 
   local xpos = numlua.digitize(x, xedges, true)
@@ -6211,10 +6378,73 @@ function numlua.histogramdd(samples, options)
     else
       error("numlua.histogramdd: weights must be a tensor, table, or nil", 2)
     end
-    weights = weights:reshape(-1):to("float64")
+    weights = weights:reshape(-1)
+    if not (weights.is_complex and weights:is_complex()) then
+      weights = weights:to("float64")
+    end
     if weights:numel() ~= count then
       error("numlua.histogramdd: weights must match the sample count", 2)
     end
+  end
+
+  if weights ~= nil and weights.is_complex and weights:is_complex() then
+    local real_dtype = weights:dtype() == "complex64" and "float32" or
+      "float64"
+    local real_w = weights:real():totable()
+    local imag_w = weights:imag():totable()
+    local counts_real, counts_imag = zero_counts(1), zero_counts(1)
+    local total_real, total_imag = 0, 0
+    local coordinates = {}
+    local function add_pair(node_r, node_i, coords, level, wr, wi)
+      local coordinate = coords[level]
+      if level == dimensions then
+        node_r[coordinate] = node_r[coordinate] + wr
+        node_i[coordinate] = node_i[coordinate] + wi
+      else
+        add_pair(node_r[coordinate], node_i[coordinate], coords, level + 1,
+          wr, wi)
+      end
+    end
+    for sample = 1, count do
+      local inside = true
+      for index = 1, dimensions do
+        local coordinate = positions[index]:get(sample) - 1
+        coordinates[index] = coordinate
+        if coordinate < 1 or coordinate > dims[index] then inside = false end
+      end
+      if inside then
+        local wr, wi = real_w[sample], imag_w[sample]
+        add_pair(counts_real, counts_imag, coordinates, 1, wr, wi)
+        total_real, total_imag = total_real + wr, total_imag + wi
+      end
+    end
+    if options.density then
+      if total_real == 0 and total_imag == 0 then
+        error("numlua.histogramdd: density requires a non-zero total weight",
+          2)
+      end
+      local function normalize_pair(node_r, node_i, level, factor)
+        for index = 1, dims[level] do
+          local width = edges[level]:get(index + 1) -
+            edges[level]:get(index)
+          if level == dimensions then
+            local dr = total_real * factor * width
+            local di = total_imag * factor * width
+            local denominator = dr * dr + di * di
+            local cr, ci = node_r[index], node_i[index]
+            node_r[index] = (cr * dr + ci * di) / denominator
+            node_i[index] = (ci * dr - cr * di) / denominator
+          else
+            normalize_pair(node_r[index], node_i[index], level + 1,
+              factor * width)
+          end
+        end
+      end
+      normalize_pair(counts_real, counts_imag, 1, 1)
+    end
+    return torch.complex(
+      torch.tensor(counts_real, { dtype = real_dtype }),
+      torch.tensor(counts_imag, { dtype = real_dtype })), edges
   end
 
   local total = 0
@@ -8926,11 +9156,30 @@ function numlua.clip(t, minimum, maximum)
   end
   minimum = check_clip_bound(minimum, "minimum")
   maximum = check_clip_bound(maximum, "maximum")
+  local complex_input = t.is_complex and t:is_complex()
+  local minimum_t = torch.is_tensor(minimum) and minimum or torch.tensor(minimum)
+  local maximum_t = torch.is_tensor(maximum) and maximum or torch.tensor(maximum)
+  local complex_bounds = (minimum_t.is_complex and minimum_t:is_complex()) or
+    (maximum_t.is_complex and maximum_t:is_complex())
+  if complex_input or complex_bounds then
+    local dtype = numlua.result_type(t:dtype(), minimum_t:dtype())
+    dtype = numlua.result_type(dtype, maximum_t:dtype())
+    if dtype ~= "complex64" and dtype ~= "complex128" then
+      dtype = "complex128"
+    end
+    local real_dtype = dtype == "complex64" and "float32" or "float64"
+    local base = (t.is_complex and t:is_complex()) and t:to(dtype)
+      or numlua._reduce_util.complex_bound(t, t, dtype, real_dtype)
+    local lo = numlua._reduce_util.complex_bound(t, minimum, dtype, real_dtype)
+    local hi = numlua._reduce_util.complex_bound(t, maximum, dtype, real_dtype)
+    local result = numlua._reduce_util.complex_maximum(base, lo)
+    return numlua._reduce_util.complex_minimum(result, hi)
+  end
   if type(minimum) == "number" and type(maximum) == "number" then
     return t:clamp(minimum, maximum)
   end
-  local lo = torch.is_tensor(minimum) and minimum or torch.tensor(minimum)
-  local hi = torch.is_tensor(maximum) and maximum or torch.tensor(maximum)
+  local lo = minimum_t
+  local hi = maximum_t
   return t:maximum(lo):minimum(hi)
 end
 

@@ -358,6 +358,10 @@ print("complex legcompanion: " .. numlua.size(comp_demo, 1) .. "x" ..
 print("complex max: " .. numlua.max(spectrum):real():item())
 print("complex polyfromroots: " ..
   numlua.polynomial.polynomial.polyfromroots(spectrum):dtype())
+local cstart = numlua.array({ 1 }, { dtype = "complex128" })
+local cstop = numlua.array({ 2 }, { dtype = "complex128" })
+print("complex linspace: " ..
+  numlua.linspace(cstart, cstop, 2):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

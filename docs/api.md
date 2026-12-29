@@ -125,7 +125,10 @@ numlua.arange(0, 1.5, 0.5)
 
 `num` defaults to 50. `opts.endpoint` (default `true`) includes both
 endpoints; `opts.retstep = true` returns `values, step`. Default dtype is
-`float32`. Passing an options table as the third argument is allowed.
+`float32`. Complex endpoints may be 1-element complex tensors, producing a
+`complex128` result (or `complex64` with `opts.dtype = "complex64"`) with
+component-wise interpolation and a complex step tensor when `retstep` is set.
+Passing an options table as the third argument is allowed.
 
 ```lua
 numlua.linspace(0, 1, 5)
@@ -1093,7 +1096,9 @@ positive integer, an explicit edge table/tensor, or one of the estimators
 pair for numeric/string bins), `weights`, and `density`. Bins are left-closed and the
 last bin is closed on both ends; values outside the range are ignored.
 Explicit edges must be strictly increasing and cannot be combined with
-`range`. `histogram_bin_edges` returns only the edges and accepts `bins` and
+`range`. Complex weights preserve their complex dtype (`complex64`/`complex128`)
+and accumulate component-wise; density normalization works in complex
+arithmetic. `histogram_bin_edges` returns only the edges and accepts `bins` and
 `range`.
 
 ```lua
@@ -1108,7 +1113,8 @@ be equal-length 1-D tensors. `bins` may be one integer/string estimator for
 both axes, `{nx, ny}` (integers or estimator names), a shared explicit edge
 tensor/table, or `{xedges, yedges}`. `range`,
 `weights`, and `density` follow `histogram`; explicit edges cannot be combined
-with `range`. Counts are `float64`.
+with `range`. Counts are `float64` for real weights or preserve complex weights
+as complex tensors.
 
 ### `numlua.histogramdd(samples[, options])`
 
@@ -1117,7 +1123,8 @@ N-dimensional histogram. `samples` is an `(N, D)` 2-D tensor, a table of D
 integer/string estimator, a shared edge tensor, or a table with one
 integer/estimator/edge entry per axis;
 `range` has one `{min, max}` pair per axis; `weights` and `density` follow
-`histogram`. Returns counts plus a table of per-axis edges, all `float64`.
+`histogram`. Returns counts (complex when weights are complex) plus a table of
+per-axis edges, all `float64`.
 
 ### `numlua.bitwise_and(left, right)`, `numlua.bitwise_or(left, right)`, `numlua.bitwise_xor(left, right)`, `numlua.invert(t)`, `numlua.bitwise_not`, `numlua.bitwise_invert`, `numlua.left_shift(left, right)`, `numlua.right_shift(left, right)`, `numlua.bitwise_left_shift`, `numlua.bitwise_right_shift`, `numlua.bitwise_count(t)`
 
@@ -1351,9 +1358,10 @@ numlua.piecewise(x, { x:lt(0), x:gt(0) },
 
 Accepts `t` as a tensor, table, or number and clamps every element to the
 inclusive `[minimum, maximum]` range. Bounds may be numbers, tensors, or numeric
-tables and broadcast
-by ATen's elementwise `maximum`/`minimum`; scalar bounds use luatorch's clamp
-kernel. The result is a luatorch tensor. NaN input values are preserved, and if
+tables and broadcast by ATen's elementwise `maximum`/`minimum`; scalar bounds
+use luatorch's clamp kernel. Complex inputs/bounds use lexicographic
+real-then-imaginary ordering, with real bounds converted to zero-imaginary
+complex bounds. The result is a luatorch tensor. NaN input values are preserved, and if
 `minimum > maximum` the result is `maximum`, matching luatorch/NumPy clamping.
 Missing or non-numeric/non-tensor bounds raise a `numlua.clip:` error.
 
