@@ -356,6 +356,8 @@ local comp_demo = numlua.polynomial.legendre.legcompanion(
 print("complex legcompanion: " .. numlua.size(comp_demo, 1) .. "x" ..
   numlua.size(comp_demo, 2) .. " " .. comp_demo:dtype())
 print("complex max: " .. numlua.max(spectrum):real():item())
+print("complex polyfromroots: " ..
+  numlua.polynomial.polynomial.polyfromroots(spectrum):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

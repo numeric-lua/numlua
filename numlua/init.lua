@@ -6855,6 +6855,45 @@ function numlua._poly_util.pairs(value, prefix)
   return items, complex
 end
 
+function numlua._poly_util.line_complex(offset, scale, prefix, kind)
+  local function is_complex_scalar(value)
+    return torch.is_tensor(value) and value.is_complex and value:is_complex()
+      and value:numel() == 1
+  end
+  if not (is_complex_scalar(offset) or is_complex_scalar(scale)) then
+    return nil
+  end
+  local function parts(value, label)
+    if type(value) == "number" then
+      if value ~= value or math.abs(value) == math.huge then
+        error(prefix .. ": " .. label .. " must be finite", 3)
+      end
+      return { value, 0 }
+    elseif is_complex_scalar(value) then
+      local r, i = value:real():item(), value:imag():item()
+      if r ~= r or i ~= i or math.abs(r) == math.huge or
+          math.abs(i) == math.huge then
+        error(prefix .. ": " .. label .. " must be finite", 3)
+      end
+      return { r, i }
+    end
+    error(prefix .. ": " .. label .. " must be finite", 3)
+  end
+  local off, scl = parts(offset, "off"), parts(scale, "scl")
+  local result
+  if scl[1] == 0 and scl[2] == 0 then
+    result = { off }
+  elseif kind == "herm" then
+    result = { off, { scl[1] / 2, scl[2] / 2 } }
+  elseif kind == "lag" then
+    result = { { off[1] + scl[1], off[2] + scl[2] },
+      { -scl[1], -scl[2] } }
+  else
+    result = { off, scl }
+  end
+  return numlua._poly_util.tensor(result, true)
+end
+
 function numlua._poly_util.mulx_pairs(kind, c)
   if #c == 1 and numlua._poly_util.is_zero_pair(c[1]) then
     return { { 0, 0 } }
@@ -7318,7 +7357,9 @@ function numlua.poly(roots)
   if torch.is_tensor(roots) then
     if roots:numel() == 0 then
       if numlua._poly_util.is_complex(roots) then
-        return torch.tensor({ 1 }, { dtype = "complex128" })
+        return torch.complex(
+          torch.tensor({ 1 }, { dtype = "float64" }),
+          torch.tensor({ 0 }, { dtype = "float64" }))
       end
       return torch.tensor({ 1 }, { dtype = "float64" })
     end
@@ -12805,8 +12846,16 @@ function cheb_api.chebinterpolate(func, degree, args)
       "return one value per point", 2)
   end
   values = values:reshape({ order })
+  local complex_values = values.is_complex and values:is_complex()
   local matrix = cheb_api.chebvander(x, degree)
+  if complex_values then matrix = matrix:to("complex128") end
   local coefficients = matrix:transpose(1, 2):matmul(values)
+  if complex_values then
+    local first = coefficients:select(1, 1):div(order):reshape({ 1 })
+    if order == 1 then return first end
+    local rest = coefficients:narrow(1, 2, order - 1):div(0.5 * order)
+    return torch.cat({ first, rest }, 1)
+  end
   coefficients = coefficients:clone()
   coefficients:set(1, coefficients:get(1) / order)
   for index = 2, order do
@@ -12857,6 +12906,9 @@ function cheb_api.chebmulx(coefficients)
 end
 
 function cheb_api.chebline(offset, scale)
+  local complex_line = numlua._poly_util.line_complex(
+    offset, scale, "numlua.polynomial.chebyshev.chebline", "same")
+  if complex_line ~= nil then return complex_line end
   if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
       offset == -math.huge then
     error("numlua.polynomial.chebyshev.chebline: off must be finite", 2)
@@ -14315,6 +14367,9 @@ function leg_api.legint(coefficients, m, k, lbnd, scl)
 end
 
 function leg_api.legline(offset, scale)
+  local complex_line = numlua._poly_util.line_complex(
+    offset, scale, "numlua.polynomial.legendre.legline", "same")
+  if complex_line ~= nil then return complex_line end
   if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
       offset == -math.huge then
     error("numlua.polynomial.legendre.legline: off must be finite", 2)
@@ -14887,6 +14942,9 @@ function numlua.polynomial.hermite.hermint(coefficients, m, k, lbnd, scl)
 end
 
 function numlua.polynomial.hermite.hermline(offset, scale)
+  local complex_line = numlua._poly_util.line_complex(
+    offset, scale, "numlua.polynomial.hermite.hermline", "herm")
+  if complex_line ~= nil then return complex_line end
   if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
       offset == -math.huge then
     error("numlua.polynomial.hermite.hermline: off must be finite", 2)
@@ -16250,6 +16308,9 @@ function numlua.polynomial.laguerre.lagint(coefficients, m, k, lbnd, scl)
 end
 
 function numlua.polynomial.laguerre.lagline(offset, scale)
+  local complex_line = numlua._poly_util.line_complex(
+    offset, scale, "numlua.polynomial.laguerre.lagline", "lag")
+  if complex_line ~= nil then return complex_line end
   if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
       offset == -math.huge then
     error("numlua.polynomial.laguerre.lagline: off must be finite", 2)
@@ -17549,6 +17610,9 @@ function numlua.polynomial.hermite_e.hermeint(coefficients, m, k, lbnd, scl)
 end
 
 function numlua.polynomial.hermite_e.hermeline(offset, scale)
+  local complex_line = numlua._poly_util.line_complex(
+    offset, scale, "numlua.polynomial.hermite_e.hermeline", "same")
+  if complex_line ~= nil then return complex_line end
   if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
       offset == -math.huge then
     error("numlua.polynomial.hermite_e.hermeline: off must be finite", 2)
@@ -19079,6 +19143,9 @@ function numlua.polynomial.polynomial.polytrim(coefficients, tol)
 end
 
 function numlua.polynomial.polynomial.polyline(offset, scale)
+  local complex_line = numlua._poly_util.line_complex(
+    offset, scale, "numlua.polynomial.polynomial.polyline", "same")
+  if complex_line ~= nil then return complex_line end
   if type(offset) ~= "number" or offset ~= offset or offset == math.huge or
       offset == -math.huge then
     error("numlua.polynomial.polynomial.polyline: off must be finite", 2)
@@ -19094,6 +19161,13 @@ function numlua.polynomial.polynomial.polyline(offset, scale)
 end
 
 function numlua.polynomial.polynomial.polyfromroots(roots)
+  if numlua._poly_util.is_complex(roots) then
+    if roots:dim() ~= 1 then
+      error("numlua.polynomial.polynomial.polyfromroots: roots must be 1-D",
+        2)
+    end
+    return numlua.flip(numlua.poly(roots), 1)
+  end
   local values
   if torch.is_tensor(roots) then
     if roots:dim() ~= 1 then

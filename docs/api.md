@@ -821,10 +821,13 @@ least-squares coefficients (`options.w` weights, `options.rcond`, and
 rank, singular values, and rcond). `chebvander2d`/`chebvander3d` return flattened tensor-product
 pseudo-Vandermonde columns ordered with the last degree varying fastest. `chebroots` converts to the monomial basis and uses the
 real-root solver; `chebweight` returns `1/sqrt(1-x^2)`; `chebgauss(deg)` returns
-Gauss-Chebyshev nodes/weights; `chebinterpolate(func, deg[, args])` interpolates at first-kind Chebyshev
+Gauss-Chebyshev nodes/weights; `chebinterpolate(func, deg[, args])`
+interpolates at first-kind Chebyshev
 points using discrete Chebyshev orthogonality. `chebpts1`/`chebpts2` return first/second-kind Chebyshev points in ascending
 order (`chebpts2` requires `npts >= 2`), `chebmulx` multiplies by `x`,
-`chebline(off, scl)` returns the linear series `off + scl*x`,
+`chebline(off, scl)` returns the linear series `off + scl*x` (as do the five
+basis `*line` helpers; `off`/`scl` may be Lua numbers or scalar complex tensors),
+`chebinterpolate` accepts complex-valued callback results,
 `chebcompanion` returns NumPy's scaled symmetric companion matrix,
 `cheb2poly`/`poly2cheb` convert to/from ascending power-basis coefficients, and
 `chebfromroots` builds a series from real roots. Basis constants `chebdomain`,
@@ -954,7 +957,8 @@ coefficients; `polypow` raises with optional `maxpower` (default 16);
 `polymulx` multiplies by `x`; `polyvander(x, deg)` returns the power
 Vandermonde matrix; `polyder`/`polyint` differentiate and integrate `m` times
 with optional scale and integration constants/lower bound;
-`polyline(off, scl)` builds a linear series, `polytrim(c[, tol])` drops
+`polyline(off, scl)` builds a linear series (with optional scalar complex
+tensors), `polytrim(c[, tol])` drops
 trailing coefficients, `polyval`/`polyvalfromroots` preserve complex
 coefficients/points and promote to `complex128`, `polyadd`/`polysub`/`polymul`/
 `polydiv`/`polypow`/`polymulx`/`polytrim`/`polyder`/`polyint` preserve complex
