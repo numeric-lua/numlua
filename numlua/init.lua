@@ -6723,10 +6723,18 @@ numlua.degrees = numlua.rad2deg
 
 function numlua.sinc(t)
   t = shape_array_like(t, "sinc")
-  if not t:is_floating_point() then t = t:to("float64") end
+  local complex = t.is_complex and t:is_complex()
+  if not t:is_floating_point() and not complex then t = t:to("float64") end
   local scaled = t:mul(math.pi)
   local ratio = scaled:sin():div(scaled)
-  local one = scaled:mul(0):add(1)
+  local one
+  if complex then
+    one = torch.complex(
+      torch.ones_like(t:real()),
+      torch.zeros_like(t:imag()))
+  else
+    one = scaled:mul(0):add(1)
+  end
   return torch.where(scaled:eq(0), one, ratio)
 end
 

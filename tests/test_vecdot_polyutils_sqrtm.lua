@@ -124,8 +124,15 @@ test("linalg.sqrtm computes matrix square roots", function()
     numlua.linalg.sqrtm(numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } },
       { dtype = "float64" }))
   end, "square")
-  assert_error(function()
-    numlua.linalg.sqrtm(complex_from({ { 1, 0 }, { 0, 1 } },
-      { { 0, 0 }, { 0, 0 } }))
-  end, "real tensors")
+  local complex_matrix = complex_from({ { 1, 0 }, { 0, 4 } },
+    { { 2, 0 }, { 0, 0 } })
+  local complex_root = numlua.linalg.sqrtm(complex_matrix)
+  assert_true(complex_root:is_complex())
+  assert_eq(complex_root:dtype(), "complex128")
+  assert_shape(complex_root, { 2, 2 })
+  local complex_squared = complex_root:matmul(complex_root)
+  assert_near(complex_squared:real():totable(),
+    { { 1, 0 }, { 0, 4 } }, 1e-9)
+  assert_near(complex_squared:imag():totable(),
+    { { 2, 0 }, { 0, 0 } }, 1e-9)
 end)

@@ -549,7 +549,108 @@ function linalg.tensorsolve(a, b, axes)
 end
 
 function linalg.lu(t)
-  return working_float(square(t, "lu")):lu()
+  local input = square(t, "lu")
+  if not (input.is_complex and input:is_complex()) then
+    return working_float(input):lu()
+  end
+  local dtype = input:dtype()
+  local real_dtype = dtype == "complex64" and "float32" or "float64"
+  local ndim = input:dim()
+  local n = input:size(ndim)
+  local function single(matrix)
+    local real_values = matrix:real():totable()
+    local imag_values = matrix:imag():totable()
+    local U, L, P = {}, {}, {}
+    for row = 1, n do
+      U[row], L[row], P[row] = {}, {}, {}
+      for column = 1, n do
+        U[row][column] = { real_values[row][column], imag_values[row][column] }
+        L[row][column] = { 0, 0 }
+        P[row][column] = { row == column and 1 or 0, 0 }
+      end
+    end
+    local function magnitude(value)
+      return math.sqrt(value[1] ^ 2 + value[2] ^ 2)
+    end
+    local function divide(left, right)
+      local denominator = right[1] ^ 2 + right[2] ^ 2
+      if denominator == 0 then return { 0, 0 }, true end
+      return {
+        (left[1] * right[1] + left[2] * right[2]) / denominator,
+        (left[2] * right[1] - left[1] * right[2]) / denominator,
+      }, false
+    end
+    for pivot_column = 1, n do
+      local pivot_row, largest = pivot_column,
+        magnitude(U[pivot_column][pivot_column])
+      for row = pivot_column + 1, n do
+        local candidate = magnitude(U[row][pivot_column])
+        if candidate > largest then
+          pivot_row, largest = row, candidate
+        end
+      end
+      if pivot_row ~= pivot_column then
+        U[pivot_column], U[pivot_row] = U[pivot_row], U[pivot_column]
+        P[pivot_column], P[pivot_row] = P[pivot_row], P[pivot_column]
+        for column = 1, pivot_column - 1 do
+          L[pivot_column][column], L[pivot_row][column] =
+            L[pivot_row][column], L[pivot_column][column]
+        end
+      end
+      local pivot = U[pivot_column][pivot_column]
+      if pivot[1] ~= 0 or pivot[2] ~= 0 then
+        for row = pivot_column + 1, n do
+          local factor, singular = divide(U[row][pivot_column], pivot)
+          if singular then factor = { 0, 0 } end
+          L[row][pivot_column] = factor
+          for column = pivot_column, n do
+            local product = {
+              factor[1] * U[pivot_column][column][1] -
+                factor[2] * U[pivot_column][column][2],
+              factor[1] * U[pivot_column][column][2] +
+                factor[2] * U[pivot_column][column][1],
+            }
+            U[row][column][1] = U[row][column][1] - product[1]
+            U[row][column][2] = U[row][column][2] - product[2]
+          end
+        end
+      end
+    end
+    for index = 1, n do L[index][index] = { 1, 0 } end
+    local function to_tensor(items)
+      local real_rows, imag_rows = {}, {}
+      for row = 1, n do
+        real_rows[row], imag_rows[row] = {}, {}
+        for column = 1, n do
+          real_rows[row][column] = items[row][column][1]
+          imag_rows[row][column] = items[row][column][2]
+        end
+      end
+      return torch.complex(
+        torch.tensor(real_rows, { dtype = real_dtype }),
+        torch.tensor(imag_rows, { dtype = real_dtype }))
+    end
+    return to_tensor(P), to_tensor(L), to_tensor(U)
+  end
+  if ndim == 2 then return single(input) end
+  local count = batch_count(input)
+  local flat = input:reshape(count, n, n)
+  local Ps, Ls, Us = {}, {}, {}
+  for index = 1, count do
+    local P, L, U = single(flat:select(1, index))
+    Ps[index], Ls[index], Us[index] = P, L, U
+  end
+  local shape = batch_shape(input)
+  shape[#shape + 1], shape[#shape + 2] = n, n
+  if count == 0 then
+    local empty = torch.complex(
+      torch.empty(shape, { dtype = real_dtype }),
+      torch.empty(shape, { dtype = real_dtype }))
+    return empty:clone(), empty:clone(), empty:clone()
+  end
+  return torch.stack(Ps, 1):reshape(shape),
+    torch.stack(Ls, 1):reshape(shape),
+    torch.stack(Us, 1):reshape(shape)
 end
 
 function linalg.lu_solve(p, l, u, b)
@@ -655,9 +756,6 @@ end
 
 function linalg.sqrtm(t)
   local input = array_input(t, "sqrtm")
-  if input.is_complex and input:is_complex() then
-    error("numlua.linalg.sqrtm currently supports real tensors only", 2)
-  end
   input = working_float(input)
   local ndim = input:dim()
   if ndim < 2 then
@@ -681,6 +779,22 @@ function linalg.sqrtm(t)
       return torch.empty(shape, { dtype = input:dtype() })
     end
     return torch.stack(outputs, 1):reshape(shape)
+  end
+  if input.is_complex and input:is_complex() then
+    local size = input:size(1)
+    local current = input:clone()
+    local tolerance = input:dtype() == "complex64" and 1e-5 or 1e-12
+    for _ = 1, 100 do
+      local inverse = current:inverse()
+      local next = current:add(input:matmul(inverse)):mul(0.5)
+      local difference = next:sub(current):abs():max():item()
+      current = next
+      if difference <= tolerance * math.max(1,
+          current:abs():max():item()) then
+        break
+      end
+    end
+    return current
   end
   local values, vectors = linalg.eig(input)
   local roots = values:sqrt()
@@ -745,15 +859,22 @@ function linalg.cond(t, p)
   t = square(t, "cond")
   p = p == nil and 2 or p
   local complex = t.is_complex and t:is_complex()
-  local dtype = t:is_floating_point() and t:dtype() or
-    (complex and t:dtype() or "float64")
-  if t:dtype() ~= dtype then t = t:to(dtype) end
+  local result_dtype
+  if t:is_floating_point() then
+    result_dtype = t:dtype()
+  elseif complex then
+    result_dtype = t:dtype() == "complex64" and "float32" or "float64"
+  else
+    result_dtype = "float64"
+  end
+  local compute_dtype = complex and t:dtype() or result_dtype
+  if t:dtype() ~= compute_dtype then t = t:to(compute_dtype) end
   local ndim = t:dim()
   if p == 2 or p == -2 then
     local _, singular = t:svd(false)
     local values = singular
     if values:numel() == 0 then
-      return torch.tensor(0, { dtype = dtype })
+      return torch.tensor(0, { dtype = result_dtype })
     end
     local largest = values:max(values:dim())
     local smallest = values:min(values:dim())
@@ -764,7 +885,7 @@ function linalg.cond(t, p)
       ratio, zero = smallest:div(largest), largest:eq(0)
     end
     local infinite = zero:mul(0):add(math.huge)
-    return torch.where(zero, infinite, ratio):to(dtype)
+    return torch.where(zero, infinite, ratio):to(result_dtype)
   end
   if p ~= 1 and p ~= math.huge and p ~= "fro" and p ~= "f" then
     error("numlua.linalg.cond: unsupported p " .. tostring(p), 2)
@@ -772,14 +893,14 @@ function linalg.cond(t, p)
   local ok, inverse = pcall(function() return t:inverse() end)
   if not ok then
     return t:abs():sum(ndim):sum(ndim - 1):mul(0):add(math.huge)
-      :to(dtype)
+      :to(result_dtype)
   end
   local function norm_value(value)
     if p == 1 then return value:abs():sum(ndim - 1):max(ndim - 1) end
     if p == math.huge then return value:abs():sum(ndim):max(ndim - 1) end
     return value:abs():pow(2):sum(ndim):sum(ndim - 1):sqrt()
   end
-  return norm_value(t):mul(norm_value(inverse)):to(dtype)
+  return norm_value(t):mul(norm_value(inverse)):to(result_dtype)
 end
 
 function linalg.matvec(a, b)
@@ -957,6 +1078,14 @@ end
 function linalg.slogdet(t)
   t = working_float(square(t, "slogdet"))
   local value = t:det()
+  if t.is_complex and t:is_complex() then
+    local sign = value:sgn()
+    local logabs = value:abs():log()
+    if value:dim() == 0 and value:numel() == 1 then
+      return sign, logabs:item()
+    end
+    return sign, logabs
+  end
   if torch.is_tensor(value) and value:numel() > 1 then
     return value:sign(), value:abs():log()
   end

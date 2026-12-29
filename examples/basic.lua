@@ -364,6 +364,7 @@ print("complex linspace: " ..
   numlua.linspace(cstart, cstop, 2):dtype())
 print("complex arange: " .. numlua.arange(cstart, cstop,
   numlua.array({ 1 }, { dtype = "complex128" })):dtype())
+print("complex sinc: " .. numlua.sinc(spectrum):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

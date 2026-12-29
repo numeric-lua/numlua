@@ -1556,7 +1556,7 @@ numbers produces a 0-D tensor.
 | `numlua.logical_and(a, b)` / `numlua.logical_or(a, b)` / `numlua.logical_xor(a, b)` | boolean logic over truth-tested operands |
 | `numlua.deg2rad(t)` / `numlua.radians(t)` | tensor/table/number; degrees to radians |
 | `numlua.rad2deg(t)` / `numlua.degrees(t)` | tensor/table/number; radians to degrees |
-| `numlua.sinc(t)` | normalized sinc, `sin(pi*x)/(pi*x)` with `1` at zero |
+| `numlua.sinc(t)` | normalized sinc, `sin(pi*x)/(pi*x)` with `1` at zero; complex-aware |
 | `numlua.heaviside(x1, x2)` | tensor/table/number input; `0` for negative, `1` for positive, `x2` for zero/NaN |
 | `numlua.expm1(t)` | `exp(t) - 1`, accurate near zero |
 | `numlua.logaddexp(a, b)` / `numlua.logaddexp2(a, b)` | tensor/table/number operands; logarithm of summed exponentials (base `e`/`2`) |
@@ -1754,7 +1754,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.lu(t)` (tensor/table/number) | returns `P, L, U` for a matrix or stack |
 | `numlua.linalg.lu_solve(p, l, u, b)` | tensor/table/number; solves using `P, L, U` factors |
 | `numlua.linalg.svdvals(t)` | tensor/table/number; singular-value vector |
-| `numlua.linalg.sqrtm(t)` | tensor/table/number; real-matrix principal square root (batched, eig-based) |
+| `numlua.linalg.sqrtm(t)` | tensor/table/number; principal square root (batched; eig-based real, Newton complex) |
 | `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | tensor/table/number; vector norm wrapper |
 | `numlua.linalg.cholesky(t)` (tensor/table/number) | lower Cholesky factor (batched) |
 | `numlua.linalg.eigvals(t)` (tensor/table/number) | general real-matrix eigenvalues as complex tensors (batched) |
@@ -1782,7 +1782,10 @@ real inputs to `inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/`tensorsolve`/`qr`/
 `eigvalsh` are promoted to `float64`; complex inputs keep their complex dtype
 for ATen-backed operations (`inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/
 `tensorsolve`/`qr`/`svd`/`svdvals`/`pinv`/`matrix_rank`/`cholesky`/
-`matrix_power`), while `lu`/`eigh`/`eigvalsh` remain real-only. Mixed
+`matrix_power`), while `eigh`/`eigvalsh` remain real-only; `lu` supports
+complex matrices via partial-pivoting LU. `cond` returns a real dtype for
+complex inputs; `slogdet` returns a complex sign tensor and real log-absolute
+determinant for complex matrices. Mixed
 matrix/right-hand-side pairs use `numlua.result_type` first (and then `float64`
 when the common dtype is neither floating nor complex). Singular systems and shape errors are reported by luatorch/ATen; the
 facade adds clear errors for non-tensors, non-square inverses/determinants,
@@ -1827,9 +1830,9 @@ real matrices. `matrix_power` accepts integer exponents
 1/inf/fro. `solve`/`qr`/`lu_solve`/`pinv`/`lstsq` also accept leading
 batches.
 `sqrtm` computes the principal square root of real square matrices using the
-`eig` decomposition (batched); it returns real tensors when the result is real
-to numerical precision and complex tensors otherwise (complex inputs are not
-supported yet).
+`eig` decomposition (batched), returning real tensors when the result is real
+to numerical precision and complex tensors otherwise; complex square matrices
+use a complex Newton iteration and return complex tensors.
 `tensorinv`/`tensorsolve` reshape tensor systems into matrix pinv/solve
 operations. `lu` returns the ATen `P, L, U` factors, `lu_solve` solves a
 vector/matrix right-hand side from those factors, `svdvals` returns the
@@ -3468,7 +3471,8 @@ dtype, or backend constraints are forwarded as-is.
   promote mixed dtypes, and broadcast batch axes; `matmul` is a linalg alias
   with promotion. Non-floating real LAPACK/SVD/Solve inputs promote to
   `float64`; complex inputs keep complex dtype for ATen-backed operations
-  (`lu`/`eigh`/`eigvalsh` remain real-only), and mixed pairs use
+  (`eigh`/`eigvalsh` remain real-only; `lu` supports complex partial pivoting),
+  and mixed pairs use
   `numlua.result_type` before any fallback promotion. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.
 - `trapezoid`/`trapz` integrate along one 1-based axis. A coordinate array may
