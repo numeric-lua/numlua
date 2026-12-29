@@ -40,10 +40,12 @@
   fix complex `numlua.poly` factor ordering.
 - Add complex companion matrix support to power-basis and the five polynomial
   basis helpers.
+- Add lexicographic complex support for max/min/argmax/argmin/ptp/minmax and
+  nanmin/nanmax/nanargmin/nanargmax.
 
 ### Tests
 
-- 1926 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1931 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -64,7 +66,8 @@
   `test_polynomial_basis_complex_calc.lua` covers basis der/int;
   `test_polynomial_basis_complex_muldiv.lua` covers basis mul/div/pow/conversions;
   `test_polynomial_basis_complex_roots.lua` covers basis roots/fromroots;
-  `test_polynomial_companion_complex.lua` covers complex companion matrices.
+  `test_polynomial_companion_complex.lua` covers complex companion matrices;
+  `test_complex_extrema.lua` covers complex extrema/arg-extrema/nan extrema.
 
 ## [0.32.0] — 2026-12-26
 

@@ -577,8 +577,10 @@ return NaN when a slice has no valid values. Integer input follows
 the ordinary reduction aliases (no promotion for `nansum`/`nanprod`/`nanmin`/
 `nanmax`, `float64` for `nanmean`/`nanvar`/`nanstd`); floating input keeps its
 dtype. Complex inputs treat any NaN component as missing: `nansum`/`nanprod`/
-`nanmean` preserve the complex dtype, while `nanvar`/`nanstd` return real
-squared-magnitude deviations (`float32`/`float64` matching complex precision).
+`nanmean`/`nanmin`/`nanmax` preserve the complex dtype (`nanmin`/`nanmax` use
+lexicographic ordering and return a complex NaN for all-missing slices), while
+`nanvar`/`nanstd` return real squared-magnitude deviations (`float32`/`float64`
+matching complex precision).
 
 ### `numlua.nanmedian(t[, axis[, keepdims]])`
 
@@ -632,8 +634,9 @@ dtype.
 ### `numlua.min(t[, axis[, keepdims]])`
 
 Return values only. With `axis`, luatorch also computes indices, but `numlua`
-discards them. `axis` may be `nil`, a number, or a non-empty table of unique
-1-based/negative axes; table reductions preserve or squeeze all selected axes
+discards them. Complex inputs use lexicographic real-then-imaginary ordering.
+`axis` may be `nil`, a number, or a non-empty table of unique 1-based/negative
+axes; table reductions preserve or squeeze all selected axes
 according to `keepdims`.
 
 ### `numlua.minmax(t[, axis[, keepdims]])`
@@ -983,7 +986,8 @@ between two-element domains (real Lua numbers or 0-D complex tensors); and
 
 Returns an `int64` tensor of 1-based indices. If `axis` is omitted, the result
 is the flat C-order index of the maximum (a 0-D tensor). With `axis`, the
-reduced axis is removed unless `keepdims` is true.
+reduced axis is removed unless `keepdims` is true. Complex inputs compare
+lexicographically by real then imaginary part.
 
 ### `numlua.median(t[, axis[, keepdims]])`
 
@@ -1255,7 +1259,9 @@ numlua.argmin(t, 2)         -- {1, 1}
 NaN-aware argmin/argmax. NaNs are ignored and an all-NaN slice raises a
 `numlua.nanargmin:`/`numlua.nanargmax:` error rather than returning an index.
 Results are `int64` 1-based indices with the same axis/`keepdims` rules as
-`argmin`/`argmax`; integer input follows the ordinary arg reductions.
+`argmin`/`argmax`; integer input follows the ordinary arg reductions. Complex
+inputs treat entries with any NaN component as missing and compare values
+lexicographically by real then imaginary part.
 
 ## Predicates and selection
 

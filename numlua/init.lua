@@ -4238,6 +4238,61 @@ function numlua.prod(t, axis, keepdims)
   return result
 end
 
+numlua._reduce_util = {}
+
+function numlua._reduce_util.extreme(t, axis, keepdims, maximum)
+  if axis == nil then
+    local sorted = numlua.sort(t:reshape(-1))
+    if sorted:numel() == 0 then
+      error("numlua." .. (maximum and "max" or "min") ..
+        ": cannot reduce an empty tensor", 2)
+    end
+    local position = maximum and sorted:numel() or 1
+    local value = sorted:select(1, position)
+    if keepdims then
+      local shape = {}
+      for index = 1, t:dim() do shape[index] = 1 end
+      value = value:reshape(shape)
+    end
+    return value
+  end
+  local sorted = numlua.sort(t, axis)
+  if sorted:size(axis) == 0 then
+    error("numlua." .. (maximum and "max" or "min") ..
+      ": cannot reduce an empty axis", 2)
+  end
+  local position = maximum and sorted:size(axis) or 1
+  local value = sorted:select(axis, position)
+  if keepdims then value = value:unsqueeze(axis) end
+  return value
+end
+
+function numlua._reduce_util.arg_extreme(t, axis, keepdims, maximum, name)
+  local flat = axis == nil and t:reshape(-1) or t
+  local indices = axis == nil and numlua.argsort(flat)
+    or numlua.argsort(flat, axis)
+  if axis == nil then
+    if indices:numel() == 0 then
+      error("numlua." .. name .. ": cannot reduce an empty tensor", 2)
+    end
+    local position = maximum and indices:numel() or 1
+    return indices:select(1, position)
+  end
+  if indices:size(axis) == 0 then
+    error("numlua." .. name .. ": cannot reduce an empty axis", 2)
+  end
+  local position = maximum and indices:size(axis) or 1
+  local index = indices:select(axis, position)
+  if keepdims then index = index:unsqueeze(axis) end
+  return index
+end
+
+function numlua._reduce_util.complex_fill(value, real_dtype)
+  return torch.complex(
+    torch.tensor(value, { dtype = real_dtype }),
+    torch.tensor(value, { dtype = real_dtype }))
+end
+
 function numlua.max(t, axis, keepdims)
   t = shape_array_like(t, "max")
   if type(axis) == "table" then
@@ -4252,6 +4307,9 @@ function numlua.max(t, axis, keepdims)
   end
   check_axis(axis, "max")
   check_keepdims(keepdims, "max")
+  if t.is_complex and t:is_complex() then
+    return numlua._reduce_util.extreme(t, axis, keepdims, true)
+  end
   -- luatorch returns (values, indices) for a dimensional max; numlua's max
   -- returns values only.  Use numlua.argmax/argmin for indices.
   return (t:max(axis, keepdims))
@@ -4271,6 +4329,9 @@ function numlua.min(t, axis, keepdims)
   end
   check_axis(axis, "min")
   check_keepdims(keepdims, "min")
+  if t.is_complex and t:is_complex() then
+    return numlua._reduce_util.extreme(t, axis, keepdims, false)
+  end
   return (t:min(axis, keepdims))
 end
 
@@ -4546,6 +4607,35 @@ local function nan_extremum(t, axis, keepdims, minimum, name)
   t = shape_array_like(t, name)
   if type(axis) ~= "table" then check_axis(axis, name) end
   check_keepdims(keepdims, name)
+  if t.is_complex and t:is_complex() then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    local missing = numlua.isnan(t)
+    local fill = numlua._reduce_util.complex_fill(
+      minimum and math.huge or -math.huge, real_dtype)
+    local nan_value = numlua._reduce_util.complex_fill(0 / 0, real_dtype)
+    if type(axis) == "table" then
+      local axes = numlua._axes_util.normalize(axis, t:dim(), name)
+      local cleaned = t:masked_fill(missing, fill)
+      local valid = missing:logical_not():to("float64")
+      local result = cleaned
+      for index = 1, #axes do
+        local dim = axes[index]
+        result = minimum and numlua.min(result, dim, true)
+          or numlua.max(result, dim, true)
+        valid = numlua._axes_util.sum_keep(valid, { dim })
+      end
+      result = result:masked_fill(valid:eq(0), nan_value)
+      if not keepdims then
+        result = numlua._axes_util.squeeze_axes(result, axes)
+      end
+      return result
+    end
+    local cleaned = t:masked_fill(missing, fill)
+    local result = minimum and numlua.min(cleaned, axis, keepdims)
+      or numlua.max(cleaned, axis, keepdims)
+    local count = missing:logical_not():sum(axis, keepdims)
+    return result:masked_fill(count:eq(0), nan_value)
+  end
   if type(axis) == "table" then
     local axes = numlua._axes_util.normalize(axis, t:dim(), name)
     if not t:is_floating_point() then
@@ -8462,6 +8552,9 @@ function numlua.argmax(t, axis, keepdims)
   t = shape_array_like(t, "argmax")
   check_axis(axis, "argmax")
   check_keepdims(keepdims, "argmax")
+  if t.is_complex and t:is_complex() then
+    return numlua._reduce_util.arg_extreme(t, axis, keepdims, true, "argmax")
+  end
   return t:argmax(axis, keepdims)
 end
 
@@ -8469,6 +8562,9 @@ function numlua.argmin(t, axis, keepdims)
   t = shape_array_like(t, "argmin")
   check_axis(axis, "argmin")
   check_keepdims(keepdims, "argmin")
+  if t.is_complex and t:is_complex() then
+    return numlua._reduce_util.arg_extreme(t, axis, keepdims, false, "argmin")
+  end
   return t:argmin(axis, keepdims)
 end
 
@@ -8479,6 +8575,19 @@ local function nan_arg_extremum(t, axis, keepdims, minimum, name)
   t = shape_array_like(t, name)
   check_axis(axis, name)
   check_keepdims(keepdims, name)
+  if t.is_complex and t:is_complex() then
+    local real_dtype = t:dtype() == "complex64" and "float32" or "float64"
+    local missing = numlua.isnan(t)
+    local count = missing:logical_not():sum(axis, keepdims)
+    if count:eq(0):any():item() then
+      error(string.format("numlua.%s: all-NaN slice encountered", name), 2)
+    end
+    local fill = numlua._reduce_util.complex_fill(
+      minimum and math.huge or -math.huge, real_dtype)
+    local cleaned = t:masked_fill(missing, fill)
+    return minimum and numlua.argmin(cleaned, axis, keepdims)
+      or numlua.argmax(cleaned, axis, keepdims)
+  end
   if not t:is_floating_point() then
     return minimum and numlua.argmin(t, axis, keepdims)
       or numlua.argmax(t, axis, keepdims)
