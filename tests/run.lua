@@ -398,6 +398,7 @@ local files = {
   "test_complex_extrema.lua",
   "test_polynomial_complex_line_interp.lua",
   "test_complex_clip_hist_linspace.lua",
+  "test_complex_constructors_space.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

@@ -46,10 +46,12 @@
   complex scalar arguments in basis/power line helpers.
 - Add complex clip, complex weights/density in histogram/histogram2d/
   histogramdd, and complex endpoints in linspace.
+- Add complex scalar fills to full/full_like, complex dtype support to
+  eye/identity, complex endpoints to arange/logspace/geomspace.
 
 ### Tests
 
-- 1941 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1946 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -74,7 +76,8 @@
   `test_complex_extrema.lua` covers complex extrema/arg-extrema/nan extrema;
   `test_polynomial_complex_line_interp.lua` covers complex
   polyfromroots/chebinterpolate/line helpers;
-  `test_complex_clip_hist_linspace.lua` covers complex clip/histogram/linspace.
+  `test_complex_clip_hist_linspace.lua` covers complex clip/histogram/linspace;
+  `test_complex_constructors_space.lua` covers complex constructors/spaces.
 
 ## [0.32.0] — 2026-12-26
 

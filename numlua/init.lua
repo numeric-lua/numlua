@@ -2877,7 +2877,9 @@ function numlua.full(shape, fill_value, opts)
   if type(shape) ~= "table" and type(shape) ~= "number" then
     error("numlua.full expects a shape table or a dimension", 2)
   end
-  if type(fill_value) ~= "number" then
+  local complex_fill, complex_fill_dtype =
+    numlua._poly_util.complex_scalar(fill_value)
+  if complex_fill == nil and type(fill_value) ~= "number" then
     error("numlua.full expects a numeric fill value, got " ..
       type(fill_value), 2)
   end
@@ -2889,6 +2891,23 @@ function numlua.full(shape, fill_value, opts)
     error("numlua.full expects a non-empty shape", 2)
   end
   opts = allocation_options(opts, "full")
+  if complex_fill ~= nil then
+    local dtype = opts and opts.dtype or complex_fill_dtype or "complex128"
+    if dtype ~= "complex64" and dtype ~= "complex128" then
+      dtype = "complex128"
+    end
+    local real_dtype = dtype == "complex64" and "float32" or "float64"
+    local real_opts = {}
+    if opts ~= nil then
+      for key, value in pairs(opts) do
+        if key ~= "dtype" then real_opts[key] = value end
+      end
+    end
+    real_opts.dtype = real_dtype
+    return torch.complex(
+      torch.full(dims, complex_fill[1], real_opts),
+      torch.full(dims, complex_fill[2], real_opts))
+  end
   if opts ~= nil and next(opts) ~= nil then
     return torch.full(dims, fill_value, opts)
   end
@@ -2922,6 +2941,22 @@ function numlua.eye(n, m, opts)
       clean[key] = value
     end
   end
+  if clean.dtype == "complex64" or clean.dtype == "complex128" then
+    local real_dtype = clean.dtype == "complex64" and "float32" or "float64"
+    local real_opts = {}
+    for key, value in pairs(clean) do
+      if key ~= "dtype" then real_opts[key] = value end
+    end
+    real_opts.dtype = real_dtype
+    local real_result = torch.zeros(n, m, real_opts)
+    for row = 1, n do
+      local column = row + offset
+      if column >= 1 and column <= m then
+        real_result:set(row, column, 1)
+      end
+    end
+    return torch.complex(real_result, torch.zeros_like(real_result))
+  end
   local result = next(clean) == nil and torch.zeros(n, m)
     or torch.zeros(n, m, clean)
   for row = 1, n do
@@ -2942,7 +2977,76 @@ end
 -- arange([start,] stop[, step][, opts]) follows luatorch: integer bounds infer
 -- int64, while non-integer bounds infer float32.
 function numlua.arange(...)
-  return torch.arange(...)
+  local args = { ... }
+  local count = #args
+  local has_complex = false
+  for index = 1, count do
+    if numlua._poly_util.complex_scalar(args[index]) ~= nil then
+      has_complex = true
+    end
+  end
+  if not has_complex then return torch.arange(...) end
+  local opts = nil
+  if count > 0 and type(args[count]) == "table" and
+      not torch.is_tensor(args[count]) then
+    opts = allocation_options(args[count], "arange")
+    args[count] = nil
+    count = count - 1
+  end
+  if count < 1 or count > 3 then
+    error("numlua.arange: expected 1 to 3 positional arguments", 2)
+  end
+  local function parts(value)
+    if type(value) == "number" then
+      if value ~= value or math.abs(value) == math.huge then
+        error("numlua.arange: arguments must be finite", 2)
+      end
+      return { value, 0 }
+    end
+    local parsed = numlua._poly_util.complex_scalar(value)
+    if parsed ~= nil then
+      if parsed[1] ~= parsed[1] or parsed[2] ~= parsed[2] or
+          math.abs(parsed[1]) == math.huge or
+          math.abs(parsed[2]) == math.huge then
+        error("numlua.arange: arguments must be finite", 2)
+      end
+      return parsed
+    end
+    error("numlua.arange: arguments must be numbers or complex scalar tensors",
+      2)
+  end
+  local start, stop, step
+  if count == 1 then
+    start, stop, step = { 0, 0 }, parts(args[1]), { 1, 0 }
+  elseif count == 2 then
+    start, stop, step = parts(args[1]), parts(args[2]), { 1, 0 }
+  else
+    start, stop, step = parts(args[1]), parts(args[2]), parts(args[3])
+  end
+  if step[1] == 0 and step[2] == 0 then
+    error("numlua.arange: step must not be zero", 2)
+  end
+  local delta = numlua._poly_util.divide_pair(
+    { stop[1] - start[1], stop[2] - start[2] }, step)
+  if math.abs(delta[2]) > 1e-12 * math.max(1, math.abs(delta[1])) then
+    error("numlua.arange: cannot compute length when (stop - start) / step " ..
+      "has a nonzero imaginary part", 2)
+  end
+  local length = math.ceil(delta[1])
+  if length < 0 then length = 0 end
+  local dtype = opts and opts.dtype or "complex128"
+  if dtype ~= "complex64" and dtype ~= "complex128" then
+    dtype = "complex128"
+  end
+  local real_dtype = dtype == "complex64" and "float32" or "float64"
+  local real_values, imag_values = {}, {}
+  for index = 0, length - 1 do
+    real_values[#real_values + 1] = start[1] + index * step[1]
+    imag_values[#imag_values + 1] = start[2] + index * step[2]
+  end
+  return torch.complex(
+    torch.tensor(real_values, { dtype = real_dtype }),
+    torch.tensor(imag_values, { dtype = real_dtype }))
 end
 
 -- linspace(start, stop[, num][, opts]); num defaults to NumPy's 50.
@@ -3147,6 +3251,51 @@ function numlua.logspace(start, stop, num, base, opts)
   end
   local endpoint, dtype = space_options(opts, "logspace")
   num = space_count(num, "logspace")
+  local start_parts = numlua._poly_util.complex_scalar(start)
+  local stop_parts = numlua._poly_util.complex_scalar(stop)
+  local complex_space = start_parts ~= nil or stop_parts ~= nil
+  if complex_space then
+    local function finite_parts(parts, label)
+      if parts == nil or parts[1] ~= parts[1] or parts[2] ~= parts[2] or
+          math.abs(parts[1]) == math.huge or
+          math.abs(parts[2]) == math.huge then
+        error("numlua.logspace: " .. label .. " must be finite", 2)
+      end
+    end
+    if start_parts == nil then start_parts = { start, 0 } end
+    if stop_parts == nil then stop_parts = { stop, 0 } end
+    finite_parts(start_parts, "start")
+    finite_parts(stop_parts, "stop")
+    base = base == nil and 10 or base
+    check_finite_number(base, "logspace", "base")
+    if base <= 0 then
+      error("numlua.logspace: base must be positive", 2)
+    end
+    local requested = opts and opts.dtype
+    local out_dtype = (requested == "complex64" or
+      requested == "complex128") and requested or "complex128"
+    local real_dtype = out_dtype == "complex64" and "float32" or "float64"
+    if num == 0 then
+      return torch.complex(
+        torch.empty({ 0 }, { dtype = real_dtype }),
+        torch.empty({ 0 }, { dtype = real_dtype }))
+    end
+    local real_exp = numlua.linspace(start_parts[1], stop_parts[1], num,
+      { endpoint = endpoint, dtype = real_dtype })
+    local imag_exp = numlua.linspace(start_parts[2], stop_parts[2], num,
+      { endpoint = endpoint, dtype = real_dtype })
+    local log_base = math.log(base)
+    local re, im = {}, {}
+    local er, ei = real_exp:totable(), imag_exp:totable()
+    for index = 1, #er do
+      local value = numlua._poly_util.exp_pair(
+        { er[index] * log_base, ei[index] * log_base })
+      re[index], im[index] = value[1], value[2]
+    end
+    return torch.complex(
+      torch.tensor(re, { dtype = real_dtype }),
+      torch.tensor(im, { dtype = real_dtype }))
+  end
   check_finite_number(start, "logspace", "start")
   check_finite_number(stop, "logspace", "stop")
   base = base == nil and 10 or base
@@ -3174,6 +3323,48 @@ function numlua.geomspace(start, stop, num, opts)
   end
   local endpoint, dtype = space_options(opts, "geomspace")
   num = space_count(num, "geomspace")
+  local start_parts = numlua._poly_util.complex_scalar(start)
+  local stop_parts = numlua._poly_util.complex_scalar(stop)
+  if start_parts ~= nil or stop_parts ~= nil then
+    local function finite_nonzero(parts, label)
+      if parts == nil or parts[1] ~= parts[1] or parts[2] ~= parts[2] or
+          math.abs(parts[1]) == math.huge or
+          math.abs(parts[2]) == math.huge then
+        error("numlua.geomspace: " .. label .. " must be finite", 2)
+      end
+      if parts[1] == 0 and parts[2] == 0 then
+        error("numlua.geomspace: start and stop must be non-zero", 2)
+      end
+    end
+    if start_parts == nil then start_parts = { start, 0 } end
+    if stop_parts == nil then stop_parts = { stop, 0 } end
+    finite_nonzero(start_parts, "start")
+    finite_nonzero(stop_parts, "stop")
+    local requested = opts and opts.dtype
+    local out_dtype = (requested == "complex64" or
+      requested == "complex128") and requested or "complex128"
+    local real_dtype = out_dtype == "complex64" and "float32" or "float64"
+    if num == 0 then
+      return torch.complex(
+        torch.empty({ 0 }, { dtype = real_dtype }),
+        torch.empty({ 0 }, { dtype = real_dtype }))
+    end
+    local log_start = numlua._poly_util.log_pair(start_parts)
+    local log_stop = numlua._poly_util.log_pair(stop_parts)
+    local real_exp = numlua.linspace(log_start[1], log_stop[1], num,
+      { endpoint = endpoint, dtype = real_dtype })
+    local imag_exp = numlua.linspace(log_start[2], log_stop[2], num,
+      { endpoint = endpoint, dtype = real_dtype })
+    local re, im = {}, {}
+    local er, ei = real_exp:totable(), imag_exp:totable()
+    for index = 1, #er do
+      local value = numlua._poly_util.exp_pair({ er[index], ei[index] })
+      re[index], im[index] = value[1], value[2]
+    end
+    return torch.complex(
+      torch.tensor(re, { dtype = real_dtype }),
+      torch.tensor(im, { dtype = real_dtype }))
+  end
   check_finite_number(start, "geomspace", "start")
   check_finite_number(stop, "geomspace", "stop")
   if start == 0 or stop == 0 then
@@ -3300,9 +3491,31 @@ function numlua.empty_like(t, opts)
 end
 
 function numlua.full_like(t, fill_value, opts)
-  if type(fill_value) ~= "number" then
+  local complex_fill, complex_fill_dtype =
+    numlua._poly_util.complex_scalar(fill_value)
+  if complex_fill == nil and type(fill_value) ~= "number" then
     error("numlua.full_like expects a numeric fill value, got " ..
       type(fill_value), 2)
+  end
+  if complex_fill ~= nil then
+    local proto = shape_array_like(t, "full_like")
+    local shape, dtype = like_options(opts, "full_like")
+    local target_shape = shape
+    if target_shape == nil then target_shape = proto:sizes() end
+    local target_dtype = dtype or proto:dtype()
+    if target_dtype ~= "complex64" and target_dtype ~= "complex128" then
+      target_dtype = complex_fill_dtype or "complex128"
+    end
+    local real_dtype = target_dtype == "complex64" and "float32" or
+      "float64"
+    if #target_shape == 0 then
+      return torch.complex(
+        torch.tensor(complex_fill[1], { dtype = real_dtype }),
+        torch.tensor(complex_fill[2], { dtype = real_dtype }))
+    end
+    return torch.complex(
+      torch.full(target_shape, complex_fill[1], { dtype = real_dtype }),
+      torch.full(target_shape, complex_fill[2], { dtype = real_dtype }))
   end
   return like_alloc(t, opts, "full_like", "full", fill_value)
 end
@@ -7210,6 +7423,25 @@ function numlua._poly_util.trim(value, prefix, tolerance)
   local c = numlua._poly_util.pairs(value, prefix)
   return numlua._poly_util.tensor(
     numlua._poly_util.trim_back(c, tolerance), true)
+end
+
+function numlua._poly_util.complex_scalar(value)
+  if torch.is_tensor(value) and value.is_complex and value:is_complex() and
+      value:numel() == 1 then
+    return { value:real():item(), value:imag():item() }, value:dtype()
+  end
+  return nil
+end
+
+function numlua._poly_util.exp_pair(pair)
+  local magnitude = math.exp(pair[1])
+  return { magnitude * math.cos(pair[2]),
+    magnitude * math.sin(pair[2]) }
+end
+
+function numlua._poly_util.log_pair(pair)
+  local magnitude = math.sqrt(pair[1] * pair[1] + pair[2] * pair[2])
+  return { math.log(magnitude), math.atan2(pair[2], pair[1]) }
 end
 
 function numlua._poly_util.empty(complex)

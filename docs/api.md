@@ -69,7 +69,10 @@ Same signatures as `zeros`, but leaves the allocated storage uninitialized.
 
 ### `numlua.full(shape, fill_value[, opts])`
 
-`shape` is a table or a single dimension. `fill_value` must be numeric.
+`shape` is a table or a single dimension. `fill_value` must be numeric or a
+1-element complex tensor; complex fills produce `complex128` (or `complex64`
+via `opts.dtype`). `full_like` follows the same complex fill handling and
+promotes real prototypes when needed.
 
 ```lua
 numlua.full({ 2, 3 }, 7, { dtype = "int64" })
@@ -80,7 +83,8 @@ numlua.full(4, 1.5)
 
 Builds an `n` by `m` matrix with ones on the `k`-th diagonal. `m` defaults to
 `n`; `opts` accepts `dtype`, `k` (default `0`), and `order` (`C`/`A`/`K`).
-Default dtype is `float32`.
+Default dtype is `float32`. Complex dtypes (`complex64`/`complex128`) are
+supported for `eye` and `identity`, including diagonal offsets.
 
 ### `numlua.identity(n[, opts])`
 
@@ -113,7 +117,10 @@ numlua.vander(numlua.array({ 1, 2, 3 }), 4)
 ### `numlua.arange([start,] stop[, step][, opts])`
 
 Stop-exclusive, like NumPy. Integer bounds infer `int64`; non-integer bounds
-infer `float32`.
+infer `float32`. Complex scalar tensors are accepted for `start`/`stop`/`step`;
+the length uses the real part of `(stop - start) / step` and raises when that
+ratio has a nonzero imaginary part (use `linspace` for arbitrary complex
+ranges). Complex results default to `complex128` (or `opts.dtype`).
 
 ```lua
 numlua.arange(5)          -- int64: 0, 1, 2, 3, 4
@@ -140,7 +147,10 @@ numlua.linspace(0, 1, { dtype = "float64" })
 Builds `num` values spaced evenly on a log scale, with `num = 50` and
 `base = 10` by default. The result defaults to `float32`; `opts` accepts
 `dtype` and `endpoint` (default `true`). Exponents are computed in `float64`
-before the requested dtype cast. `num = 0` returns an empty 1-D tensor.
+before the requested dtype cast. Complex scalar exponents (1-element complex
+tensors) produce a `complex128` result (or `complex64` via `opts.dtype`) with
+`base > 0` evaluated as a complex exponential. `num = 0` returns an empty 1-D
+tensor.
 
 ```lua
 numlua.logspace(0, 2, 3)                    -- {1, 10, 100}
@@ -153,7 +163,8 @@ numlua.logspace(0, 2, 3, 10, { endpoint = false })
 Builds `num` values spaced evenly in log space, with `num = 50`. Both endpoints
 must be finite and non-zero and must share a sign; negative endpoints produce a
 negative geometric sequence, as in NumPy. `opts` accepts `dtype` and
-`endpoint`.
+`endpoint`. Complex scalar endpoints use principal complex log/exp and produce
+`complex128` (or `complex64` via `opts.dtype`).
 
 ```lua
 numlua.geomspace(1, 1000, 4)  -- {1, 10, 100, 1000}

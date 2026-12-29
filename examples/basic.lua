@@ -362,6 +362,8 @@ local cstart = numlua.array({ 1 }, { dtype = "complex128" })
 local cstop = numlua.array({ 2 }, { dtype = "complex128" })
 print("complex linspace: " ..
   numlua.linspace(cstart, cstop, 2):dtype())
+print("complex arange: " .. numlua.arange(cstart, cstop,
+  numlua.array({ 1 }, { dtype = "complex128" })):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
