@@ -12800,6 +12800,51 @@ function cheb_api.chebpts2(npts)
 end
 
 function cheb_api.chebcompanion(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.chebyshev.chebcompanion"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    if #c < 2 then
+      error(prefix .. ": series must have maximum degree of at least 1", 2)
+    end
+    if #c == 2 then
+      if numlua._poly_util.is_zero_pair(c[2]) then
+        error(prefix .. ": division by zero", 2)
+      end
+      local q = numlua._poly_util.divide_pair(c[1], c[2])
+      return torch.complex(
+        torch.tensor({ { -q[1] } }, { dtype = "float64" }),
+        torch.tensor({ { -q[2] } }, { dtype = "float64" }))
+    end
+    local n = #c - 1
+    local real_matrix, imag_matrix = {}, {}
+    for row = 1, n do
+      real_matrix[row], imag_matrix[row] = {}, {}
+      for column = 1, n do
+        real_matrix[row][column], imag_matrix[row][column] = 0, 0
+      end
+    end
+    local root_half = math.sqrt(0.5)
+    for offset = 1, n - 1 do
+      local value = offset == 1 and root_half or 0.5
+      real_matrix[offset][offset + 1] = value
+      real_matrix[offset + 1][offset] = value
+    end
+    local scl = { 1 }
+    for index = 2, n do scl[index] = root_half end
+    if numlua._poly_util.is_zero_pair(c[n + 1]) then
+      error(prefix .. ": division by zero", 2)
+    end
+    for row = 1, n do
+      local q = numlua._poly_util.divide_pair(c[row], c[n + 1])
+      local factor = (scl[row] / scl[n]) * 0.5
+      real_matrix[row][n] = real_matrix[row][n] - q[1] * factor
+      imag_matrix[row][n] = imag_matrix[row][n] - q[2] * factor
+    end
+    return torch.complex(
+      torch.tensor(real_matrix, { dtype = "float64" }),
+      torch.tensor(imag_matrix, { dtype = "float64" }))
+  end
   local c = cheb_trim_values(cheb_values(coefficients, "chebcompanion"), 0)
   if #c < 2 then
     error("numlua.polynomial.chebyshev.chebcompanion: series must have " ..
@@ -13563,6 +13608,51 @@ function leg_api.legroots(coefficients)
 end
 
 function leg_api.legcompanion(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.legendre.legcompanion"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    if #c < 2 then
+      error(prefix .. ": series must have maximum degree of at least 1", 2)
+    end
+    if #c == 2 then
+      if numlua._poly_util.is_zero_pair(c[2]) then
+        error(prefix .. ": division by zero", 2)
+      end
+      local q = numlua._poly_util.divide_pair(c[1], c[2])
+      return torch.complex(
+        torch.tensor({ { -q[1] } }, { dtype = "float64" }),
+        torch.tensor({ { -q[2] } }, { dtype = "float64" }))
+    end
+    local n = #c - 1
+    local real_matrix, imag_matrix = {}, {}
+    for row = 1, n do
+      real_matrix[row], imag_matrix[row] = {}, {}
+      for column = 1, n do
+        real_matrix[row][column], imag_matrix[row][column] = 0, 0
+      end
+    end
+    local scl = {}
+    for index = 1, n do scl[index] = 1 / math.sqrt(2 * index - 1) end
+    for offset = 1, n - 1 do
+      local value = offset * scl[offset] * scl[offset + 1]
+      real_matrix[offset][offset + 1] = value
+      real_matrix[offset + 1][offset] = value
+    end
+    if numlua._poly_util.is_zero_pair(c[n + 1]) then
+      error(prefix .. ": division by zero", 2)
+    end
+    local scale = n / (2 * n - 1)
+    for row = 1, n do
+      local q = numlua._poly_util.divide_pair(c[row], c[n + 1])
+      local factor = (scl[row] / scl[n]) * scale
+      real_matrix[row][n] = real_matrix[row][n] - q[1] * factor
+      imag_matrix[row][n] = imag_matrix[row][n] - q[2] * factor
+    end
+    return torch.complex(
+      torch.tensor(real_matrix, { dtype = "float64" }),
+      torch.tensor(imag_matrix, { dtype = "float64" }))
+  end
   local c = leg_trim_values(leg_values(coefficients, "legcompanion"), 0)
   if #c < 2 then
     error("numlua.polynomial.legendre.legcompanion: series must have " ..
@@ -15001,6 +15091,53 @@ function numlua.polynomial.hermite.hermroots(coefficients)
 end
 
 function numlua.polynomial.hermite.hermcompanion(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite.hermcompanion"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    if #c < 2 then
+      error(prefix .. ": series must have maximum degree of at least 1", 2)
+    end
+    if #c == 2 then
+      if numlua._poly_util.is_zero_pair(c[2]) then
+        error(prefix .. ": division by zero", 2)
+      end
+      local q = numlua._poly_util.divide_pair(c[1], c[2])
+      return torch.complex(
+        torch.tensor({ { -0.5 * q[1] } }, { dtype = "float64" }),
+        torch.tensor({ { -0.5 * q[2] } }, { dtype = "float64" }))
+    end
+    local n = #c - 1
+    local real_matrix, imag_matrix = {}, {}
+    for row = 1, n do
+      real_matrix[row], imag_matrix[row] = {}, {}
+      for column = 1, n do
+        real_matrix[row][column], imag_matrix[row][column] = 0, 0
+      end
+    end
+    for offset = 1, n - 1 do
+      local value = math.sqrt(0.5 * offset)
+      real_matrix[offset][offset + 1] = value
+      real_matrix[offset + 1][offset] = value
+    end
+    local arr = { 1 }
+    for k = n - 1, 1, -1 do arr[#arr + 1] = 1 / math.sqrt(2 * k) end
+    for index = 2, #arr do arr[index] = arr[index] * arr[index - 1] end
+    local scl = {}
+    for index = 1, n do scl[index] = arr[n - index + 1] end
+    if numlua._poly_util.is_zero_pair(c[n + 1]) then
+      error(prefix .. ": division by zero", 2)
+    end
+    for row = 1, n do
+      local q = numlua._poly_util.divide_pair(c[row], c[n + 1])
+      local factor = -scl[row] * 0.5
+      real_matrix[row][n] = real_matrix[row][n] + q[1] * factor
+      imag_matrix[row][n] = imag_matrix[row][n] + q[2] * factor
+    end
+    return torch.complex(
+      torch.tensor(real_matrix, { dtype = "float64" }),
+      torch.tensor(imag_matrix, { dtype = "float64" }))
+  end
   local c = numlua.polynomial.hermite.hermtrim(coefficients, 0):totable()
   if #c < 2 then
     error("numlua.polynomial.hermite.hermcompanion: series must have " ..
@@ -16287,6 +16424,49 @@ function numlua.polynomial.laguerre.lagroots(coefficients)
 end
 
 function numlua.polynomial.laguerre.lagcompanion(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.laguerre.lagcompanion"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    if #c < 2 then
+      error(prefix .. ": series must have maximum degree of at least 1", 2)
+    end
+    if #c == 2 then
+      if numlua._poly_util.is_zero_pair(c[2]) then
+        error(prefix .. ": division by zero", 2)
+      end
+      local q = numlua._poly_util.divide_pair(c[1], c[2])
+      return torch.complex(
+        torch.tensor({ { 1 + q[1] } }, { dtype = "float64" }),
+        torch.tensor({ { q[2] } }, { dtype = "float64" }))
+    end
+    local n = #c - 1
+    local real_matrix, imag_matrix = {}, {}
+    for row = 1, n do
+      real_matrix[row], imag_matrix[row] = {}, {}
+      for column = 1, n do
+        real_matrix[row][column], imag_matrix[row][column] = 0, 0
+      end
+    end
+    for index = 0, n - 1 do
+      real_matrix[index + 1][index + 1] = 2 * index + 1
+    end
+    for offset = 1, n - 1 do
+      real_matrix[offset][offset + 1] = -offset
+      real_matrix[offset + 1][offset] = -offset
+    end
+    if numlua._poly_util.is_zero_pair(c[n + 1]) then
+      error(prefix .. ": division by zero", 2)
+    end
+    for row = 1, n do
+      local q = numlua._poly_util.divide_pair(c[row], c[n + 1])
+      real_matrix[row][n] = real_matrix[row][n] + q[1] * n
+      imag_matrix[row][n] = imag_matrix[row][n] + q[2] * n
+    end
+    return torch.complex(
+      torch.tensor(real_matrix, { dtype = "float64" }),
+      torch.tensor(imag_matrix, { dtype = "float64" }))
+  end
   local c = numlua.polynomial.laguerre.lagtrim(coefficients, 0):totable()
   if #c < 2 then
     error("numlua.polynomial.laguerre.lagcompanion: series must have " ..
@@ -17538,6 +17718,52 @@ function numlua.polynomial.hermite_e.hermeroots(coefficients)
 end
 
 function numlua.polynomial.hermite_e.hermecompanion(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.hermite_e.hermecompanion"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    if #c < 2 then
+      error(prefix .. ": series must have maximum degree of at least 1", 2)
+    end
+    if #c == 2 then
+      if numlua._poly_util.is_zero_pair(c[2]) then
+        error(prefix .. ": division by zero", 2)
+      end
+      local q = numlua._poly_util.divide_pair(c[1], c[2])
+      return torch.complex(
+        torch.tensor({ { -q[1] } }, { dtype = "float64" }),
+        torch.tensor({ { -q[2] } }, { dtype = "float64" }))
+    end
+    local n = #c - 1
+    local real_matrix, imag_matrix = {}, {}
+    for row = 1, n do
+      real_matrix[row], imag_matrix[row] = {}, {}
+      for column = 1, n do
+        real_matrix[row][column], imag_matrix[row][column] = 0, 0
+      end
+    end
+    for offset = 1, n - 1 do
+      local value = math.sqrt(offset)
+      real_matrix[offset][offset + 1] = value
+      real_matrix[offset + 1][offset] = value
+    end
+    local arr = { 1 }
+    for k = n - 1, 1, -1 do arr[#arr + 1] = 1 / math.sqrt(k) end
+    for index = 2, #arr do arr[index] = arr[index] * arr[index - 1] end
+    local scl = {}
+    for index = 1, n do scl[index] = arr[n - index + 1] end
+    if numlua._poly_util.is_zero_pair(c[n + 1]) then
+      error(prefix .. ": division by zero", 2)
+    end
+    for row = 1, n do
+      local q = numlua._poly_util.divide_pair(c[row], c[n + 1])
+      real_matrix[row][n] = real_matrix[row][n] - scl[row] * q[1]
+      imag_matrix[row][n] = imag_matrix[row][n] - scl[row] * q[2]
+    end
+    return torch.complex(
+      torch.tensor(real_matrix, { dtype = "float64" }),
+      torch.tensor(imag_matrix, { dtype = "float64" }))
+  end
   local c = numlua.polynomial.hermite_e.hermetrim(coefficients, 0):totable()
   if #c < 2 then
     error("numlua.polynomial.hermite_e.hermecompanion: series must have " ..
@@ -18807,6 +19033,34 @@ function numlua.polynomial.polynomial.polyroots(coefficients)
 end
 
 function numlua.polynomial.polynomial.polycompanion(coefficients)
+  if numlua._poly_util.is_complex(coefficients) then
+    local prefix = "numlua.polynomial.polynomial.polycompanion"
+    local c = numlua._poly_util.trim_back(
+      numlua._poly_util.pairs(coefficients, prefix), 0)
+    if #c < 2 then
+      error(prefix .. ": series must have maximum degree of at least 1", 2)
+    end
+    local n = #c - 1
+    if numlua._poly_util.is_zero_pair(c[n + 1]) then
+      error(prefix .. ": division by zero", 2)
+    end
+    local real_matrix, imag_matrix = {}, {}
+    for row = 1, n do
+      real_matrix[row], imag_matrix[row] = {}, {}
+      for column = 1, n do
+        real_matrix[row][column], imag_matrix[row][column] = 0, 0
+      end
+    end
+    for row = 2, n do real_matrix[row][row - 1] = 1 end
+    for row = 1, n do
+      local q = numlua._poly_util.divide_pair(c[row], c[n + 1])
+      real_matrix[row][n] = -q[1]
+      imag_matrix[row][n] = -q[2]
+    end
+    return torch.complex(
+      torch.tensor(real_matrix, { dtype = "float64" }),
+      torch.tensor(imag_matrix, { dtype = "float64" }))
+  end
   local c = numlua.polynomial.polynomial.polytrim(coefficients, 0):totable()
   if #c < 2 then
     error("numlua.polynomial.polynomial.polycompanion: series must have " ..

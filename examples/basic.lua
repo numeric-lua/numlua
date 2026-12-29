@@ -351,6 +351,10 @@ local leg_demo = numlua.polynomial.legendre.legfromroots(
   numlua.fft.fft(numlua.array({ 1, 2 }, { dtype = "float64" })))
 print("complex legroots: " ..
   numlua.polynomial.legendre.legroots(leg_demo):dtype())
+local comp_demo = numlua.polynomial.legendre.legcompanion(
+  numlua.fft.fft(numlua.array({ 1, 2 }, { dtype = "float64" })))
+print("complex legcompanion: " .. numlua.size(comp_demo, 1) .. "x" ..
+  numlua.size(comp_demo, 2) .. " " .. comp_demo:dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

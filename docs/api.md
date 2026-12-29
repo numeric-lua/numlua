@@ -800,8 +800,8 @@ points, and supports multidimensional coefficient arrays with `tensor = true`
 (default) or `tensor = false`; complex coefficients/points are accepted by
 Chebyshev, Legendre, Hermite, HermiteE, and Laguerre `*val` evaluators,
 `*add`/`*sub`/`*trim`/`*mulx`, `*der`/`*int`, `*mul`/`*div`/`*pow`,
-`*fromroots`/`*roots`, and basis-to-power/power-to-basis conversions, and
-promote to `complex128`; `chebvalnd` evaluates generic N-D series from a
+`*fromroots`/`*roots`/`*companion`, and basis-to-power/power-to-basis
+conversions, and promote to `complex128`; `chebvalnd` evaluates generic N-D series from a
 table of point arrays. `chebadd`/`chebsub` align coefficient lists, `chebmul`
 applies `T_m*T_n = (T_{m+n} + T_|m-n|)/2`, and `chebder` differentiates `m`
 times (optional `scl` scales the result). `chebint`
