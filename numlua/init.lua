@@ -22929,6 +22929,7 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
       window = coerce_domain(window == nil and default_domain or window,
         "window"),
       symbol = symbol == nil and "x" or symbol,
+      basis_name = name,
     }
     if type(instance.symbol) ~= "string" then
       error("numlua.polynomial." .. name ..
@@ -23075,6 +23076,10 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
     return numlua.array_equal(self.window, other.window)
   end
 
+  methods.has_sametype = function(self, other)
+    return same_instance(other)
+  end
+
   methods.cutdeg = function(self, degree)
     if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
         degree < 0 then
@@ -23126,6 +23131,10 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
   end
 
   methods.convert = function(self, domain, window, kind)
+    if type(window) == "table" and window._descriptor ~= nil and
+        (kind == nil or type(kind) ~= "table" or kind._descriptor == nil) then
+      kind, window = window, kind
+    end
     local target = kind or class
     if type(target) ~= "table" or target._descriptor == nil then
       error("numlua.polynomial." .. name ..
@@ -23292,12 +23301,71 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
   end
 
   class.identity = function(domain, window, symbol)
-    return class.basis(1, domain, window, symbol)
+    local identity_domain = coerce_domain(
+      domain == nil and default_domain or domain, "domain")
+    local identity_window = coerce_domain(
+      window == nil and default_domain or window, "window")
+    local offset, scale = numlua.polynomial.polyutils.mapparms(
+      identity_window, identity_domain)
+    local coef = module[names.line](offset, scale)
+    return make(coef, identity_domain, identity_window, symbol)
   end
 
   class.fromroots = function(roots, domain, window, symbol)
-    local coef = module[names.fromroots](roots)
-    return make(coef, domain, window, symbol)
+    local roots_tensor
+    if torch.is_tensor(roots) then
+      roots_tensor = roots
+    elseif type(roots) == "table" or type(roots) == "number" then
+      local ok, converted = pcall(torch.tensor, roots)
+      if not ok then
+        error("numlua.polynomial." .. name ..
+          ": roots are not numeric", 3)
+      end
+      roots_tensor = converted
+    else
+      error("numlua.polynomial." .. name ..
+        ": roots must be a 1-D tensor or table", 3)
+    end
+    if roots_tensor:dim() ~= 1 then
+      error("numlua.polynomial." .. name .. ": roots must be 1-D", 3)
+    end
+    local root_domain
+    if domain == nil then
+      root_domain = coerce_domain(
+        numlua.polynomial.polyutils.getdomain(roots_tensor), "domain")
+      local first, second = root_domain:get(1), root_domain:get(2)
+      if first == second then
+        root_domain = torch.tensor({ first - 1, second + 1 },
+          { dtype = "float64" })
+      end
+    elseif type(domain) == "table" and #domain == 0 then
+      root_domain = coerce_domain(default_domain, "domain")
+    else
+      root_domain = coerce_domain(domain, "domain")
+    end
+    local root_window = coerce_domain(
+      window == nil and default_domain or window, "window")
+    local offset, scale = numlua.polynomial.polyutils.mapparms(
+      root_domain, root_window)
+    local mapped_roots = numlua.polynomial.polyutils.mapdomain(
+      roots_tensor, root_domain, root_window)
+    local coef = module[names.fromroots](mapped_roots)
+    local degree = roots_tensor:numel()
+    local divisor = scale ^ degree
+    if divisor == 0 then
+      error("numlua.polynomial." .. name ..
+        ": invalid domain/window scale", 3)
+    end
+    coef = numlua.divide(coef, divisor)
+    return make(coef, root_domain, root_window, symbol)
+  end
+
+  class.cast = function(series, domain, window)
+    if type(series) ~= "table" or type(series.convert) ~= "function" then
+      error("numlua.polynomial." .. name ..
+        ": cast expects a polynomial instance", 3)
+    end
+    return series:convert(domain, window, class)
   end
 
   class.fit = function(x, y, degree, opts)
@@ -23378,6 +23446,7 @@ numlua._poly_class_util.build("Polynomial",
     div = "polydiv", pow = "polypow", deriv = "polyder", integ = "polyint",
     trim = "polytrim", roots = "polyroots", companion = "polycompanion",
     fromroots = "polyfromroots", fit = "polyfit",
+    line = "polyline",
   }, { -1, 1 })
 
 numlua._poly_class_util.build("Chebyshev",
@@ -23386,6 +23455,7 @@ numlua._poly_class_util.build("Chebyshev",
     div = "chebdiv", pow = "chebpow", deriv = "chebder", integ = "chebint",
     trim = "chebtrim", roots = "chebroots", companion = "chebcompanion",
     fromroots = "chebfromroots", fit = "chebfit",
+    line = "chebline",
     to_power = "cheb2poly", from_power = "poly2cheb",
     interpolate = "chebinterpolate",
   }, { -1, 1 })
@@ -23396,6 +23466,7 @@ numlua._poly_class_util.build("Legendre",
     div = "legdiv", pow = "legpow", deriv = "legder", integ = "legint",
     trim = "legtrim", roots = "legroots", companion = "legcompanion",
     fromroots = "legfromroots", fit = "legfit",
+    line = "legline",
     to_power = "leg2poly", from_power = "poly2leg",
   }, { -1, 1 })
 
@@ -23405,6 +23476,7 @@ numlua._poly_class_util.build("Hermite",
     div = "hermdiv", pow = "hermpow", deriv = "hermder", integ = "hermint",
     trim = "hermtrim", roots = "hermroots", companion = "hermcompanion",
     fromroots = "hermfromroots", fit = "hermfit",
+    line = "hermline",
     to_power = "herm2poly", from_power = "poly2herm",
   }, { -1, 1 })
 
@@ -23415,6 +23487,7 @@ numlua._poly_class_util.build("HermiteE",
     integ = "hermeint", trim = "hermetrim", roots = "hermeroots",
     companion = "hermecompanion", fromroots = "hermefromroots",
     fit = "hermefit",
+    line = "hermeline",
     to_power = "herme2poly", from_power = "poly2herme",
   }, { -1, 1 })
 
@@ -23424,6 +23497,7 @@ numlua._poly_class_util.build("Laguerre",
     div = "lagdiv", pow = "lagpow", deriv = "lagder", integ = "lagint",
     trim = "lagtrim", roots = "lagroots", companion = "lagcompanion",
     fromroots = "lagfromroots", fit = "lagfit",
+    line = "lagline",
     to_power = "lag2poly", from_power = "poly2lag",
   }, { 0, 1 })
 

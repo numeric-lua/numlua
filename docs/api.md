@@ -825,14 +825,19 @@ and provide `:val(x)`, `:degree()`, `:trim([tol])`, `:deriv([m[, scl]])`,
 `:integ([m[, k[, lbnd[, scl]]]])`, `:roots()`, `:companion()`, `:copy()`,
 `:cutdeg(deg)`, `:truncate(deg)`, `:linspace([n[, domain]])`,
 `:mapparms()`, `:has_samecoef(other)`, `:has_samedomain(other)`,
-`:has_samewindow(other)`, `:convert([domain[, window[, kind]]])`, and
-`:divmod(other)`. Arithmetic metamethods support `+`, `-`, unary `-`, `*`, `/`,
+`:has_samewindow(other)`, `:has_sametype(other)`,
+`:convert([domain[, window[, kind]]])` (also accepting NumPy's
+`domain, kind, window` order), and `:divmod(other)`, plus the `basis_name`
+field. Arithmetic metamethods support `+`, `-`, unary `-`, `*`, `/`,
 `^` (non-negative integer power), and `==` for matching class instances and
 Lua-number/scalar-complex coefficients. Class factories are `Class.basis(deg[,
 domain[, window[, symbol]]])`, `Class.identity([domain[, window[, symbol]]])`,
-`Class.fromroots(roots[, domain[, window[, symbol]]])`, and
+`Class.fromroots(roots[, domain[, window[, symbol]]])` (mapping roots from
+domain/window and deriving a covering domain when omitted),
+`Class.cast(series[, domain[, window]])`, and
 `Class.fit(x, y, deg[, options])` (options may include `domain`, `window`,
-`symbol`, and the basis fit options such as `w`/`rcond`/`full`).
+`symbol`, and the basis fit options such as `w`/`rcond`/`full`). `identity`
+satisfies `p(x) == x` for custom domain/window pairs.
 `convert(domain, window, kind)` preserves the represented function across
 target class/domain/window changes by affine remapping through the power basis
 and defaults omitted domain/window to the target class defaults.

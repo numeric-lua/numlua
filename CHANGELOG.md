@@ -57,10 +57,12 @@
   methods and Chebyshev.interpolate.
 - Make polynomial class convert/deriv/integ/roots/fit respect domain/window
   mapping.
+- Add polynomial class NumPy-order convert, mapped identity/fromroots, cast,
+  basis_name, and has_sametype.
 
 ### Tests
 
-- 1966 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1971 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -91,7 +93,9 @@
   `test_polynomial_classes.lua` covers polynomial class facades;
   `test_polynomial_class_more.lua` covers class convert/cutdeg/truncate/
   linspace/mapparms/interpolate;
-  `test_polynomial_class_mapping.lua` covers class domain/window mapping.
+  `test_polynomial_class_mapping.lua` covers class domain/window mapping;
+  `test_polynomial_class_parity.lua` covers class convert/identity/fromroots/
+  cast/type metadata.
 
 ## [0.32.0] — 2026-12-26
 

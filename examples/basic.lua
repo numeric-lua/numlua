@@ -373,6 +373,8 @@ local poly_fit = numlua.polynomial.Polynomial.fit(
   numlua.array({ 0, 1, 2 }, { dtype = "float64" }),
   numlua.array({ 1, 3, 5 }, { dtype = "float64" }), 1)
 print("Polynomial fit domain: " .. poly_fit.domain:get(2))
+print("Polynomial identity: " .. numlua.polynomial.Polynomial.identity(
+  { 0, 2 }, { -1, 1 })(2):item())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
