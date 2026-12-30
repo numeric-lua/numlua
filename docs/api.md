@@ -1512,6 +1512,11 @@ numlua.count_nonzero(t, 2):totable()  -- {1, 2}
 
 ## Elementwise ufuncs
 
+Complex inputs are supported by the trigonometric/hyperbolic helpers whose
+branches are documented here, including `tan`, `asin`/`arcsin`,
+`acos`/`arccos`, `atan`/`arctan`, `sinh`, `cosh`, `asinh`/`arcsinh`,
+`acosh`/`arccosh`, and `atanh`/`arctanh` using principal complex branches.
+
 All elementwise functions return a luatorch tensor and leave their inputs
 unchanged. They delegate the arithmetic to luatorch/ATen; there is no separate
 kernel or broadcast layer in numlua. Operands may be tensors, numeric Lua

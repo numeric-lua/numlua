@@ -1826,23 +1826,77 @@ function numlua.ldexp(left, right)
   end)
 end
 
+numlua._complex_math = {}
+
+function numlua._complex_math.is_complex(value)
+  return torch.is_tensor(value) and value.is_complex and value:is_complex()
+end
+
+function numlua._complex_math.scalar(value, real, imag)
+  local real_dtype = value:dtype() == "complex64" and "float32" or "float64"
+  return torch.complex(
+    torch.tensor(real, { dtype = real_dtype }),
+    torch.tensor(imag, { dtype = real_dtype }))
+end
+
+function numlua._complex_math.one(value)
+  return numlua._complex_math.scalar(value, 1, 0)
+end
+
+function numlua._complex_math.i(value)
+  return numlua._complex_math.scalar(value, 0, 1)
+end
+
 function numlua.tan(value)
+  if numlua._complex_math.is_complex(value) then
+    return numlua.divide(numlua.sin(value), numlua.cos(value))
+  end
   return unary_float(value, "tan", math.tan)
 end
 
 function numlua.asin(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    local i = numlua._complex_math.i(z)
+    local one = numlua._complex_math.one(z)
+    local root = numlua.sqrt(
+      numlua.subtract(one, numlua.multiply(z, z)))
+    local log_value = numlua.log(
+      numlua.add(numlua.multiply(z, i), root))
+    return numlua.multiply(log_value, numlua._complex_math.scalar(z, 0, -1))
+  end
   return unary_float(value, "asin", math.asin)
 end
 
 numlua.arcsin = numlua.asin
 
 function numlua.acos(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    local i = numlua._complex_math.i(z)
+    local one = numlua._complex_math.one(z)
+    local root = numlua.sqrt(
+      numlua.subtract(one, numlua.multiply(z, z)))
+    local log_value = numlua.log(
+      numlua.add(z, numlua.multiply(i, root)))
+    return numlua.multiply(log_value, numlua._complex_math.scalar(z, 0, -1))
+  end
   return unary_float(value, "acos", math.acos)
 end
 
 numlua.arccos = numlua.acos
 
 function numlua.atan(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    local i = numlua._complex_math.i(z)
+    local one = numlua._complex_math.one(z)
+    local iz = numlua.multiply(i, z)
+    local ratio = numlua.divide(
+      numlua.add(one, iz), numlua.subtract(one, iz))
+    local log_value = numlua.log(ratio)
+    return numlua.multiply(log_value, numlua._complex_math.scalar(z, 0, -0.5))
+  end
   return unary_float(value, "atan", math.atan)
 end
 
@@ -1855,12 +1909,22 @@ end
 numlua.arctan2 = numlua.atan2
 
 function numlua.sinh(value)
+  if numlua._complex_math.is_complex(value) then
+    local positive = numlua.exp(value)
+    local negative = numlua.exp(value:neg())
+    return numlua.subtract(positive, negative):div(2)
+  end
   return unary_float(value, "sinh", function(argument)
     return (math.exp(argument) - math.exp(-argument)) / 2
   end)
 end
 
 function numlua.cosh(value)
+  if numlua._complex_math.is_complex(value) then
+    local positive = numlua.exp(value)
+    local negative = numlua.exp(value:neg())
+    return numlua.add(positive, negative):div(2)
+  end
   return unary_float(value, "cosh", function(argument)
     return (math.exp(argument) + math.exp(-argument)) / 2
   end)
@@ -1885,6 +1949,12 @@ function numlua.log10(value)
 end
 
 function numlua.asinh(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    local one = numlua._complex_math.one(z)
+    return numlua.log(numlua.add(z,
+      numlua.sqrt(numlua.add(numlua.multiply(z, z), one))))
+  end
   return unary_float(value, "asinh", function(argument)
     local absolute = math.abs(argument)
     local result = math.log(absolute + math.sqrt(absolute * absolute + 1))
@@ -1893,12 +1963,28 @@ function numlua.asinh(value)
 end
 
 function numlua.acosh(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    local one = numlua._complex_math.one(z)
+    local root = numlua.multiply(
+      numlua.sqrt(numlua.subtract(z, one)),
+      numlua.sqrt(numlua.add(z, one)))
+    return numlua.log(numlua.add(z, root))
+  end
   return unary_float(value, "acosh", function(argument)
     return math.log(argument + math.sqrt(argument * argument - 1))
   end)
 end
 
 function numlua.atanh(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    local one = numlua._complex_math.one(z)
+    local difference = numlua.subtract(
+      numlua.log(numlua.add(one, z)),
+      numlua.log(numlua.subtract(one, z)))
+    return difference:mul(0.5)
+  end
   return unary_float(value, "atanh", function(argument)
     return math.log((1 + argument) / (1 - argument)) / 2
   end)
