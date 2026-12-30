@@ -376,6 +376,7 @@ print("Polynomial fit domain: " .. poly_fit.domain:get(2))
 print("Polynomial identity: " .. numlua.polynomial.Polynomial.identity(
   { 0, 2 }, { -1, 1 })(2):item())
 print("AxisError: " .. tostring(numlua.exceptions.AxisError(2, 1)))
+print("cross 2D: " .. numlua.cross({ 1, 2 }, { 3, 4 }):item())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

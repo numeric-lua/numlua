@@ -49,10 +49,10 @@ test("cross validates ranks, axis length, and the axis argument", function()
     "expects a tensor")
   assert_error(function() numlua.cross(numlua.zeros(3), numlua.zeros(2, 3))
     end, "same non-zero rank")
-  assert_error(function() numlua.cross(numlua.zeros(2), numlua.zeros(2)) end,
-    "length 3")
+  assert_error(function() numlua.cross(numlua.zeros(2), numlua.zeros(3)) end,
+    "length 2 or 3")
   assert_error(function() numlua.cross(
-    numlua.zeros(2, 3), numlua.zeros(2, 2)) end, "length 3")
+    numlua.zeros(2, 3), numlua.zeros(2, 2)) end, "length 2 or 3")
   assert_error(function() numlua.cross(
     numlua.zeros(2, 3), numlua.zeros(2, 3), 0) end, "1-based")
   assert_error(function() numlua.cross(

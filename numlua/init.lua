@@ -2621,17 +2621,31 @@ end
 
 local SMALLEST_SUBNORMAL = 2 ^ -1074
 
-local function nextafter_scalar(x, y)
+numlua._adjacent_formats = {
+  float16 = { precision = 11, smallest = 2 ^ -24 },
+  float32 = { precision = 24, smallest = 2 ^ -149 },
+  float64 = { precision = 53, smallest = SMALLEST_SUBNORMAL },
+}
+
+local function nextafter_scalar(x, y, dtype)
   if type(x) ~= "number" or type(y) ~= "number" then
-    error("numlua.nextafter expects numbers or float64 tensors", 3)
+    error("numlua.nextafter expects numbers or floating tensors", 3)
+  end
+  dtype = dtype or "float64"
+  local format = numlua._adjacent_formats[dtype]
+  if format == nil then
+    error("numlua.nextafter: unsupported floating dtype " .. tostring(dtype),
+      3)
   end
   if x ~= x or y ~= y then return 0 / 0 end
   if x == y then return y end
-  if x == 0 then return y > 0 and SMALLEST_SUBNORMAL or -SMALLEST_SUBNORMAL end
+  if x == 0 then
+    return y > 0 and format.smallest or -format.smallest
+  end
   if x == math.huge or x == -math.huge then return x end
   local mantissa, exponent = math.frexp(x)
   local up = y > x
-  local ulp = 2 ^ (exponent - 53)
+  local ulp = 2 ^ (exponent - format.precision)
   local power_of_two = math.abs(mantissa) == 0.5
   if (up and x < 0 and power_of_two) or
       (not up and x > 0 and power_of_two) then
@@ -2640,20 +2654,27 @@ local function nextafter_scalar(x, y)
   return x + (up and ulp or -ulp)
 end
 
-local function spacing_scalar(value)
+local function spacing_scalar(value, dtype)
   if type(value) ~= "number" then
-    error("numlua.spacing expects numbers or float64 tensors", 3)
+    error("numlua.spacing expects numbers or floating tensors", 3)
+  end
+  dtype = dtype or "float64"
+  local format = numlua._adjacent_formats[dtype]
+  if format == nil then
+    error("numlua.spacing: unsupported floating dtype " .. tostring(dtype),
+      3)
   end
   if value ~= value then return value end
   if value == math.huge or value == -math.huge then return 0 / 0 end
   local target = value >= 0 and math.huge or -math.huge
-  return nextafter_scalar(value, target) - value
+  return nextafter_scalar(value, target, dtype) - value
 end
 
 local function adjacent_operand(value, name)
   if torch.is_tensor(value) then
-    if value:dtype() ~= "float64" then
-      error("numlua." .. name .. ": tensor inputs must be float64", 2)
+    if numlua._adjacent_formats[value:dtype()] == nil then
+      error("numlua." .. name ..
+        ": tensor inputs must be float16, float32, or float64", 2)
     end
     return value
   end
@@ -2667,29 +2688,49 @@ local function adjacent_operand(value, name)
     end
     return converted
   end
-  error("numlua." .. name .. ": expected numbers or float64 tensors", 2)
+  error("numlua." .. name ..
+    ": expected numbers or floating tensors", 2)
 end
 
 function numlua.nextafter(x, y)
   if type(x) == "number" and type(y) == "number" then
     return nextafter_scalar(x, y)
   end
+  local x_is_tensor, y_is_tensor = torch.is_tensor(x), torch.is_tensor(y)
   local a = adjacent_operand(x, "nextafter")
   local b = adjacent_operand(y, "nextafter")
+  local dtype
+  if x_is_tensor and y_is_tensor then
+    dtype = numlua.result_type(a:dtype(), b:dtype())
+  elseif x_is_tensor then
+    dtype = a:dtype()
+  elseif y_is_tensor then
+    dtype = b:dtype()
+  else
+    dtype = "float64"
+  end
+  if numlua._adjacent_formats[dtype] == nil then dtype = "float64" end
+  if a:dtype() ~= dtype then a = a:to(dtype) end
+  if b:dtype() ~= dtype then b = b:to(dtype) end
   a, b = numlua.broadcast_arrays(a, b)
   local av, bv = a:reshape(-1):totable(), b:reshape(-1):totable()
   local result = {}
-  for index = 1, #av do result[index] = nextafter_scalar(av[index], bv[index]) end
-  return torch.tensor(result, { dtype = "float64" }):reshape(a:sizes())
+  for index = 1, #av do
+    result[index] = nextafter_scalar(av[index], bv[index], dtype)
+  end
+  return torch.tensor(result, { dtype = dtype }):reshape(a:sizes())
 end
 
 function numlua.spacing(value)
   if type(value) == "number" then return spacing_scalar(value) end
   local operand = adjacent_operand(value, "spacing")
+  local dtype = operand:dtype()
   local values = operand:reshape(-1):totable()
   local result = {}
-  for index = 1, #values do result[index] = spacing_scalar(values[index]) end
-  return torch.tensor(result, { dtype = "float64" }):reshape(operand:sizes())
+  for index = 1, #values do
+    result[index] = spacing_scalar(values[index], dtype)
+  end
+  return torch.tensor(result, { dtype = dtype }):reshape(operand:sizes())
 end
 
 -- packbits/unpackbits operate on flattened 1-D data and return uint8 tensors.
@@ -10043,12 +10084,18 @@ function numlua.cross(a, b, axis)
         axis, ndim), 2)
     end
   end
-  if a:size(normalized) ~= 3 or b:size(normalized) ~= 3 then
-    error("numlua.cross expects the selected axis to have length 3", 2)
+  local length_a, length_b = a:size(normalized), b:size(normalized)
+  if length_a ~= length_b or (length_a ~= 2 and length_a ~= 3) then
+    error("numlua.cross expects the selected axis to have length 2 or 3", 2)
   end
   local promoted = numlua.result_type(a:dtype(), b:dtype())
   if a:dtype() ~= promoted then a = a:to(promoted) end
   if b:dtype() ~= promoted then b = b:to(promoted) end
+  if length_a == 2 then
+    local a0, a1 = a:select(normalized, 1), a:select(normalized, 2)
+    local b0, b1 = b:select(normalized, 1), b:select(normalized, 2)
+    return a0:mul(b1):sub(a1:mul(b0))
+  end
   return torch.cross(a, b, normalized)
 end
 

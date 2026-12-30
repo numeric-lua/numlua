@@ -40,9 +40,9 @@ test("norm keeps reduced matrix axes with keepdims", function()
 end)
 
 test("norm validates matrix ord usage", function()
-  assert_error(function()
-    numlua.linalg.norm(matrix(), "fro")
-  end, "two-axis")
+  local fro = numlua.linalg.norm(matrix(), "fro")
+  assert_near(fro:item(), numlua.linalg.matrix_norm(matrix(), "fro"):item(),
+    1e-9)
   assert_error(function()
     numlua.linalg.vector_norm(matrix(), "fro", { 1, 2 })
   end, "ord")

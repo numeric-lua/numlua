@@ -205,6 +205,9 @@ function linalg.norm(t, p, dim, keepdim)
     end
     return norm_axes(t, p, dim, keepdim, "norm")
   end
+  if dim == nil and t:dim() >= 2 then
+    return linalg.matrix_norm(t, p, keepdim)
+  end
   if type(p) == "string" then
     error("numlua.linalg.norm: 'fro'/'nuc' require a two-axis table", 2)
   end
@@ -251,12 +254,19 @@ end
 
 -- svd(t[, full_matrices]) returns U, S, Vh.  full_matrices defaults to true,
 -- following luatorch/NumPy.
-function linalg.svd(t, full_matrices)
+function linalg.svd(t, full_matrices, compute_uv)
   t = array_input(t, "svd")
   batch_matrix(t, "svd")
   t = working_float(t)
   if full_matrices ~= nil and type(full_matrices) ~= "boolean" then
     error("numlua.linalg.svd: full_matrices must be a boolean or nil", 2)
+  end
+  if compute_uv ~= nil and type(compute_uv) ~= "boolean" then
+    error("numlua.linalg.svd: compute_uv must be a boolean or nil", 2)
+  end
+  if compute_uv == false then
+    local _, singular = t:svd(full_matrices)
+    return singular
   end
   return t:svd(full_matrices)
 end

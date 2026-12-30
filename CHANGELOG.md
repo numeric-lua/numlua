@@ -61,10 +61,12 @@
   basis_name, and has_sametype.
 - Add compatibility modules `exceptions`, `dtypes` (including
   register_dlpack_dtype), `typing`, and `lib.mixins`.
+- Add 2-component cross, matrix semantics for linalg.norm without dim,
+  float32/float16 nextafter/spacing, and svd compute_uv=false.
 
 ### Tests
 
-- 1976 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1981 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -98,7 +100,8 @@
   `test_polynomial_class_mapping.lua` covers class domain/window mapping;
   `test_polynomial_class_parity.lua` covers class convert/identity/fromroots/
   cast/type metadata;
-  `test_compat_modules.lua` covers exceptions/dtypes/typing/lib.mixins.
+  `test_compat_modules.lua` covers exceptions/dtypes/typing/lib.mixins;
+  `test_parity_misc_round2.lua` covers cross/norm/nextafter/spacing/svd.
 
 ## [0.32.0] — 2026-12-26
 

@@ -405,6 +405,7 @@ local files = {
   "test_polynomial_class_mapping.lua",
   "test_polynomial_class_parity.lua",
   "test_compat_modules.lua",
+  "test_parity_misc_round2.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

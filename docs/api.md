@@ -1822,8 +1822,9 @@ local q, r = la.qr(a)
 | `numlua.matrix_transpose(t)` | swap the last two axes |
 | `numlua.permute_dims(t[, axes])` | NumPy 2.0 alias for `transpose` |
 
-`svd` accepts rectangular matrices and stacks. `qr` returns the ATen shapes for
-the chosen mode. `inv`, `det`, `slogdet`, `cholesky`, `eigh`, `eigvalsh`, `svd`,
+`svd` accepts rectangular matrices and stacks and supports
+`compute_uv=false` to return only singular values. `qr` returns the ATen shapes
+for the chosen mode. `inv`, `det`, `slogdet`, `cholesky`, `eigh`, `eigvalsh`, `svd`,
 `svdvals`, `lu`, and `matrix_power` accept leading batch dimensions. Non-floating
 real inputs to `inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/`tensorsolve`/`qr`/
 `lu`/`lu_solve`/`svd`/`svdvals`/`pinv`/`matrix_rank`/`cholesky`/`eigh`/
@@ -3519,9 +3520,9 @@ dtype, or backend constraints are forwarded as-is.
   `numlua.result_type` before delegating arithmetic to ATen. `vecdot` and
   `linalg.vdot` conjugate their first complex operand. `linalg.sqrtm` supports
   real square matrices (using the eig-based principal root) and has no complex
-  matrix input path yet. `cross` supports
-  3-component vectors only (not NumPy's 2-component form), requires the same
-  rank for both operands, and broadcasts batch axes through ATen.
+  matrix input path yet. `cross` supports 2-component (scalar z-component result) and 3-component
+  vectors, requires the same rank for both operands, and broadcasts batch axes
+  through ATen.
 - `linalg.vdot` flattens and promotes both operands; `linalg.multi_dot`
   promotes and chains 2-D matrices left-to-right or aligned batches; `linalg.matrix_rank` uses the SVD with an optional absolute
   tolerance; `linalg.slogdet` returns Lua sign/log numbers for one matrix and
@@ -3534,8 +3535,9 @@ dtype, or backend constraints are forwarded as-is.
   `vector_norm` delegates to `norm`. `inv`/`det`/`slogdet`/`cholesky`/`eigh`/
   `eigvalsh`/`svd`/`svdvals`/`lu`/`lu_solve`/`solve`/`qr`/`cond`/
   `matrix_rank`/`matrix_power`/`pinv`/`lstsq`/`matrix_norm` accept leading
-  batch axes. `norm` accepts axis tables and uses matrix semantics with two
-  axes; `vector_norm` flattens selected axes; `matrix_norm` supports `keepdims`
+  batch axes. `norm` uses matrix semantics for 2-D+ inputs when `dim` is omitted,
+  accepts axis tables and uses matrix semantics with two axes; `vector_norm`
+  flattens selected axes; `matrix_norm` supports `keepdims`
   and an axis pair; `tensorsolve` accepts an axes permutation and
   `tensorinv` negative `ind`. `matvec`/`vecmat` use the last dimensions,
   promote mixed dtypes, and broadcast batch axes; `matmul` is a linalg alias
@@ -3551,8 +3553,9 @@ dtype, or backend constraints are forwarded as-is.
   promoted with `numlua.result_type`.
 - `convolve`/`correlate` are 1-D only, reject empty or boolean operands, and
   support complex operands (`correlate` conjugates its second operand);
-  `i0` uses a truncated power series. `nextafter`/`spacing` are scalar Lua
-  helpers and do not cover every subnormal/overflow boundary.
+  `i0` uses a truncated power series. `nextafter`/`spacing` support scalar Lua numbers and
+  float16/float32/float64 tensors (preserving tensor dtype, with weak scalar
+  promotion) and do not cover every subnormal/overflow boundary.
 - `interp` requires a strictly increasing 1-D `xp` grid and returns `float64`;
   `left`/`right`/`period` are positional scalars and default to the first/last
   `fp` value and no wrapping.
@@ -3636,7 +3639,8 @@ dtype, or backend constraints are forwarded as-is.
   instances; `maximum_sctype` maps to the supported maximum of the same kind;
   `mintypecode`/`find_common_type` use the safe-promotion table. `can_cast`
   supports the documented casting modes; `iinfo`/`finfo` report the facade's
-  dtype limits. `nextafter`/`spacing` vectorize only on `float64` tensors.
+  dtype limits. `nextafter`/`spacing` vectorize on float16/float32/float64 tensors and
+  preserve float dtype.
 - `cov` defaults to sample covariance (`ddof = 1`) and supports 1-D/2-D input,
   `rowvar = false`, optional `y`, `fweights`/`aweights`; `corrcoef` clips
   round-off to `[-1, 1]`.
