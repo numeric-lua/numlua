@@ -23047,6 +23047,103 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
     return make(self.coef:clone(), self.domain, self.window, self.symbol)
   end
 
+  methods.mapparms = function(self)
+    return numlua.polynomial.polyutils.mapparms(
+      self.domain, self.window)
+  end
+
+  methods.has_samecoef = function(self, other)
+    if not same_instance(other) then return false end
+    return numlua.array_equal(self.coef, other.coef)
+  end
+
+  methods.has_samedomain = function(self, other)
+    if not same_instance(other) then return false end
+    return numlua.array_equal(self.domain, other.domain)
+  end
+
+  methods.has_samewindow = function(self, other)
+    if not same_instance(other) then return false end
+    return numlua.array_equal(self.window, other.window)
+  end
+
+  methods.cutdeg = function(self, degree)
+    if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+        degree < 0 then
+      error("numlua.polynomial." .. name ..
+        ": deg must be a non-negative integer", 3)
+    end
+    if degree >= self:degree() then return self:copy() end
+    return result_instance(self, self.coef:narrow(1, 1, degree + 1):clone())
+  end
+
+  methods.truncate = function(self, degree)
+    if type(degree) ~= "number" or degree ~= degree or degree % 1 ~= 0 or
+        degree < 0 then
+      error("numlua.polynomial." .. name ..
+        ": deg must be a non-negative integer", 3)
+    end
+    local target = degree + 1
+    local coef
+    if target <= self.coef:numel() then
+      coef = self.coef:narrow(1, 1, target):clone()
+    else
+      local missing = target - self.coef:numel()
+      local padding
+      if self.coef.is_complex and self.coef:is_complex() then
+        local real_dtype = self.coef:dtype() == "complex64" and "float32"
+          or "float64"
+        padding = torch.complex(
+          torch.zeros({ missing }, { dtype = real_dtype }),
+          torch.zeros({ missing }, { dtype = real_dtype }))
+      else
+        padding = torch.zeros({ missing }, { dtype = self.coef:dtype() })
+      end
+      coef = torch.cat({ self.coef, padding }, 1)
+    end
+    return result_instance(self, coef)
+  end
+
+  methods.linspace = function(self, n, domain)
+    n = n == nil and 100 or n
+    if type(n) ~= "number" or n ~= n or n % 1 ~= 0 or n < 0 then
+      error("numlua.polynomial." .. name ..
+        ": n must be a non-negative integer", 3)
+    end
+    local range_domain = domain == nil and self.domain
+      or coerce_domain(domain, "domain")
+    local x = numlua.linspace(
+      range_domain:get(1), range_domain:get(2), n, { dtype = "float64" })
+    return x, self(x)
+  end
+
+  methods.convert = function(self, domain, window, kind)
+    local target = kind or class
+    if type(target) ~= "table" or target._descriptor == nil then
+      error("numlua.polynomial." .. name ..
+        ": kind must be a polynomial class", 3)
+    end
+    if target == class and domain == nil and window == nil then
+      return self:copy()
+    end
+    local descriptor = class._descriptor
+    local power
+    if descriptor.names.to_power == nil then
+      power = self.coef:clone()
+    else
+      power = descriptor.module[descriptor.names.to_power](self.coef)
+    end
+    local target_descriptor = target._descriptor
+    local coef
+    if target_descriptor.names.from_power == nil then
+      coef = power
+    else
+      coef = target_descriptor.module[target_descriptor.names.from_power](power)
+    end
+    return target(coef, domain == nil and self.domain or domain,
+      window == nil and self.window or window, self.symbol)
+  end
+
   methods.divmod = function(self, other)
     local right = same_instance(other) and other.coef or scalar_coef(other)
     local quotient, remainder = module[names.div](self.coef, right)
@@ -23132,7 +23229,8 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
   end
 
   class._descriptor = {
-    module = module, names = names, default_domain = default_domain,
+    name = name, module = module, names = names,
+    default_domain = default_domain,
   }
   class._mt = instance_mt
 
@@ -23187,6 +23285,35 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
     return instance, unpack(results, 2, #results)
   end
 
+  if names.interpolate ~= nil then
+    class.interpolate = function(func, degree, domain, args)
+      if type(func) ~= "function" then
+        error("numlua.polynomial." .. name ..
+          ": interpolate expects a function", 3)
+      end
+      local target_domain = domain == nil and default_domain
+        or coerce_domain(domain, "domain")
+      local mapped = false
+      if not numlua.array_equal(
+          coerce_domain(target_domain, "domain"),
+          coerce_domain(default_domain, "domain")) then
+        mapped = true
+      end
+      local wrapper
+      if mapped then
+        wrapper = function(x, ...)
+          local point = numlua.polynomial.polyutils.mapdomain(
+            x, default_domain, target_domain)
+          return func(point, ...)
+        end
+      else
+        wrapper = func
+      end
+      local coef = module[names.interpolate](wrapper, degree, args)
+      return class(coef, target_domain, default_domain, "x")
+    end
+  end
+
   numlua.polynomial[name] = class
   return class
 end
@@ -23205,6 +23332,8 @@ numlua._poly_class_util.build("Chebyshev",
     div = "chebdiv", pow = "chebpow", deriv = "chebder", integ = "chebint",
     trim = "chebtrim", roots = "chebroots", companion = "chebcompanion",
     fromroots = "chebfromroots", fit = "chebfit",
+    to_power = "cheb2poly", from_power = "poly2cheb",
+    interpolate = "chebinterpolate",
   }, { -1, 1 })
 
 numlua._poly_class_util.build("Legendre",
@@ -23213,6 +23342,7 @@ numlua._poly_class_util.build("Legendre",
     div = "legdiv", pow = "legpow", deriv = "legder", integ = "legint",
     trim = "legtrim", roots = "legroots", companion = "legcompanion",
     fromroots = "legfromroots", fit = "legfit",
+    to_power = "leg2poly", from_power = "poly2leg",
   }, { -1, 1 })
 
 numlua._poly_class_util.build("Hermite",
@@ -23221,6 +23351,7 @@ numlua._poly_class_util.build("Hermite",
     div = "hermdiv", pow = "hermpow", deriv = "hermder", integ = "hermint",
     trim = "hermtrim", roots = "hermroots", companion = "hermcompanion",
     fromroots = "hermfromroots", fit = "hermfit",
+    to_power = "herm2poly", from_power = "poly2herm",
   }, { -1, 1 })
 
 numlua._poly_class_util.build("HermiteE",
@@ -23230,6 +23361,7 @@ numlua._poly_class_util.build("HermiteE",
     integ = "hermeint", trim = "hermetrim", roots = "hermeroots",
     companion = "hermecompanion", fromroots = "hermefromroots",
     fit = "hermefit",
+    to_power = "herme2poly", from_power = "poly2herme",
   }, { -1, 1 })
 
 numlua._poly_class_util.build("Laguerre",
@@ -23238,6 +23370,7 @@ numlua._poly_class_util.build("Laguerre",
     div = "lagdiv", pow = "lagpow", deriv = "lagder", integ = "lagint",
     trim = "lagtrim", roots = "lagroots", companion = "lagcompanion",
     fromroots = "lagfromroots", fit = "lagfit",
+    to_power = "lag2poly", from_power = "poly2lag",
   }, { 0, 1 })
 
 

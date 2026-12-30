@@ -822,7 +822,10 @@ and window `{-1, 1}`, while `Laguerre` uses `{0, 1}`; `symbol` defaults to
 
 Instances expose `coef`, `domain`, `window`, and `symbol`, are callable (`p(x)`)
 and provide `:val(x)`, `:degree()`, `:trim([tol])`, `:deriv([m[, scl]])`,
-`:integ([m[, k[, lbnd[, scl]]]])`, `:roots()`, `:companion()`, `:copy()`, and
+`:integ([m[, k[, lbnd[, scl]]]])`, `:roots()`, `:companion()`, `:copy()`,
+`:cutdeg(deg)`, `:truncate(deg)`, `:linspace([n[, domain]])`,
+`:mapparms()`, `:has_samecoef(other)`, `:has_samedomain(other)`,
+`:has_samewindow(other)`, `:convert([domain[, window[, kind]]])`, and
 `:divmod(other)`. Arithmetic metamethods support `+`, `-`, unary `-`, `*`, `/`,
 `^` (non-negative integer power), and `==` for matching class instances and
 Lua-number/scalar-complex coefficients. Class factories are `Class.basis(deg[,
@@ -830,6 +833,8 @@ domain[, window[, symbol]]])`, `Class.identity([domain[, window[, symbol]]])`,
 `Class.fromroots(roots[, domain[, window[, symbol]]])`, and
 `Class.fit(x, y, deg[, options])` (options may include `domain`, `window`,
 `symbol`, and the basis fit options such as `w`/`rcond`/`full`).
+`Chebyshev.interpolate(func, deg[, domain[, args]])` builds a Chebyshev instance
+from callback samples, mapping the default window to an optional domain.
 
 ```lua
 local p = numlua.polynomial.Polynomial({ 1, 2, 3 })
