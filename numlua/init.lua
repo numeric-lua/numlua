@@ -23502,4 +23502,257 @@ numlua._poly_class_util.build("Laguerre",
   }, { 0, 1 })
 
 
+-- ---------------------------------------------------------------------------
+-- Compatibility modules: exceptions, dtypes, typing, and lib.mixins.
+-- ---------------------------------------------------------------------------
+
+numlua.exceptions = { __all__ = {
+  "ComplexWarning", "VisibleDeprecationWarning", "ModuleDeprecationWarning",
+  "RankWarning", "TooHardError", "AxisError", "DTypePromotionError",
+} }
+
+function numlua.exceptions._class(name, message_builder)
+  local class = { __name = name }
+  local instance_mt = {}
+  function instance_mt.__tostring(self) return self.message end
+  function instance_mt.__index(self, key)
+    if rawget(self, key) ~= nil then return rawget(self, key) end
+    return class[key]
+  end
+  local class_mt = {}
+  function class_mt.__call(_, ...)
+    local instance = message_builder(...)
+    instance.name = name
+    instance.message = instance.message or name
+    return setmetatable(instance, instance_mt)
+  end
+  function class_mt.__tostring(_) return name end
+  class._mt = instance_mt
+  return setmetatable(class, class_mt)
+end
+
+numlua.exceptions.ComplexWarning = numlua.exceptions._class("ComplexWarning",
+  function(message)
+    return { message = message or "Casting complex values to real discards " ..
+      "the imaginary part" }
+  end)
+
+numlua.exceptions.VisibleDeprecationWarning =
+  numlua.exceptions._class("VisibleDeprecationWarning", function(message)
+    return { message = message or "VisibleDeprecationWarning" }
+  end)
+
+numlua.exceptions.ModuleDeprecationWarning =
+  numlua.exceptions._class("ModuleDeprecationWarning", function(message)
+    return { message = message or "ModuleDeprecationWarning" }
+  end)
+
+numlua.exceptions.RankWarning = numlua.exceptions._class("RankWarning",
+  function(message)
+    return { message = message or "Polyfit may be poorly conditioned" }
+  end)
+
+numlua.exceptions.TooHardError = numlua.exceptions._class("TooHardError",
+  function(message)
+    return { message = message or "max_work was exceeded" }
+  end)
+
+numlua.exceptions.DTypePromotionError = numlua.exceptions._class(
+  "DTypePromotionError", function(message)
+    return { message = message or "no common dtype could be found" }
+  end)
+
+numlua.exceptions.AxisError = numlua.exceptions._class("AxisError",
+  function(axis, ndim, msg_prefix)
+    if type(axis) == "string" then
+      return { message = axis, axis = nil, ndim = ndim }
+    end
+    if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 then
+      error("numlua.exceptions.AxisError: axis must be an integer or string",
+        2)
+    end
+    if type(ndim) ~= "number" or ndim ~= ndim or ndim % 1 ~= 0 or ndim < 0
+        then
+      error("numlua.exceptions.AxisError: ndim must be a non-negative integer",
+        2)
+    end
+    local prefix = msg_prefix == nil and "" or tostring(msg_prefix)
+    if prefix ~= "" then prefix = prefix .. ": " end
+    return {
+      axis = axis, ndim = ndim, msg_prefix = msg_prefix,
+      message = string.format(
+        "%saxis %d is out of bounds for array of dimension %d",
+        prefix, axis, ndim),
+    }
+  end)
+
+numlua.dtypes = {
+  __all__ = {
+    "register_dlpack_dtype", "NumberAbstractDType",
+    "IntegerAbstractDType", "SignedIntegerAbstractDType",
+    "UnsignedIntegerAbstractDType", "InexactAbstractDType",
+    "FloatingAbstractDType", "ComplexFloatingAbstractDType", "BoolDType",
+    "Int8DType", "ByteDType", "UInt8DType", "UByteDType", "Int16DType",
+    "ShortDType", "UInt16DType", "UShortDType", "Int32DType", "IntDType",
+    "UInt32DType", "UIntDType", "Int64DType", "LongDType", "UInt64DType",
+    "ULongDType", "LongLongDType", "ULongLongDType", "Float16DType",
+    "Float32DType", "Float64DType", "Complex64DType", "Complex128DType",
+  },
+  _registry = {},
+}
+
+function numlua.dtypes._add(class_name, dtype_name, kind, bits, abstract)
+  local class = {
+    __name = class_name, name = dtype_name, kind = kind, bits = bits,
+    abstract = abstract,
+  }
+  if not abstract then class.itemsize = math.floor(bits / 8) end
+  local mt = {}
+  function mt.__call(_)
+    if abstract then
+      error("numlua.dtypes." .. class_name ..
+        ": abstract dtype classes cannot be instantiated", 2)
+    end
+    if dtype_name == "float16" or dtype_name == "uint16" or
+        dtype_name == "uint32" or dtype_name == "uint64" then
+      error("numlua.dtypes." .. class_name ..
+        ": dtype '" .. dtype_name .. "' is not supported by this facade", 2)
+    end
+    return dtype_name
+  end
+  function mt.__tostring(_) return class_name end
+  class._mt = mt
+  numlua.dtypes[class_name] = setmetatable(class, mt)
+  return class
+end
+
+numlua.dtypes._add("NumberAbstractDType", nil, nil, nil, true)
+numlua.dtypes._add("IntegerAbstractDType", nil, nil, nil, true)
+numlua.dtypes._add("SignedIntegerAbstractDType", nil, nil, nil, true)
+numlua.dtypes._add("UnsignedIntegerAbstractDType", nil, nil, nil, true)
+numlua.dtypes._add("InexactAbstractDType", nil, nil, nil, true)
+numlua.dtypes._add("FloatingAbstractDType", nil, nil, nil, true)
+numlua.dtypes._add("ComplexFloatingAbstractDType", nil, nil, nil, true)
+
+numlua.dtypes._add("BoolDType", "bool", "b", 8, false)
+numlua.dtypes._add("Int8DType", "int8", "i", 8, false)
+numlua.dtypes._add("ByteDType", "int8", "i", 8, false)
+numlua.dtypes._add("UInt8DType", "uint8", "u", 8, false)
+numlua.dtypes._add("UByteDType", "uint8", "u", 8, false)
+numlua.dtypes._add("Int16DType", "int16", "i", 16, false)
+numlua.dtypes._add("ShortDType", "int16", "i", 16, false)
+numlua.dtypes._add("UInt16DType", "uint16", "u", 16, false)
+numlua.dtypes._add("UShortDType", "uint16", "u", 16, false)
+numlua.dtypes._add("Int32DType", "int32", "i", 32, false)
+numlua.dtypes._add("IntDType", "int32", "i", 32, false)
+numlua.dtypes._add("UInt32DType", "uint32", "u", 32, false)
+numlua.dtypes._add("UIntDType", "uint32", "u", 32, false)
+numlua.dtypes._add("Int64DType", "int64", "i", 64, false)
+numlua.dtypes._add("LongDType", "int64", "i", 64, false)
+numlua.dtypes._add("UInt64DType", "uint64", "u", 64, false)
+numlua.dtypes._add("ULongDType", "uint64", "u", 64, false)
+numlua.dtypes._add("LongLongDType", "int64", "i", 64, false)
+numlua.dtypes._add("ULongLongDType", "uint64", "u", 64, false)
+numlua.dtypes._add("Float16DType", "float16", "f", 16, false)
+numlua.dtypes._add("Float32DType", "float32", "f", 32, false)
+numlua.dtypes._add("Float64DType", "float64", "f", 64, false)
+numlua.dtypes._add("Complex64DType", "complex64", "c", 64, false)
+numlua.dtypes._add("Complex128DType", "complex128", "c", 128, false)
+
+function numlua.dtypes.register_dlpack_dtype(key, dtype)
+  if type(key) ~= "table" or #key ~= 2 or
+      type(key[1]) ~= "number" or key[1] % 1 ~= 0 or
+      type(key[2]) ~= "number" or key[2] % 1 ~= 0 then
+    error("numlua.dtypes.register_dlpack_dtype: key must be a {code, bits} " ..
+      "integer pair", 2)
+  end
+  local resolved
+  if torch.is_tensor(dtype) then
+    resolved = dtype:dtype()
+  elseif type(dtype) == "string" then
+    resolved = numlua.typename(dtype)
+  elseif type(dtype) == "table" and type(dtype.name) == "string" then
+    resolved = numlua.typename(dtype.name)
+  else
+    error("numlua.dtypes.register_dlpack_dtype: invalid dtype", 2)
+  end
+  local registry_key = tostring(key[1]) .. ":" .. tostring(key[2])
+  local existing = numlua.dtypes._registry[registry_key]
+  if existing ~= nil and existing ~= resolved then
+    error("numlua.dtypes.register_dlpack_dtype: DLPack dtype already " ..
+      "registered for " .. registry_key, 2)
+  end
+  numlua.dtypes._registry[registry_key] = resolved
+  return resolved
+end
+
+numlua.typing = {}
+
+function numlua.typing._install()
+  for _, type_name in ipairs({
+    "ArrayLike", "DTypeLike", "NDArray", "DType", "NBitBase",
+    "NBitByte", "NBitShort", "NBitIntC", "NBitIntP", "NBitInt",
+    "NBitLong", "NBitLongLong", "NBitHalf", "NBitSingle", "NBitDouble",
+    "NBitLongDouble", "ChannelType", "SupportsDType", "_SupportsArray",
+  }) do
+    local marker = { __name = type_name }
+    setmetatable(marker, {
+      __tostring = function() return type_name end,
+      __call = function() return marker end,
+    })
+    numlua.typing[type_name] = marker
+  end
+end
+numlua.typing._install()
+
+numlua.lib.mixins = { __all__ = { "NDArrayOperatorsMixin" } }
+
+numlua.lib.mixins.NDArrayOperatorsMixin = {}
+
+function numlua._lib_mixins_dispatch(self, operator, ...)
+  local handler = rawget(self, "__array_ufunc__")
+  if type(handler) ~= "function" then
+    error("NDArrayOperatorsMixin: object must define __array_ufunc__", 3)
+  end
+  return handler(self, operator, ...)
+end
+
+function numlua.lib.mixins.NDArrayOperatorsMixin._ufunc(operator)
+  return function(left, right)
+    if type(left) == "table" then
+      return numlua._lib_mixins_dispatch(left, operator, left, right)
+    end
+    return numlua._lib_mixins_dispatch(right, operator, left, right)
+  end
+end
+
+function numlua.lib.mixins.NDArrayOperatorsMixin._install()
+  local function_names = {
+    add = "__add", subtract = "__sub", multiply = "__mul",
+    true_divide = "__div", floor_divide = "__idiv",
+    remainder = "__mod", power = "__pow", matmul = "__matmul",
+    equal = "__eq", not_equal = "__ne", less = "__lt",
+    less_equal = "__le", greater = "__gt", greater_equal = "__ge",
+    logical_and = "__band", logical_or = "__bor", logical_xor = "__bxor",
+  }
+  for operator, function_name in pairs(function_names) do
+    numlua.lib.mixins.NDArrayOperatorsMixin[function_name] =
+      numlua.lib.mixins.NDArrayOperatorsMixin._ufunc(operator)
+  end
+  local mixin = numlua.lib.mixins.NDArrayOperatorsMixin
+  mixin.__unary = function(operator)
+    return function(value)
+      return numlua._lib_mixins_dispatch(value, operator, value)
+    end
+  end
+  for _, operator in ipairs({
+    "negative", "positive", "absolute", "conjugate", "sin", "cos", "tan",
+    "exp", "log", "sqrt",
+  }) do
+    mixin["__" .. operator] = mixin.__unary(operator)
+  end
+  mixin.__unm = mixin.__negative
+end
+numlua.lib.mixins.NDArrayOperatorsMixin._install()
+
 return numlua

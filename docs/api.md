@@ -3465,6 +3465,28 @@ Checks NumPy's spacing formula `abs(x - y) <= nulp * spacing(max(abs(x),
 abs(y)))` elementwise (after promoting to a common floating dtype), raising
 with an ULP error when violated and returning `true` otherwise.
 
+## Compatibility modules
+
+- `numlua.exceptions` — callable marker classes for `AxisError`,
+  `DTypePromotionError`, `TooHardError`, `ComplexWarning`,
+  `VisibleDeprecationWarning`, `ModuleDeprecationWarning`, and `RankWarning`.
+  Instances stringify to their message; `AxisError(axis, ndim[, msg_prefix])`
+  exposes `axis`, `ndim`, `msg_prefix`, and the NumPy-style message.
+- `numlua.dtypes` — dtype class tables for supported concrete dtypes
+  (`BoolDType`, `Int8DType`/`ByteDType`, `UInt8DType`/`UByteDType`,
+  `Int16DType`/`ShortDType`, `Int32DType`/`IntDType`, `Int64DType`/
+  `LongDType`/`LongLongDType`, `Float32DType`, `Float64DType`,
+  `Complex64DType`, `Complex128DType`, plus unsupported-name aliases) with
+  `name`/`kind`/`bits`/`itemsize`; calling a concrete class returns its dtype
+  string. Abstract classes cannot be instantiated and unsupported dtypes raise
+  clear errors. `register_dlpack_dtype({code, bits}, dtype)` stores a validated
+  registry mapping and rejects conflicting registrations.
+- `numlua.typing` — annotation marker aliases (`ArrayLike`, `DTypeLike`,
+  `NDArray`, `DType`, `NBit*`, `ChannelType`, `SupportsDType`, etc.).
+- `numlua.lib.mixins` — `NDArrayOperatorsMixin` metatable/table implementing
+  arithmetic/comparison/unary operators by dispatching to an object's
+  `__array_ufunc__(self, operator, left, right)` method.
+
 ## Errors
 
 Invalid arguments raise ordinary Lua errors with a `numlua.<function>:` prefix

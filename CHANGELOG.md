@@ -59,10 +59,12 @@
   mapping.
 - Add polynomial class NumPy-order convert, mapped identity/fromroots, cast,
   basis_name, and has_sametype.
+- Add compatibility modules `exceptions`, `dtypes` (including
+  register_dlpack_dtype), `typing`, and `lib.mixins`.
 
 ### Tests
 
-- 1971 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1976 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -95,7 +97,8 @@
   linspace/mapparms/interpolate;
   `test_polynomial_class_mapping.lua` covers class domain/window mapping;
   `test_polynomial_class_parity.lua` covers class convert/identity/fromroots/
-  cast/type metadata.
+  cast/type metadata;
+  `test_compat_modules.lua` covers exceptions/dtypes/typing/lib.mixins.
 
 ## [0.32.0] — 2026-12-26
 
