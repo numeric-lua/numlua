@@ -833,6 +833,14 @@ domain[, window[, symbol]]])`, `Class.identity([domain[, window[, symbol]]])`,
 `Class.fromroots(roots[, domain[, window[, symbol]]])`, and
 `Class.fit(x, y, deg[, options])` (options may include `domain`, `window`,
 `symbol`, and the basis fit options such as `w`/`rcond`/`full`).
+`convert(domain, window, kind)` preserves the represented function across
+target class/domain/window changes by affine remapping through the power basis
+and defaults omitted domain/window to the target class defaults.
+`deriv`/`integ` apply the domain→window map scale (with `lbnd` mapped for
+integration), and `roots` maps roots from window back to domain.
+`Class.fit` maps sample `x` from its fitting domain to the class window, derives
+the default domain from `x` (expanding a degenerate interval by ±1), and
+supports `domain = {}` to request the class default domain.
 `Chebyshev.interpolate(func, deg[, domain[, args]])` builds a Chebyshev instance
 from callback samples, mapping the default window to an optional domain.
 

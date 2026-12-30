@@ -55,10 +55,12 @@
   domain/window mapping, basis/identity/fromroots/fit factories.
 - Add polynomial class convert/cutdeg/truncate/linspace/mapparms/has_same*
   methods and Chebyshev.interpolate.
+- Make polynomial class convert/deriv/integ/roots/fit respect domain/window
+  mapping.
 
 ### Tests
 
-- 1961 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1966 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -88,7 +90,8 @@
   `test_complex_linalg_more.lua` covers complex slogdet/cond/lu/sqrtm/sinc;
   `test_polynomial_classes.lua` covers polynomial class facades;
   `test_polynomial_class_more.lua` covers class convert/cutdeg/truncate/
-  linspace/mapparms/interpolate.
+  linspace/mapparms/interpolate;
+  `test_polynomial_class_mapping.lua` covers class domain/window mapping.
 
 ## [0.32.0] — 2026-12-26
 

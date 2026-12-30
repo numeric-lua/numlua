@@ -23027,16 +23027,24 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
   end
 
   methods.deriv = function(self, m, scl)
-    return result_instance(self, module[names.deriv](self.coef, m, scl))
+    local _, map_scale = self:mapparms()
+    local scale = (scl == nil and 1 or scl) * map_scale
+    return result_instance(self, module[names.deriv](self.coef, m, scale))
   end
 
   methods.integ = function(self, m, k, lbnd, scl)
+    local offset, map_scale = self:mapparms()
+    local mapped_lbnd = lbnd == nil and 0 or (offset + map_scale * lbnd)
+    local scale = (scl == nil and 1 or scl) / map_scale
     return result_instance(
-      self, module[names.integ](self.coef, m, k, lbnd, scl))
+      self, module[names.integ](self.coef, m, k, mapped_lbnd, scale))
   end
 
   methods.roots = function(self)
-    return module[names.roots](self.coef)
+    local roots = module[names.roots](self.coef)
+    if numlua.array_equal(self.domain, self.window) then return roots end
+    return numlua.polynomial.polyutils.mapdomain(
+      roots, self.window, self.domain)
   end
 
   methods.companion = function(self)
@@ -23126,22 +23134,50 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
     if target == class and domain == nil and window == nil then
       return self:copy()
     end
-    local descriptor = class._descriptor
-    local power
-    if descriptor.names.to_power == nil then
-      power = self.coef:clone()
-    else
-      power = descriptor.module[descriptor.names.to_power](self.coef)
-    end
+    local source_descriptor = class._descriptor
     local target_descriptor = target._descriptor
+    local target_domain = domain == nil and target_descriptor.default_domain
+      or coerce_domain(domain, "domain")
+    local target_window = window == nil and target_descriptor.default_domain
+      or coerce_domain(window, "window")
+    local source_power
+    if source_descriptor.names.to_power == nil then
+      source_power = self.coef:clone()
+    else
+      source_power = source_descriptor.module[
+        source_descriptor.names.to_power](self.coef)
+    end
+    local source_complex = source_power.is_complex and
+      source_power:is_complex()
+    local items = numlua._poly_util.pairs(source_power,
+      "numlua.polynomial." .. name .. ".convert")
+    local off_source, scl_source = numlua.polynomial.polyutils.mapparms(
+      self.domain, self.window)
+    local off_target, scl_target = numlua.polynomial.polyutils.mapparms(
+      target_domain, target_window)
+    local affine_scale = scl_source / scl_target
+    local affine_offset = off_source - affine_scale * off_target
+    local result = {}
+    for index = 1, #items do result[index] = { 0, 0 } end
+    for degree = 0, #items - 1 do
+      local coefficient = items[degree + 1]
+      local binomial = 1
+      for power = 0, degree do
+        local scale = binomial * (affine_offset ^ (degree - power)) *
+          (affine_scale ^ power)
+        numlua._poly_util.add_scaled(result, power + 1, coefficient, scale)
+        binomial = binomial * (degree - power) / (power + 1)
+      end
+    end
+    local power = numlua._poly_util.tensor(result, source_complex)
     local coef
     if target_descriptor.names.from_power == nil then
       coef = power
     else
-      coef = target_descriptor.module[target_descriptor.names.from_power](power)
+      coef = target_descriptor.module[
+        target_descriptor.names.from_power](power)
     end
-    return target(coef, domain == nil and self.domain or domain,
-      window == nil and self.window or window, self.symbol)
+    return target(coef, target_domain, target_window, self.symbol)
   end
 
   methods.divmod = function(self, other)
@@ -23279,8 +23315,26 @@ function numlua._poly_class_util.build(name, module, names, default_domain)
         else fit_opts[key] = value end
       end
     end
-    local results = { module[names.fit](x, y, degree, fit_opts) }
-    local instance = make(results[1], domain, window, symbol)
+    local fit_domain
+    if domain == nil then
+      fit_domain = coerce_domain(
+        numlua.polynomial.polyutils.getdomain(x), "domain")
+      local first, second = fit_domain:get(1), fit_domain:get(2)
+      if first == second then
+        fit_domain = torch.tensor({ first - 1, second + 1 },
+          { dtype = "float64" })
+      end
+    elseif type(domain) == "table" and #domain == 0 then
+      fit_domain = coerce_domain(default_domain, "domain")
+    else
+      fit_domain = coerce_domain(domain, "domain")
+    end
+    local fit_window = window == nil and coerce_domain(default_domain, "window")
+      or coerce_domain(window, "window")
+    local mapped_x = numlua.polynomial.polyutils.mapdomain(
+      x, fit_domain, fit_window)
+    local results = { module[names.fit](mapped_x, y, degree, fit_opts) }
+    local instance = make(results[1], fit_domain, fit_window, symbol)
     if #results == 1 then return instance end
     return instance, unpack(results, 2, #results)
   end

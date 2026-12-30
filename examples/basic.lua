@@ -369,6 +369,10 @@ local poly_demo = numlua.polynomial.Polynomial({ 1, 2, 3 })
 print("Polynomial class: " .. poly_demo(2):item())
 print("Polynomial convert: " .. poly_demo:convert(nil, nil,
   numlua.polynomial.Chebyshev)(2):item())
+local poly_fit = numlua.polynomial.Polynomial.fit(
+  numlua.array({ 0, 1, 2 }, { dtype = "float64" }),
+  numlua.array({ 1, 3, 5 }, { dtype = "float64" }), 1)
+print("Polynomial fit domain: " .. poly_fit.domain:get(2))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
