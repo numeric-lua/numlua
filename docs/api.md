@@ -3060,6 +3060,15 @@ the real size mismatch instead.
 
 ## Text and CSV I/O
 
+Text I/O supports `complex64` and `complex128` in addition to the real/integer
+and bool dtypes. `savetxt` writes complex entries in NumPy's parenthesized
+`(real+imagj)` form (`+-` collapsed to `-`), with a single `%` format applied to
+both components or a format containing both component placeholders; `loadtxt`
+and `genfromtxt` parse complex literals such as `(1+2j)`, `3-4j`, `2j`, `-j`,
+and `nan+infj` when `dtype` is a complex dtype; `genfromtxt` accepts complex
+`filling_values` strings and uses `nan+0j` as the default complex fill.
+`fromstring`/`fromregex` accept complex dtypes and parse complex tokens.
+
 ### `numlua.frombuffer(data, dtype[, count[, offset[, like]]])`
 
 Decodes a little-endian Lua byte string into a 1-D tensor. The default dtype

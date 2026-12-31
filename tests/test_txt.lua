@@ -185,9 +185,10 @@ test("text I/O supports boolean tensors", function()
   os.remove(bool_path)
 
   local path = write_text(tmp_path("dtype-errors"), "1 2\n")
-  assert_error(function()
-    numlua.loadtxt(path, { dtype = "complex64" })
-  end, "unsupported dtype 'complex64'")
+  local complex_loaded = numlua.loadtxt(path, { dtype = "complex64" })
+  assert_dtype(complex_loaded, "complex64")
+  assert_near(complex_loaded:real():totable(), { 1, 2 }, 1e-9)
+  assert_near(complex_loaded:imag():totable(), { 0, 0 }, 1e-9)
   os.remove(path)
 
   local matrix = numlua.array({ { 1, 2 }, { 3, 4 } })

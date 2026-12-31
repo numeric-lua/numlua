@@ -49,6 +49,8 @@ local SUPPORTED_DTYPES = {
   int64 = true,
   uint8 = true,
   bool = true,
+  complex64 = true,
+  complex128 = true,
 }
 
 local FLOAT_FORMATS = {
@@ -303,8 +305,8 @@ local function check_save_dtype(tensor)
   if not SUPPORTED_DTYPES[name] then
     error(string.format(
       "numlua.savetxt: unsupported dtype '%s' (text I/O supports " ..
-      "float16/float32/float64, int8/int16/int32/int64, uint8, and bool)",
-      name), 3)
+      "float16/float32/float64, int8/int16/int32/int64, uint8, bool, and " ..
+      "complex64/complex128)", name), 3)
   end
   return name
 end
@@ -555,6 +557,137 @@ local function parse_bool(field)
   return value ~= 0 and 1 or 0
 end
 
+local function is_complex_dtype(dtype)
+  return dtype == "complex64" or dtype == "complex128"
+end
+
+local function complex_real_dtype(dtype)
+  return dtype == "complex64" and "float32" or "float64"
+end
+
+local function complex_pair_value(value)
+  if type(value) == "number" then return { value, 0 } end
+  if type(value) == "table" then
+    local real = rawget(value, "real")
+    local imag = rawget(value, "imag")
+    if type(real) ~= "number" then real = rawget(value, 1) end
+    if type(imag) ~= "number" then imag = rawget(value, 2) end
+    if type(real) == "number" and type(imag) == "number" then
+      return { real, imag }
+    end
+  end
+  return nil
+end
+
+local function parse_complex_number(field)
+  if type(field) ~= "string" then return nil end
+  local body = field:gsub("%s+", "")
+  if body == "" then return nil end
+  if body:sub(1, 1) == "(" and body:sub(-1) == ")" then
+    body = body:sub(2, -2)
+  end
+  local lower = body:lower()
+  if lower == "j" or lower == "+j" then return { 0, 1 } end
+  if lower == "-j" then return { 0, -1 } end
+  local last = body:sub(-1)
+  if last ~= "j" and last ~= "J" then
+    local real = parse_number(body)
+    if real == nil then return nil end
+    return { real, 0 }
+  end
+  local core = body:sub(1, -2)
+  if core == "" or core == "+" then return { 0, 1 } end
+  if core == "-" then return { 0, -1 } end
+  local split
+  for position = #core, 2, -1 do
+    local char = core:sub(position, position)
+    if char == "+" or char == "-" then
+      local previous = core:sub(position - 1, position - 1)
+      if previous ~= "e" and previous ~= "E" then
+        split = position
+        break
+      end
+    end
+  end
+  if split == nil then
+    local imaginary = parse_number(core)
+    if imaginary == nil then return nil end
+    return { 0, imaginary }
+  end
+  local real_string = core:sub(1, split - 1)
+  local imaginary_string = core:sub(split)
+  local real = parse_number(real_string)
+  local imaginary
+  if imaginary_string == "+" then
+    imaginary = 1
+  elseif imaginary_string == "-" then
+    imaginary = -1
+  else
+    imaginary = parse_number(imaginary_string)
+  end
+  if real == nil or imaginary == nil then return nil end
+  return { real, imaginary }
+end
+
+local function parse_complex_value(value)
+  if type(value) == "string" then return parse_complex_number(value) end
+  return complex_pair_value(value)
+end
+
+local function empty_tensor(shape, dtype)
+  if is_complex_dtype(dtype) then
+    local real_dtype = complex_real_dtype(dtype)
+    return torch.complex(
+      torch.empty(shape, { dtype = real_dtype }),
+      torch.empty(shape, { dtype = real_dtype }))
+  end
+  return torch.empty(shape, { dtype = dtype })
+end
+
+local function tensor_from_values(values, dtype)
+  if not is_complex_dtype(dtype) then
+    return torch.tensor(values, { dtype = dtype })
+  end
+  local real_dtype = complex_real_dtype(dtype)
+  if #values == 0 then
+    return empty_tensor({ 0 }, dtype)
+  end
+  local first = values[1]
+  local is_2d = type(first) == "table" and
+    type(rawget(first, 1)) == "table" and
+    type(rawget(rawget(first, 1), 1)) == "number"
+  if is_2d then
+    local real_rows, imag_rows = {}, {}
+    for row_index = 1, #values do
+      local row = values[row_index]
+      local real_row, imag_row = {}, {}
+      for column_index = 1, #row do
+        local pair = complex_pair_value(row[column_index])
+        if pair == nil then
+          error("numlua: complex value is not a number pair", 3)
+        end
+        real_row[column_index] = pair[1]
+        imag_row[column_index] = pair[2]
+      end
+      real_rows[row_index], imag_rows[row_index] = real_row, imag_row
+    end
+    return torch.complex(
+      torch.tensor(real_rows, { dtype = real_dtype }),
+      torch.tensor(imag_rows, { dtype = real_dtype }))
+  end
+  local real_values, imag_values = {}, {}
+  for index = 1, #values do
+    local pair = complex_pair_value(values[index])
+    if pair == nil then
+      error("numlua: complex value is not a number pair", 3)
+    end
+    real_values[index], imag_values[index] = pair[1], pair[2]
+  end
+  return torch.complex(
+    torch.tensor(real_values, { dtype = real_dtype }),
+    torch.tensor(imag_values, { dtype = real_dtype }))
+end
+
 -- luatorch's bool constructor treats every numeric table entry as truthy, so
 -- convert parsed 0/1 values to Lua booleans before building a bool tensor.
 local function bool_rows(rows)
@@ -686,6 +819,7 @@ function text.loadtxt(path, options)
       (converters.all or (converters.map and converters.map[column])) or nil
     if converter == nil then
       if dtype == "bool" then return parse_bool(field) end
+      if is_complex_dtype(dtype) then return parse_complex_number(field) end
       return parse_number(field)
     end
     local ok, value = pcall(converter, field)
@@ -693,6 +827,16 @@ function text.loadtxt(path, options)
       error(string.format(
         "numlua.loadtxt: line %d: converter for column %d failed: %s",
         line_number, column, tostring(value)), 3)
+    end
+    if is_complex_dtype(dtype) then
+      local parsed = parse_complex_value(value)
+      if parsed == nil then
+        error(string.format(
+          "numlua.loadtxt: line %d: converter for column %d must return " ..
+          "a number or complex pair, got %s", line_number, column,
+          type(value)), 3)
+      end
+      return parsed
     end
     if type(value) ~= "number" then
       error(string.format(
@@ -768,8 +912,8 @@ function text.loadtxt(path, options)
     if names ~= nil then
       error("numlua.genfromtxt: names requires at least one data row", 2)
     end
-    local empty = ndmin == 2 and torch.empty({ 0, 1 }, { dtype = dtype })
-      or torch.empty({ 0 }, { dtype = dtype })
+    local empty = ndmin == 2 and empty_tensor({ 0, 1 }, dtype)
+      or empty_tensor({ 0 }, dtype)
     if unpack and empty:dim() == 2 then
       empty = empty:transpose(1, 2)
     end
@@ -788,9 +932,9 @@ function text.loadtxt(path, options)
         values[#values + 1] = rows[i][j]
       end
     end
-    result = torch.tensor(values, { dtype = dtype })
+    result = tensor_from_values(values, dtype)
   else
-    result = torch.tensor(rows, { dtype = dtype })
+    result = tensor_from_values(rows, dtype)
   end
   if unpack and result:dim() == 2 then
     result = result:transpose(1, 2)
@@ -839,6 +983,7 @@ end
 
 local function default_fill(dtype)
   if dtype:match("float") then return 0 / 0 end
+  if is_complex_dtype(dtype) then return { 0 / 0, 0 } end
   return 0
 end
 
@@ -884,6 +1029,16 @@ local function normalize_filling_values(value, columns, dtype, name)
   local per_column = {}
   for column = 1, columns do per_column[column] = default_fill(dtype) end
   local function assign(column, entry)
+    if is_complex_dtype(dtype) then
+      local pair = parse_complex_value(entry)
+      if pair == nil then
+        error(string.format(
+          "numlua.%s: filling_values must be numbers or complex strings, " ..
+          "got %s for column %d", name, type(entry), column), 3)
+      end
+      per_column[column] = pair
+      return
+    end
     if type(entry) ~= "number" then
       error(string.format(
         "numlua.%s: filling_values must be numbers, got %s for column %d",
@@ -900,7 +1055,8 @@ local function normalize_filling_values(value, columns, dtype, name)
   if value == nil then
     return per_column
   end
-  if type(value) == "number" then
+  if type(value) == "number" or
+      (type(value) == "string" and is_complex_dtype(dtype)) then
     for column = 1, columns do assign(column, value) end
     return per_column
   end
@@ -1095,6 +1251,16 @@ function text.genfromtxt(path, options)
           "numlua.genfromtxt: line %d: converter for column %d failed: %s",
           line_number, column, tostring(value)), 3)
       end
+      if is_complex_dtype(dtype) then
+        local parsed = parse_complex_value(value)
+        if parsed == nil then
+          error(string.format(
+            "numlua.genfromtxt: line %d: converter for column %d must " ..
+            "return a number or complex pair, got %s", line_number, column,
+            type(value)), 3)
+        end
+        return parsed
+      end
       if type(value) ~= "number" then
         error(string.format(
           "numlua.genfromtxt: line %d: converter for column %d must return " ..
@@ -1105,7 +1271,14 @@ function text.genfromtxt(path, options)
     if is_missing(field, column) then
       return filling_by_column[column]
     end
-    local value = dtype == "bool" and parse_bool(field) or parse_number(field)
+    local value
+    if dtype == "bool" then
+      value = parse_bool(field)
+    elseif is_complex_dtype(dtype) then
+      value = parse_complex_number(field)
+    else
+      value = parse_number(field)
+    end
     if value == nil then
       if loose then return filling_by_column[column] end
       error(string.format(
@@ -1185,8 +1358,8 @@ function text.genfromtxt(path, options)
   end
 
   if #rows == 0 then
-    local empty = ndmin == 2 and torch.empty({ 0, 1 }, { dtype = dtype })
-      or torch.empty({ 0 }, { dtype = dtype })
+    local empty = ndmin == 2 and empty_tensor({ 0, 1 }, dtype)
+      or empty_tensor({ 0 }, dtype)
     if unpack and empty:dim() == 2 then
       empty = empty:transpose(1, 2)
     end
@@ -1231,7 +1404,7 @@ function text.genfromtxt(path, options)
       seen[label] = true
       local values = {}
       for row = 1, #rows do values[row] = rows[row][column] end
-      named[label] = torch.tensor(values, { dtype = dtype })
+      named[label] = tensor_from_values(values, dtype)
     end
     return named
   end
@@ -1243,9 +1416,9 @@ function text.genfromtxt(path, options)
         values[#values + 1] = rows[i][j]
       end
     end
-    result = torch.tensor(values, { dtype = dtype })
+    result = tensor_from_values(values, dtype)
   else
-    result = torch.tensor(rows, { dtype = dtype })
+    result = tensor_from_values(rows, dtype)
   end
   if unpack and result:dim() == 2 then
     result = result:transpose(1, 2)
@@ -1254,6 +1427,56 @@ function text.genfromtxt(path, options)
 end
 
 local function format_value(value, dtype, fmt)
+  if is_complex_dtype(dtype) then
+    local pair = complex_pair_value(value)
+    if pair == nil then
+      error("numlua.savetxt: complex value is not a number pair", 3)
+    end
+    local real_dtype = complex_real_dtype(dtype)
+    local function component_text(component, component_fmt)
+      if component_fmt ~= nil then
+        if type(component_fmt) == "function" then
+          local ok, out = pcall(component_fmt, component)
+          if not ok then
+            error("numlua.savetxt: fmt function failed: " .. tostring(out), 3)
+          end
+          return tostring(out)
+        end
+        local ok, out = pcall(string.format, component_fmt, component)
+        if not ok then
+          error(string.format(
+            "numlua.savetxt: invalid fmt '%s' for value %s: %s",
+            component_fmt, tostring(component), tostring(out)), 3)
+        end
+        return out
+      end
+      if component ~= component then return "nan" end
+      if component == math.huge then return "inf" end
+      if component == -math.huge then return "-inf" end
+      return string.format(FLOAT_FORMATS[real_dtype], component)
+    end
+    local real_text, imag_text
+    if type(fmt) == "string" then
+      local placeholders = 0
+      for _ in fmt:gmatch("%%") do placeholders = placeholders + 1 end
+      if placeholders >= 2 then
+        local ok, out = pcall(string.format, fmt, pair[1], pair[2])
+        if not ok then
+          error(string.format(
+            "numlua.savetxt: invalid fmt '%s' for complex value: %s",
+            fmt, tostring(out)), 3)
+        end
+        return out
+      end
+      real_text = component_text(pair[1], fmt)
+      imag_text = component_text(pair[2], fmt)
+    else
+      real_text = component_text(pair[1], nil)
+      imag_text = component_text(pair[2], nil)
+    end
+    local result = "(" .. real_text .. "+" .. imag_text .. "j)"
+    return result:gsub("%+%-", "-")
+  end
   if dtype == "bool" then
     local numeric = value and 1 or 0
     if fmt == nil then
@@ -1584,7 +1807,7 @@ function text.fromstring(data, dtype, count, sep, options)
   end
   local delimiter = sep:match("^%s+$") and nil or sep
   if count == 0 then
-    return torch.tensor({}, { dtype = dtype })
+    return empty_tensor({ 0 }, dtype)
   end
 
   local values = {}
@@ -1595,8 +1818,14 @@ function text.fromstring(data, dtype, count, sep, options)
     if line ~= "" then
       local fields = split_fields(line, delimiter, nil, "fromstring")
       for column = 1, #fields do
-        local value = dtype == "bool" and parse_bool(fields[column])
-          or parse_number(fields[column])
+        local value
+        if dtype == "bool" then
+          value = parse_bool(fields[column])
+        elseif is_complex_dtype(dtype) then
+          value = parse_complex_number(fields[column])
+        else
+          value = parse_number(fields[column])
+        end
         if value == nil then
           error(string.format(
             "numlua.fromstring: cannot parse '%s' on line %d column %d",
@@ -1605,12 +1834,12 @@ function text.fromstring(data, dtype, count, sep, options)
         if dtype == "bool" then value = value ~= 0 end
         values[#values + 1] = value
         if count ~= nil and #values >= count then
-          return torch.tensor(values, { dtype = dtype })
+          return tensor_from_values(values, dtype)
         end
       end
     end
   end
-  return torch.tensor(values, { dtype = dtype })
+  return tensor_from_values(values, dtype)
 end
 
 -- fromregex extracts all non-overlapping Lua-pattern matches (the first
@@ -1658,8 +1887,14 @@ function text.fromregex(source, pattern, dtype, count, options)
   local data = read_input(source, "fromregex")
 
   local function parse(field, field_dtype)
-    local value = field_dtype == "bool" and parse_bool(field)
-      or parse_number(field)
+    local value
+    if field_dtype == "bool" then
+      value = parse_bool(field)
+    elseif is_complex_dtype(field_dtype) then
+      value = parse_complex_number(field)
+    else
+      value = parse_number(field)
+    end
     if value == nil then
       error("numlua.fromregex: cannot parse match '" .. tostring(field) ..
         "'", 2)
@@ -1684,9 +1919,9 @@ function text.fromregex(source, pattern, dtype, count, options)
       if count ~= nil and #rows >= count then break end
     end
     if #rows == 0 and columns > 0 then
-      return torch.empty({ 0, columns }, { dtype = dtype[1] })
+      return empty_tensor({ 0, columns }, dtype[1])
     end
-    return torch.tensor(rows, { dtype = dtype[1] })
+    return tensor_from_values(rows, dtype[1])
   end
 
   local values = {}
@@ -1694,7 +1929,7 @@ function text.fromregex(source, pattern, dtype, count, options)
     values[#values + 1] = parse(field, dtype)
     if count ~= nil and #values >= count then break end
   end
-  return torch.tensor(values, { dtype = dtype })
+  return tensor_from_values(values, dtype)
 end
 
 return text

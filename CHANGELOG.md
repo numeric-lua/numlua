@@ -66,10 +66,12 @@
 - Add complex branches for tan/asin/acos/atan and sinh/cosh/asinh/acosh/atanh.
 - Add complex branches for exp2/expm1/log2/log10/cbrt and degree/radian
   conversions.
+- Add complex64/complex128 support to text I/O: savetxt complex notation,
+  loadtxt/genfromtxt parsing and complex fill values, fromstring/fromregex.
 
 ### Tests
 
-- 1991 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 1996 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -106,7 +108,8 @@
   `test_compat_modules.lua` covers exceptions/dtypes/typing/lib.mixins;
   `test_parity_misc_round2.lua` covers cross/norm/nextafter/spacing/svd;
   `test_complex_trig_hyperbolic.lua` covers complex trig/hyperbolic helpers;
-  `test_complex_exp_log_angle.lua` covers complex exp/log/cbrt/degrees.
+  `test_complex_exp_log_angle.lua` covers complex exp/log/cbrt/degrees;
+  `test_txt_complex.lua` covers complex text I/O.
 
 ## [0.32.0] — 2026-12-26
 
