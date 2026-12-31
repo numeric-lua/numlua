@@ -454,10 +454,19 @@ Mixed operand dtypes are promoted through the underlying `concatenate` call.
 
 Accepts numeric table inputs.
 
-Assembles nested rows of 2-D tensors or numeric tables: each inner row
-concatenates on axis 2,
-then rows concatenate on axis 1. A flat table of 2-D tensors is treated as one
-row. All rows must have the same total width, and every block must be 2-D.
+Assembles nested blocks of N-D tensors or numeric tables (rank >= 2). Nesting
+depth selects trailing axes: a flat table concatenates on the last axis, and
+each additional nesting level concatenates one axis earlier. All leaves must
+have the same rank and matching shapes outside the concatenated axis; 2-D row
+width mismatches report `every row must have the same total width`.
+
+### `numlua.bmat(obj)`, `numlua.asmatrix(data[, dtype])`, `numlua.mat`
+
+`bmat` assembles nested block tables or numeric/tensor blocks using `block`
+semantics after coercing leaves with `atleast_2d`; a numeric matrix table is
+accepted directly. `asmatrix`/`mat` coerce array-like input to a 2-D tensor
+(0-D becomes `(1, 1)`, 1-D becomes a row `(1, N)`) and reject input above 2-D.
+`dtype` may be a dtype name/id or options table.
 
 ### `numlua.append(t, values[, axis])`
 
@@ -1729,12 +1738,13 @@ shape is `free(a) .. free(b)`.
 
 Accepts tensors, tables, or numbers as operands.
 
-Evaluates one- or two-operand letter-subscript expressions with an explicit
-`->` output, such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, `"ij->ji"`,
-`"ii->i"`, `"ii->"`, or `"...ij,...jk->...ik"`. Repeated labels within an
-operand extract diagonals/traces, and `...` ellipses broadcast batch dimensions
-between operands and may appear in the input/output subscripts; implicit
-outputs without `->` are not supported. Two-operand inputs promote mixed
+Evaluates one- or two-operand letter-subscript expressions, with explicit
+output such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, `"ij->ji"`, `"ii->i"`,
+`"ii->"`, or `"...ij,...jk->...ik"`, or implicit output without `->` (labels
+occurring once are sorted alphabetically, with ellipsis labels first when
+present). Repeated labels within an operand extract diagonals/traces, and `...`
+ellipses broadcast batch dimensions between operands and may appear in the
+input/output subscripts. Two-operand inputs promote mixed
 dtypes with `numlua.result_type`. Free output axes retain the output order.
 `numlua.einsum_path(subscripts, operands[, optimize])` validates the same
 one/two-operand expressions, returns a 1-based contraction path table (`{}` for
@@ -3491,6 +3501,15 @@ Checks NumPy's spacing formula `abs(x - y) <= nulp * spacing(max(abs(x),
 abs(y)))` elementwise (after promoting to a common floating dtype), raising
 with an ULP error when violated and returning `true` otherwise.
 
+## Top-level compatibility helpers
+
+- `numlua.disp(obj[, max_line_width[, precision[, suppress_small]]])` prints
+  `array2string` output and returns `nil`.
+- `numlua.sctypes` groups dtype class tables by category (`int`, `uint`,
+  `float`, `complex`, `others`).
+- `numlua.bmat`, `numlua.mat`, `numlua.asmatrix` provide matrix/block-matrix
+  construction helpers documented with `block` above.
+
 ## Compatibility modules
 
 - `numlua.exceptions` — callable marker classes for `AxisError`,
@@ -3596,10 +3615,11 @@ dtype, or backend constraints are forwarded as-is.
 - `broadcast_shapes(...)` returns a Lua shape table and does not allocate a
   tensor. `mgrid`/`ogrid` use `{start, stop[, step]}` slice tables instead of
   Python slice syntax; `ndindex` yields 1-based C-order coordinate tables and
-  `ndenumerate` adds values; `block` assembles 2-D tiles only.
+  `ndenumerate` adds values; `block` assembles N-D tiles with at least 2-D
+  leaves and uniform nesting.
 - `tensordot` contracts trailing/leading axes or explicit axis pairs; free axes
   retain their original order. `einsum` supports one/two operands with repeated
-  labels and ellipses; implicit outputs without `->` are not supported.
+  labels, ellipses, and implicit sorted outputs.
   `binary_repr` widths are limited to 1..53 bits; `base_repr` supports 2..36.
 - `copy` clones and `ascontiguousarray` may reuse already-contiguous storage.
   `array`/`asarray` support `ndmin`, `copy`, and C/A/K order; Fortran order is

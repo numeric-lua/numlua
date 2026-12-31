@@ -4036,65 +4036,178 @@ function numlua.block(rows)
   if type(rows) ~= "table" or #rows == 0 then
     error("numlua.block expects a non-empty nested table", 2)
   end
-  local first = rows[1]
-  local flat_blocks = torch.is_tensor(first) or
-    (type(first) == "table" and
-      (type(first[1]) == "number" or type(first[1]) == "boolean" or
-        (type(first[1]) == "table" and
-          (type(first[1][1]) == "number" or
-            type(first[1][1]) == "boolean"))))
-  if flat_blocks then
-    local blocks = {}
-    for index = 1, #rows do
-      local block = rows[index]
-      if not torch.is_tensor(block) then
-        local ok, converted = pcall(torch.tensor, block)
-        if type(block) ~= "table" or not ok then
-          error("numlua.block expects 2-D blocks", 2)
-        end
-        block = converted
-      end
-      if block:dim() ~= 2 then
-        error("numlua.block expects 2-D blocks", 2)
-      end
-      blocks[index] = block
+  local expected_ndim
+  local function numeric_table(value)
+    if type(value) ~= "table" or #value == 0 then return false end
+    local first = value[1]
+    if type(first) == "number" or type(first) == "boolean" then
+      return true
     end
-    return numlua.concatenate(blocks, 2)
+    if type(first) == "table" then
+      local first_item = first[1]
+      return type(first_item) == "number" or type(first_item) == "boolean"
+    end
+    return false
   end
-  local row_blocks = {}
-  local width = nil
-  for index = 1, #rows do
-    local row = rows[index]
-    if type(row) ~= "table" or #row == 0 then
+  local function parse_node(value)
+    if torch.is_tensor(value) then
+      if value:dim() < 2 then
+        error("numlua.block expects at least 2-D blocks", 2)
+      end
+      if expected_ndim == nil then
+        expected_ndim = value:dim()
+      elseif value:dim() ~= expected_ndim then
+        error("numlua.block expects blocks with the same rank", 2)
+      end
+      return { leaf = value, depth = 0 }
+    end
+    if type(value) ~= "table" then
+      error("numlua.block expects tensor or table blocks", 2)
+    end
+    if #value == 0 then
       error("numlua.block expects non-empty block rows", 2)
     end
-    local converted_row = {}
-    for block = 1, #row do
-      local value = row[block]
-      if not torch.is_tensor(value) then
-        local ok, converted = pcall(torch.tensor, value)
-        if type(value) ~= "table" or not ok then
-          error("numlua.block expects 2-D blocks", 2)
-        end
-        value = converted
-      end
-      if value:dim() ~= 2 then
+    if numeric_table(value) then
+      local ok, converted = pcall(torch.tensor, value)
+      if not ok then
         error("numlua.block expects 2-D blocks", 2)
       end
-      converted_row[block] = value
+      if converted:dim() < 2 then
+        error("numlua.block expects at least 2-D blocks", 2)
+      end
+      if expected_ndim == nil then
+        expected_ndim = converted:dim()
+      elseif converted:dim() ~= expected_ndim then
+        error("numlua.block expects blocks with the same rank", 2)
+      end
+      return { leaf = converted, depth = 0 }
     end
-    local part = numlua.concatenate(converted_row, 2)
-    if part:dim() ~= 2 then
-      error("numlua.block expects 2-D blocks", 2)
+    local children = {}
+    local child_depth
+    for index = 1, #value do
+      local child = parse_node(value[index])
+      if child_depth == nil then
+        child_depth = child.depth
+      elseif child.depth ~= child_depth then
+        error("numlua.block expects uniform block nesting", 2)
+      end
+      children[index] = child
     end
-    if width == nil then
-      width = part:size(2)
-    elseif part:size(2) ~= width then
-      error("numlua.block: every row must have the same total width", 2)
-    end
-    row_blocks[index] = part
+    return { children = children, depth = child_depth + 1 }
   end
-  return numlua.concatenate(row_blocks, 1)
+  local root = parse_node(rows)
+  local function assemble(node)
+    if node.leaf ~= nil then return node.leaf end
+    local ndim = expected_ndim
+    local axis = ndim - node.depth + 1
+    if axis < 1 then
+      error("numlua.block: block nesting exceeds block rank", 2)
+    end
+    local tensors = {}
+    for index = 1, #node.children do
+      tensors[index] = assemble(node.children[index])
+    end
+    local reference = tensors[1]
+    for index = 2, #tensors do
+      for dim = 1, ndim do
+        if dim ~= axis and tensors[index]:size(dim) ~= reference:size(dim) then
+          if ndim == 2 and node.depth == 2 and axis == 1 and dim == 2 then
+            error("numlua.block: every row must have the same total width", 2)
+          end
+          error(string.format(
+            "numlua.block: block shapes do not align along axis %d", axis), 2)
+        end
+      end
+    end
+    return numlua.concatenate(tensors, axis)
+  end
+  return assemble(root)
+end
+
+numlua._block_leaf_table = function(value)
+  if type(value) ~= "table" or #value == 0 then return false end
+  local first = value[1]
+  if type(first) == "number" or type(first) == "boolean" then return true end
+  if type(first) == "table" then
+    local first_item = first[1]
+    return type(first_item) == "number" or type(first_item) == "boolean"
+  end
+  return false
+end
+
+function numlua.bmat(obj)
+  if type(obj) ~= "table" then
+    if torch.is_tensor(obj) or type(obj) == "number" or
+        type(obj) == "boolean" then
+      return numlua.atleast_2d(obj)
+    end
+    error("numlua.bmat expects a tensor, number, or nested block table", 2)
+  end
+  if #obj == 0 then
+    error("numlua.bmat expects a non-empty nested table", 2)
+  end
+  local function convert(value)
+    if torch.is_tensor(value) then
+      return numlua.atleast_2d(value)
+    end
+    if type(value) == "number" or type(value) == "boolean" then
+      return numlua.atleast_2d(torch.tensor(value))
+    end
+    if type(value) ~= "table" then
+      error("numlua.bmat expects numeric or tensor blocks", 2)
+    end
+    if #value == 0 then
+      error("numlua.bmat expects non-empty block rows", 2)
+    end
+    if numlua._block_leaf_table(value) then
+      local ok, converted = pcall(torch.tensor, value)
+      if not ok then
+        error("numlua.bmat: block table is not numeric", 2)
+      end
+      return numlua.atleast_2d(converted)
+    end
+    local result = {}
+    for index = 1, #value do result[index] = convert(value[index]) end
+    return result
+  end
+  local converted = convert(obj)
+  if torch.is_tensor(converted) then return converted end
+  return numlua.block(converted)
+end
+
+function numlua.asmatrix(data, dtype)
+  local opts
+  if dtype ~= nil then
+    if type(dtype) == "table" then opts = dtype
+    elseif type(dtype) == "string" or type(dtype) == "number" then
+      opts = { dtype = dtype }
+    else
+      error("numlua.asmatrix: dtype must be a dtype name, id, or table", 2)
+    end
+  end
+  local t = numlua.asarray(data, opts)
+  if t:dim() == 0 then
+    return t:reshape({ 1, 1 })
+  end
+  if t:dim() == 1 then
+    return t:reshape({ 1, t:size(1) })
+  end
+  if t:dim() > 2 then
+    error("numlua.asmatrix: input must be at most 2-D", 2)
+  end
+  return t
+end
+numlua.mat = numlua.asmatrix
+
+function numlua.disp(obj, max_line_width, precision, suppress_small)
+  local options = {}
+  if max_line_width ~= nil then options.max_line_width = max_line_width end
+  if precision ~= nil then options.precision = precision end
+  if suppress_small ~= nil and type(suppress_small) ~= "boolean" then
+    error("numlua.disp: suppress_small must be a boolean or nil", 2)
+  end
+  print(numlua.array2string(obj, options))
+  return nil
 end
 
 -- append(arr, values[, axis]) always returns a new tensor.  With no axis both
@@ -10261,6 +10374,27 @@ function numlua._einsum_util.parse_output(spec, ellipsis_labels, name)
   return labels
 end
 
+function numlua._einsum_util.build_implicit_output(entries, ellipsis_labels, name)
+  local counts = {}
+  for index = 1, #entries do
+    local entry = entries[index]
+    local spec = entry.before .. entry.after
+    for position = 1, #spec do
+      local label = spec:sub(position, position)
+      counts[label] = (counts[label] or 0) + 1
+    end
+  end
+  local singles = {}
+  for label, count in pairs(counts) do
+    if count == 1 then singles[#singles + 1] = label end
+  end
+  table.sort(singles)
+  local output = {}
+  for index = 1, #ellipsis_labels do output[#output + 1] = ellipsis_labels[index] end
+  for index = 1, #singles do output[#output + 1] = singles[index] end
+  return output
+end
+
 -- einsum supports one or two operands with letter subscripts, repeated
 -- subscripts (diagonal/trace), ellipses, and an explicit `->` output.
 function numlua.einsum(subscripts, a, b)
@@ -10272,17 +10406,38 @@ function numlua.einsum(subscripts, a, b)
   local util = numlua._einsum_util
   local left, right, output_spec = subscripts:match(
     "^([%a%.]*),([%a%.]*)%-%>([%a%.]*)$")
+  local explicit_output = left ~= nil
   if left == nil then
-    left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
-    if left == nil then
-      error("numlua.einsum expects 'input->output' or 'a,b->output'", 2)
+    left, right = subscripts:match("^([%a%.]*),([%a%.]*)$")
+    if left ~= nil then
+      explicit_output = false
+    else
+      left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
+      if left ~= nil then
+        explicit_output = true
+        right = nil
+      else
+        left = subscripts:match("^([%a%.]*)$")
+        if left == nil then
+          error("numlua.einsum expects 'input->output' or 'a,b->output'", 2)
+        end
+        explicit_output = false
+        right = nil
+      end
     end
+  end
+  if right == nil then
     local entry = util.parse_operand(a, left, "einsum")
     local ell_shape = util.broadcast_ellipsis({ entry }, "einsum")
     local ell_labels = util.ellipsis_labels(ell_shape, "einsum")
     a, labels = util.materialize(entry, ell_shape, ell_labels)
     a, labels = util.prepare_repeated(a, labels, "einsum")
-    local output = util.parse_output(output_spec, ell_labels, "einsum")
+    local output
+    if explicit_output then
+      output = util.parse_output(output_spec, ell_labels, "einsum")
+    else
+      output = util.build_implicit_output({ entry }, ell_labels, "einsum")
+    end
     local out_set = einsum_set(output)
     for index = 1, #output do
       local found = false
@@ -10315,7 +10470,13 @@ function numlua.einsum(subscripts, a, b)
   local promoted = numlua.result_type(a:dtype(), b:dtype())
   if a:dtype() ~= promoted then a = a:to(promoted) end
   if b:dtype() ~= promoted then b = b:to(promoted) end
-  local output = util.parse_output(output_spec, ell_labels, "einsum")
+  local output
+  if explicit_output then
+    output = util.parse_output(output_spec, ell_labels, "einsum")
+  else
+    output = util.build_implicit_output({ entry_a, entry_b }, ell_labels,
+      "einsum")
+  end
   local out_set = einsum_set(output)
   local set_a, set_b = einsum_set(labels_a), einsum_set(labels_b)
   for index = 1, #output do
@@ -21358,7 +21519,28 @@ function numlua.einsum_path(subscripts, ...)
   local util = numlua._einsum_util
   local left, right, output_spec = subscripts:match(
     "^([%a%.]*),([%a%.]*)%-%>([%a%.]*)$")
-  if left ~= nil then
+  local explicit_output = left ~= nil
+  if left == nil then
+    left, right = subscripts:match("^([%a%.]*),([%a%.]*)$")
+    if left ~= nil then
+      explicit_output = false
+    else
+      left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
+      if left ~= nil then
+        explicit_output = true
+        right = nil
+      else
+        left = subscripts:match("^([%a%.]*)$")
+        if left == nil then
+          error("numlua.einsum_path expects 'input->output' or " ..
+            "'a,b->output'", 2)
+        end
+        explicit_output = false
+        right = nil
+      end
+    end
+  end
+  if right ~= nil then
     if #operands ~= 2 then
       error("numlua.einsum_path: two-operand subscripts need two operands",
         2)
@@ -21372,14 +21554,16 @@ function numlua.einsum_path(subscripts, ...)
     local b, labels_b = util.materialize(entry_b, ell_shape, ell_labels)
     util.prepare_repeated(a, labels_a, "einsum_path")
     util.prepare_repeated(b, labels_b, "einsum_path")
-    util.parse_output(output_spec, ell_labels, "einsum_path")
+    local output
+    if explicit_output then
+      output = util.parse_output(output_spec, ell_labels, "einsum_path")
+    else
+      output = util.build_implicit_output({ entry_a, entry_b }, ell_labels,
+        "einsum_path")
+      output_spec = table.concat(output, "")
+    end
     return { { 1, 2 } },
       "einsum_path: contract operands 1 and 2 -> " .. output_spec
-  end
-  left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
-  if left == nil then
-    error("numlua.einsum_path expects 'input->output' or " ..
-      "'a,b->output'", 2)
   end
   if #operands ~= 1 then
     error("numlua.einsum_path: one-operand subscripts need one operand", 2)
@@ -21389,7 +21573,13 @@ function numlua.einsum_path(subscripts, ...)
   local ell_labels = util.ellipsis_labels(ell_shape, "einsum_path")
   local materialized, labels = util.materialize(entry, ell_shape, ell_labels)
   util.prepare_repeated(materialized, labels, "einsum_path")
-  util.parse_output(output_spec, ell_labels, "einsum_path")
+  local output
+  if explicit_output then
+    output = util.parse_output(output_spec, ell_labels, "einsum_path")
+  else
+    output = util.build_implicit_output({ entry }, ell_labels, "einsum_path")
+    output_spec = table.concat(output, "")
+  end
   return {}, "einsum_path: single operand -> " .. output_spec
 end
 
@@ -24178,5 +24368,32 @@ function numlua.lib.mixins.NDArrayOperatorsMixin._install()
   mixin.__unm = mixin.__negative
 end
 numlua.lib.mixins.NDArrayOperatorsMixin._install()
+
+numlua.sctypes = {
+  int = {
+    numlua.dtypes.Int8DType,
+    numlua.dtypes.Int16DType,
+    numlua.dtypes.Int32DType,
+    numlua.dtypes.Int64DType,
+  },
+  uint = {
+    numlua.dtypes.UInt8DType,
+    numlua.dtypes.UInt16DType,
+    numlua.dtypes.UInt32DType,
+    numlua.dtypes.UInt64DType,
+  },
+  float = {
+    numlua.dtypes.Float16DType,
+    numlua.dtypes.Float32DType,
+    numlua.dtypes.Float64DType,
+  },
+  complex = {
+    numlua.dtypes.Complex64DType,
+    numlua.dtypes.Complex128DType,
+  },
+  others = {
+    numlua.dtypes.BoolDType,
+  },
+}
 
 return numlua
