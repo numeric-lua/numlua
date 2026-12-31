@@ -378,6 +378,7 @@ print("Polynomial identity: " .. numlua.polynomial.Polynomial.identity(
 print("AxisError: " .. tostring(numlua.exceptions.AxisError(2, 1)))
 print("cross 2D: " .. numlua.cross({ 1, 2 }, { 3, 4 }):item())
 print("complex tan: " .. numlua.tan(spectrum):dtype())
+print("complex exp2: " .. numlua.exp2(spectrum):dtype())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

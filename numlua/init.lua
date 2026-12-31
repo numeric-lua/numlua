@@ -1709,6 +1709,10 @@ local function expm1_value(value)
 end
 
 function numlua.expm1(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    return numlua.subtract(numlua.exp(z), numlua._complex_math.one(z))
+  end
   return unary_float(value, "expm1", expm1_value)
 end
 
@@ -1804,6 +1808,11 @@ local function cbrt_value(value)
 end
 
 function numlua.cbrt(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    return numlua.exp(numlua.divide(numlua.log(z),
+      numlua._complex_math.scalar(z, 3, 0)))
+  end
   return unary_float(value, "cbrt", cbrt_value)
 end
 
@@ -1931,18 +1940,30 @@ function numlua.cosh(value)
 end
 
 function numlua.exp2(value)
+  if numlua._complex_math.is_complex(value) then
+    local z = value
+    return numlua.exp(z:mul(math.log(2)))
+  end
   return unary_float(value, "exp2", function(argument)
     return 2 ^ argument
   end)
 end
 
 function numlua.log2(value)
+  if numlua._complex_math.is_complex(value) then
+    return numlua.divide(numlua.log(value),
+      numlua._complex_math.scalar(value, math.log(2), 0))
+  end
   return unary_float(value, "log2", function(argument)
     return math.log(argument) / math.log(2)
   end)
 end
 
 function numlua.log10(value)
+  if numlua._complex_math.is_complex(value) then
+    return numlua.divide(numlua.log(value),
+      numlua._complex_math.scalar(value, math.log(10), 0))
+  end
   return unary_float(value, "log10", function(argument)
     return math.log(argument) / math.log(10)
   end)
@@ -6832,7 +6853,10 @@ end
 
 local function angle_scale(t, factor, name)
   t = shape_array_like(t, name)
-  if not t:is_floating_point() then t = t:to("float64") end
+  if not t:is_floating_point() and
+      not (t.is_complex and t:is_complex()) then
+    t = t:to("float64")
+  end
   return t:mul(factor)
 end
 

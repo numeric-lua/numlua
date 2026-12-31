@@ -1515,7 +1515,9 @@ numlua.count_nonzero(t, 2):totable()  -- {1, 2}
 Complex inputs are supported by the trigonometric/hyperbolic helpers whose
 branches are documented here, including `tan`, `asin`/`arcsin`,
 `acos`/`arccos`, `atan`/`arctan`, `sinh`, `cosh`, `asinh`/`arcsinh`,
-`acosh`/`arccosh`, and `atanh`/`arctanh` using principal complex branches.
+`acosh`/`arccosh`, and `atanh`/`arctanh` using principal complex branches, as
+well as `exp2`, `expm1`, `log2`, `log10`, `cbrt`, and the degree/radian
+conversions (`degrees`/`radians`/`deg2rad`/`rad2deg`).
 
 All elementwise functions return a luatorch tensor and leave their inputs
 unchanged. They delegate the arithmetic to luatorch/ATen; there is no separate
