@@ -728,12 +728,196 @@ function linalg.cholesky(t)
   return working_float(square(t, "cholesky")):cholesky()
 end
 
+local function complex_jacobi_eigh(input, want_vectors)
+  local ndim = input:dim()
+  if ndim < 2 or input:size(ndim - 1) ~= input:size(ndim) then
+    error("numlua.linalg.eigh expects square matrices", 2)
+  end
+  if ndim > 2 then
+    local count = batch_count(input)
+    local size = input:size(ndim)
+    local flat = input:reshape(count, size, size)
+    local values_list, vectors_list = {}, {}
+    for index = 1, count do
+      local values, vectors = complex_jacobi_eigh(flat:select(1, index),
+        want_vectors)
+      values_list[index] = values
+      if want_vectors then vectors_list[index] = vectors end
+    end
+    local value_shape = batch_shape(input)
+    value_shape[#value_shape + 1] = size
+    local result
+    if count == 0 then
+      result = torch.empty(value_shape,
+        { dtype = working_float(input):dtype() })
+    else
+      result = torch.stack(values_list, 1):reshape(value_shape)
+    end
+    if not want_vectors then return result end
+    local vector_shape = batch_shape(input)
+    vector_shape[#vector_shape + 1] = size
+    vector_shape[#vector_shape + 1] = size
+    local vector_result
+    if count == 0 then
+      vector_result = torch.empty(vector_shape, { dtype = input:dtype() })
+    else
+      vector_result = torch.stack(vectors_list, 1):reshape(vector_shape)
+    end
+    return result, vector_result
+  end
+  local size = input:size(1)
+  local real_dtype = input:dtype() == "complex64" and "float32" or "float64"
+  local areal, aimag = input:real():totable(), input:imag():totable()
+  local a_r, a_i = {}, {}
+  for row = 1, size do
+    a_r[row], a_i[row] = {}, {}
+    for column = 1, size do
+      a_r[row][column] = areal[row][column]
+      a_i[row][column] = aimag[row][column]
+    end
+  end
+  local v_r, v_i = {}, {}
+  for row = 1, size do
+    v_r[row], v_i[row] = {}, {}
+    for column = 1, size do
+      v_r[row][column] = row == column and 1 or 0
+      v_i[row][column] = 0
+    end
+  end
+  local scale = 0
+  for row = 1, size do
+    local diagonal = math.abs(a_r[row][row])
+    if diagonal > scale then scale = diagonal end
+  end
+  if scale == 0 then scale = 1 end
+  local tolerance = real_dtype == "float32" and 1e-7 or 1e-15
+  local threshold = tolerance * scale
+  for _ = 1, 100 do
+    local largest = 0
+    for p = 1, size - 1 do
+      for q = p + 1, size do
+        local br, bi = a_r[p][q], a_i[p][q]
+        local magnitude = math.sqrt(br * br + bi * bi)
+        if magnitude > largest then largest = magnitude end
+        if magnitude > threshold then
+          local phase_r = magnitude > 0 and br / magnitude or 1
+          local phase_i = magnitude > 0 and -bi / magnitude or 0
+          local tau = (a_r[q][q] - a_r[p][p]) / (2 * magnitude)
+          local tangent
+          if tau == 0 then
+            tangent = 1
+          else
+            local absolute = math.abs(tau)
+            local root = math.sqrt(1 + tau * tau)
+            local sign = tau > 0 and 1 or -1
+            tangent = -sign / (absolute + root)
+          end
+          local cosine = 1 / math.sqrt(1 + tangent * tangent)
+          local sine = tangent * cosine
+          local qpp_r, qpp_i = cosine, 0
+          local qpq_r, qpq_i = -sine, 0
+          local qqp_r, qqp_i = phase_r * sine, phase_i * sine
+          local qqq_r, qqq_i = phase_r * cosine, phase_i * cosine
+          -- B = A * Q (columns p and q)
+          local b_r, b_i = {}, {}
+          for row = 1, size do
+            b_r[row], b_i[row] = {}, {}
+            for column = 1, size do
+              b_r[row][column] = a_r[row][column]
+              b_i[row][column] = a_i[row][column]
+            end
+            local arp, aip = a_r[row][p], a_i[row][p]
+            local arq, aiq = a_r[row][q], a_i[row][q]
+            b_r[row][p] = arp * qpp_r - aip * qpp_i +
+              arq * qqp_r - aiq * qqp_i
+            b_i[row][p] = arp * qpp_i + aip * qpp_r +
+              arq * qqp_i + aiq * qqp_r
+            b_r[row][q] = arp * qpq_r - aip * qpq_i +
+              arq * qqq_r - aiq * qqq_i
+            b_i[row][q] = arp * qpq_i + aip * qpq_r +
+              arq * qqq_i + aiq * qqq_r
+          end
+          -- C = Q^H * B (rows p and q)
+          local c_r, c_i = {}, {}
+          for row = 1, size do
+            c_r[row], c_i[row] = {}, {}
+            for column = 1, size do
+              c_r[row][column] = b_r[row][column]
+              c_i[row][column] = b_i[row][column]
+            end
+          end
+          for column = 1, size do
+            local bpr, bpi = b_r[p][column], b_i[p][column]
+            local bqr, bqi = b_r[q][column], b_i[q][column]
+            c_r[p][column] = qpp_r * bpr + qpp_i * bpi +
+              qqp_r * bqr + qqp_i * bqi
+            c_i[p][column] = qpp_r * bpi - qpp_i * bpr +
+              qqp_r * bqi - qqp_i * bqr
+            c_r[q][column] = qpq_r * bpr + qpq_i * bpi +
+              qqq_r * bqr + qqq_i * bqi
+            c_i[q][column] = qpq_r * bpi - qpq_i * bpr +
+              qqq_r * bqi - qqq_i * bqr
+          end
+          a_r, a_i = c_r, c_i
+          -- V = V * Q
+          for row = 1, size do
+            local vrp, vip = v_r[row][p], v_i[row][p]
+            local vrq, viq = v_r[row][q], v_i[row][q]
+            v_r[row][p] = vrp * qpp_r - vip * qpp_i +
+              vrq * qqp_r - viq * qqp_i
+            v_i[row][p] = vrp * qpp_i + vip * qpp_r +
+              vrq * qqp_i + viq * qqp_r
+            v_r[row][q] = vrp * qpq_r - vip * qpq_i +
+              vrq * qqq_r - viq * qqq_i
+            v_i[row][q] = vrp * qpq_i + vip * qpq_r +
+              vrq * qqq_i + viq * qqq_r
+          end
+        end
+      end
+    end
+    if largest <= threshold then break end
+  end
+  local order = {}
+  for index = 1, size do order[index] = index end
+  table.sort(order, function(left, right)
+    local lv, rv = a_r[left][left], a_r[right][right]
+    if lv == rv then return left < right end
+    return lv < rv
+  end)
+  local values = {}
+  for index = 1, size do values[index] = a_r[order[index]][order[index]] end
+  local result_values = torch.tensor(values, { dtype = real_dtype })
+  if not want_vectors then return result_values end
+  local vector_real, vector_imag = {}, {}
+  for row = 1, size do
+    vector_real[row], vector_imag[row] = {}, {}
+    for index = 1, size do
+      local source = order[index]
+      vector_real[row][index] = v_r[row][source]
+      vector_imag[row][index] = v_i[row][source]
+    end
+  end
+  local result_vectors = torch.complex(
+    torch.tensor(vector_real, { dtype = real_dtype }),
+    torch.tensor(vector_imag, { dtype = real_dtype }))
+  return result_values, result_vectors
+end
+
 function linalg.eigh(t)
-  return working_float(square(t, "eigh")):eigh()
+  t = square(t, "eigh")
+  if t.is_complex and t:is_complex() then
+    return complex_jacobi_eigh(t, true)
+  end
+  return working_float(t):eigh()
 end
 
 function linalg.eigvalsh(t)
-  return working_float(square(t, "eigvalsh")):eigh()
+  t = square(t, "eigvalsh")
+  if t.is_complex and t:is_complex() then
+    return complex_jacobi_eigh(t, false)
+  end
+  local values = working_float(t):eigh()
+  return values
 end
 
 local function eig_pair_to_complex(result)

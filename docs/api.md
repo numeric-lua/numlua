@@ -1520,7 +1520,8 @@ well as `exp2`, `expm1`, `log2`, `log10`, `cbrt`, and the degree/radian
 conversions (`degrees`/`radians`/`deg2rad`/`rad2deg`). Real-only helpers
 reject complex tensors with explicit errors instead of silently discarding the
 imaginary part; this covers `modf`, `frexp`, `ldexp`, `copysign`, `heaviside`,
-`signbit`, `i0`, `fabs`, and `hypot`. `abs`/`absolute` remain complex-aware.
+`signbit`, `i0`, `fabs`, `hypot`, `logaddexp`/`logaddexp2`, and `fmod`.
+`abs`/`absolute` remain complex-aware.
 
 All elementwise functions return a luatorch tensor and leave their inputs
 unchanged. They delegate the arithmetic to luatorch/ATen; there is no separate
@@ -1841,8 +1842,9 @@ real inputs to `inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/`tensorsolve`/`qr`/
 `eigvalsh` are promoted to `float64`; complex inputs keep their complex dtype
 for ATen-backed operations (`inv`/`det`/`slogdet`/`cond`/`solve`/`lstsq`/
 `tensorsolve`/`qr`/`svd`/`svdvals`/`pinv`/`matrix_rank`/`cholesky`/
-`matrix_power`), while `eigh`/`eigvalsh` remain real-only; `lu` supports
-complex matrices via partial-pivoting LU. `cond` returns a real dtype for
+`matrix_power`), `eigh`/`eigvalsh` solve Hermitian complex matrices with real
+eigenvalues and complex unitary eigenvectors (and `eigvalsh` returns one
+eigenvalue tensor); `lu` supports complex matrices via partial-pivoting LU. `cond` returns a real dtype for
 complex inputs; `slogdet` returns a complex sign tensor and real log-absolute
 determinant for complex matrices. Mixed
 matrix/right-hand-side pairs use `numlua.result_type` first (and then `float64`
@@ -3538,8 +3540,8 @@ dtype, or backend constraints are forwarded as-is.
   `einsum`, `vdot`, and `multi_dot` promote mixed operand dtypes with
   `numlua.result_type` before delegating arithmetic to ATen. `vecdot` and
   `linalg.vdot` conjugate their first complex operand. `linalg.sqrtm` supports
-  real square matrices (using the eig-based principal root) and has no complex
-  matrix input path yet. `cross` supports 2-component (scalar z-component result) and 3-component
+  real square matrices (using the eig-based principal root) and complex square
+  matrices via Newton iteration. `cross` supports 2-component (scalar z-component result) and 3-component
   vectors, requires the same rank for both operands, and broadcasts batch axes
   through ATen.
 - `linalg.vdot` flattens and promotes both operands; `linalg.multi_dot`
@@ -3547,7 +3549,7 @@ dtype, or backend constraints are forwarded as-is.
   tolerance; `linalg.slogdet` returns Lua sign/log numbers for one matrix and
   tensors for batches; `linalg.kron` supports 1-D/2-D operands and promotes
   mixed dtypes with `numlua.result_type`. `linalg.cholesky` needs positive-definite input,
-  `eigh`/`eigvalsh` need symmetric input, `matrix_power` takes integer
+  `eigh`/`eigvalsh` need symmetric/Hermitian input, `matrix_power` takes integer
   exponents, and `cond` supports p = 2, -2, 1, infinity, or `"fro"`; `lu`
   returns ATen's `P, L, U`, `lu_solve` solves from those factors, `svdvals`
   returns a 1-D vector for a matrix (or `batch .. min` for stacks), and
@@ -3562,7 +3564,8 @@ dtype, or backend constraints are forwarded as-is.
   promote mixed dtypes, and broadcast batch axes; `matmul` is a linalg alias
   with promotion. Non-floating real LAPACK/SVD/Solve inputs promote to
   `float64`; complex inputs keep complex dtype for ATen-backed operations
-  (`eigh`/`eigvalsh` remain real-only; `lu` supports complex partial pivoting),
+  (`eigh`/`eigvalsh` use a complex Hermitian Jacobi solver; `lu` supports
+  complex partial pivoting),
   and mixed pairs use
   `numlua.result_type` before any fallback promotion. `matrix_transpose` needs at least
   2-D input, and `permute_dims` reuses `transpose` validation.

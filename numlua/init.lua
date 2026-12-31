@@ -1733,12 +1733,20 @@ local function logaddexp_value(left, right, base)
 end
 
 function numlua.logaddexp(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.logaddexp: complex inputs are not supported", 2)
+  end
   return binary_float(left, right, "logaddexp", function(a, b)
     return logaddexp_value(a, b, nil)
   end)
 end
 
 function numlua.logaddexp2(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.logaddexp2: complex inputs are not supported", 2)
+  end
   return binary_float(left, right, "logaddexp2", function(a, b)
     return logaddexp_value(a, b, 2)
   end)
@@ -1746,6 +1754,10 @@ end
 
 -- fmod follows C fmod / np.fmod: the remainder has the sign of the dividend.
 function numlua.fmod(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.fmod: complex inputs are not supported", 2)
+  end
   return binary_float(left, right, "fmod", function(a, b)
     return math.fmod(a, b)
   end)
