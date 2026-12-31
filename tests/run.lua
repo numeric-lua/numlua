@@ -409,6 +409,7 @@ local files = {
   "test_complex_trig_hyperbolic.lua",
   "test_complex_exp_log_angle.lua",
   "test_txt_complex.lua",
+  "test_complex_rejections.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

@@ -1517,7 +1517,10 @@ branches are documented here, including `tan`, `asin`/`arcsin`,
 `acos`/`arccos`, `atan`/`arctan`, `sinh`, `cosh`, `asinh`/`arcsinh`,
 `acosh`/`arccosh`, and `atanh`/`arctanh` using principal complex branches, as
 well as `exp2`, `expm1`, `log2`, `log10`, `cbrt`, and the degree/radian
-conversions (`degrees`/`radians`/`deg2rad`/`rad2deg`).
+conversions (`degrees`/`radians`/`deg2rad`/`rad2deg`). Real-only helpers
+reject complex tensors with explicit errors instead of silently discarding the
+imaginary part; this covers `modf`, `frexp`, `ldexp`, `copysign`, `heaviside`,
+`signbit`, `i0`, `fabs`, and `hypot`. `abs`/`absolute` remain complex-aware.
 
 All elementwise functions return a luatorch tensor and leave their inputs
 unchanged. They delegate the arithmetic to luatorch/ATen; there is no separate

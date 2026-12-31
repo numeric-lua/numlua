@@ -1823,10 +1823,18 @@ local function copysign_value(magnitude, sign)
 end
 
 function numlua.copysign(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.copysign: complex inputs are not supported", 2)
+  end
   return binary_float(left, right, "copysign", copysign_value)
 end
 
 function numlua.ldexp(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.ldexp: complex inputs are not supported", 2)
+  end
   return binary_float(left, right, "ldexp", function(value, exponent)
     if exponent % 1 ~= 0 then
       error("numlua.ldexp: exponents must be integers", 2)
@@ -2012,6 +2020,9 @@ function numlua.atanh(value)
 end
 
 function numlua.modf(value)
+  if numlua._complex_math.is_complex(value) then
+    error("numlua.modf: complex inputs are not supported", 2)
+  end
   return unary_float_pair(value, "modf", function(argument)
     local integral, fractional = math.modf(argument)
     return fractional, integral
@@ -2019,6 +2030,9 @@ function numlua.modf(value)
 end
 
 function numlua.frexp(value)
+  if numlua._complex_math.is_complex(value) then
+    error("numlua.frexp: complex inputs are not supported", 2)
+  end
   return unary_float_pair(value, "frexp", function(argument)
     return math.frexp(argument)
   end, "int32")
@@ -2078,6 +2092,9 @@ end
 
 function numlua.signbit(value)
   local operand = torch.is_tensor(value) and value or torch.tensor(value)
+  if numlua._complex_math.is_complex(operand) then
+    error("numlua.signbit: complex inputs are not supported", 2)
+  end
   local values = operand:reshape(-1):totable()
   local result = {}
   for index = 1, #values do
@@ -2344,6 +2361,9 @@ function numlua.correlate(left, right, mode)
 end
 
 function numlua.i0(value)
+  if numlua._complex_math.is_complex(value) then
+    error("numlua.i0: complex inputs are not supported", 2)
+  end
   return unary_float(value, "i0", function(argument)
     local term, sum = 1, 1
     local scaled = argument * argument / 4
@@ -6891,6 +6911,10 @@ end
 
 function numlua.heaviside(x1, x2)
   x1 = shape_array_like(x1, "heaviside")
+  if numlua._complex_math.is_complex(x1) or
+      numlua._complex_math.is_complex(x2) then
+    error("numlua.heaviside: complex inputs are not supported", 2)
+  end
   local second
   if torch.is_tensor(x2) then
     second = x2
@@ -12187,7 +12211,12 @@ function numlua.round(t, decimals)
 end
 
 numlua.conjugate = numlua.conj
-numlua.fabs = numlua.abs
+function numlua.fabs(value)
+  if numlua._complex_math.is_complex(value) then
+    error("numlua.fabs: complex inputs are not supported", 2)
+  end
+  return numlua.abs(value)
+end
 numlua.true_divide = numlua.divide
 numlua.amax = numlua.max
 numlua.amin = numlua.min

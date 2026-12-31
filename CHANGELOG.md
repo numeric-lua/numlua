@@ -68,10 +68,12 @@
   conversions.
 - Add complex64/complex128 support to text I/O: savetxt complex notation,
   loadtxt/genfromtxt parsing and complex fill values, fromstring/fromregex.
+- Make real-only helpers reject complex inputs explicitly (modf, frexp,
+  ldexp, copysign, heaviside, signbit, i0, fabs, hypot).
 
 ### Tests
 
-- 1996 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2001 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -109,7 +111,8 @@
   `test_parity_misc_round2.lua` covers cross/norm/nextafter/spacing/svd;
   `test_complex_trig_hyperbolic.lua` covers complex trig/hyperbolic helpers;
   `test_complex_exp_log_angle.lua` covers complex exp/log/cbrt/degrees;
-  `test_txt_complex.lua` covers complex text I/O.
+  `test_txt_complex.lua` covers complex text I/O;
+  `test_complex_rejections.lua` covers complex rejection errors.
 
 ## [0.32.0] — 2026-12-26
 

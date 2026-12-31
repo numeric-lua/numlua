@@ -227,6 +227,10 @@ end
 -- hypot has no scalar overload in luatorch, so materialize a missing tensor
 -- operand before delegating to ATen.
 M.hypot = function(left, right)
+  if (torch.is_tensor(left) and left.is_complex and left:is_complex()) or
+      (torch.is_tensor(right) and right.is_complex and right:is_complex()) then
+    error("numlua.hypot: complex inputs are not supported", 3)
+  end
   check_operand(left, "hypot", "left")
   check_operand(right, "hypot", "right")
   if torch.is_tensor(left) then

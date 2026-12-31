@@ -381,6 +381,8 @@ print("complex tan: " .. numlua.tan(spectrum):dtype())
 print("complex exp2: " .. numlua.exp2(spectrum):dtype())
 print("complex fromstring: " .. numlua.fromstring("(1+2j),3-4j",
   "complex128", nil, ","):dtype())
+local ok_fabs = pcall(numlua.fabs, spectrum)
+print("complex fabs rejected: " .. tostring(not ok_fabs))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
