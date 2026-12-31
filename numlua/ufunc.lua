@@ -73,6 +73,12 @@ local BINARY_METHODS = {
 local function binary(left, right, name)
   left = check_operand(left, name, "left")
   right = check_operand(right, name, "right")
+  if (name == "maximum" or name == "minimum" or name == "remainder" or
+      name == "floor_divide") and
+      ((torch.is_tensor(left) and left.is_complex and left:is_complex()) or
+       (torch.is_tensor(right) and right.is_complex and right:is_complex())) then
+    error("numlua." .. name .. ": complex inputs are not supported", 3)
+  end
   local method = BINARY_METHODS[name]
 
   if torch.is_tensor(left) then

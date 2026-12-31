@@ -2095,10 +2095,18 @@ local function fmax_value(left, right)
 end
 
 function numlua.fmin(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.fmin: complex inputs are not supported", 2)
+  end
   return binary_numeric(left, right, "fmin", fmin_value)
 end
 
 function numlua.fmax(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.fmax: complex inputs are not supported", 2)
+  end
   return binary_numeric(left, right, "fmax", fmax_value)
 end
 
@@ -2196,6 +2204,10 @@ function numlua.angle(value)
 end
 
 function numlua.divmod(left, right)
+  if numlua._complex_math.is_complex(left) or
+      numlua._complex_math.is_complex(right) then
+    error("numlua.divmod: complex inputs are not supported", 2)
+  end
   local dtype = numeric_result_dtype(left, right)
   if dtype == "bool" then
     error("numlua.divmod: boolean operands are not supported", 2)
@@ -10057,24 +10069,220 @@ local function einsum_expand(t, labels, all_labels, sizes)
   return t:permute(order):reshape(shape):expand(full)
 end
 
--- einsum supports one or two operands with distinct letter subscripts and an
--- explicit `->` output. Ellipses and repeated labels within an operand are not
--- implemented.
+numlua._einsum_util = {}
+
+function numlua._einsum_util.parse_operand(t, spec, name)
+  if type(spec) ~= "string" then
+    error("numlua." .. name .. ": subscript must be a string", 2)
+  end
+  local ellipsis_start = spec:find("...", 1, true)
+  local before, after
+  if ellipsis_start then
+    if spec:find("...", ellipsis_start + 3, true) then
+      error("numlua." .. name .. ": only one ellipsis is allowed per " ..
+        "operand", 2)
+    end
+    before = spec:sub(1, ellipsis_start - 1)
+    after = spec:sub(ellipsis_start + 3)
+  else
+    before, after = spec, ""
+  end
+  if not before:match("^%a*$") or not after:match("^%a*$") then
+    error("numlua." .. name ..
+      ": subscripts must be letters or proper '...' ellipses", 2)
+  end
+  local explicit = #before + #after
+  if explicit > t:dim() or (ellipsis_start == nil and
+      explicit ~= t:dim()) then
+    error(string.format(
+      "numlua.%s: subscript '%s' does not match a %d-D operand",
+      name, spec, t:dim()), 2)
+  end
+  local ellipsis_ndim = t:dim() - explicit
+  local ellipsis_shape = {}
+  for index = 1, ellipsis_ndim do
+    ellipsis_shape[index] = t:size(#before + index)
+  end
+  return {
+    tensor = t,
+    before = before,
+    after = after,
+    ellipsis_ndim = ellipsis_ndim,
+    ellipsis_shape = ellipsis_shape,
+  }
+end
+
+function numlua._einsum_util.broadcast_ellipsis(entries, name)
+  local length = 0
+  for index = 1, #entries do
+    local count = #entries[index].ellipsis_shape
+    if count > length then length = count end
+  end
+  local shape = {}
+  for position = 1, length do
+    local size = 1
+    for index = 1, #entries do
+      local entry = entries[index]
+      local offset = length - #entry.ellipsis_shape
+      if position > offset then
+        local local_index = position - offset
+        local dimension = entry.ellipsis_shape[local_index]
+        if dimension ~= 1 then
+          if size ~= 1 and size ~= dimension then
+            error("numlua." .. name .. ": operands could not be broadcast " ..
+              "together on ellipsis dimensions", 2)
+          end
+          size = dimension
+        end
+      end
+    end
+    shape[position] = size
+  end
+  return shape
+end
+
+function numlua._einsum_util.ellipsis_labels(shape, name)
+  local labels = {}
+  for index = 1, #shape do labels[index] = "@" .. index end
+  return labels
+end
+
+function numlua._einsum_util.materialize(entry, broadcast_shape, ellipsis_labels)
+  local tensor = entry.tensor
+  local ndim = tensor:dim()
+  local before_count, after_count = #entry.before, #entry.after
+  local current_shape, full_shape = {}, {}
+  for index = 1, before_count do
+    local size = tensor:size(index)
+    current_shape[#current_shape + 1] = size
+    full_shape[#full_shape + 1] = size
+  end
+  local missing = #broadcast_shape - entry.ellipsis_ndim
+  for index = 1, missing do current_shape[#current_shape + 1] = 1 end
+  for index = 1, entry.ellipsis_ndim do
+    current_shape[#current_shape + 1] = tensor:size(before_count + index)
+  end
+  for index = 1, #broadcast_shape do
+    full_shape[#full_shape + 1] = broadcast_shape[index]
+  end
+  for index = 1, after_count do
+    local size = tensor:size(ndim - after_count + index)
+    current_shape[#current_shape + 1] = size
+    full_shape[#full_shape + 1] = size
+  end
+  if #ellipsis_labels ~= #broadcast_shape then
+    error("numlua.einsum: internal ellipsis label mismatch", 2)
+  end
+  local reshaped = tensor
+  if #current_shape ~= ndim then
+    reshaped = tensor:reshape(current_shape)
+  end
+  local expanded = reshaped
+  if #broadcast_shape > 0 then
+    expanded = reshaped:expand(full_shape)
+  end
+  local labels = {}
+  for index = 1, #entry.before do
+    labels[#labels + 1] = entry.before:sub(index, index)
+  end
+  for index = 1, #ellipsis_labels do
+    labels[#labels + 1] = ellipsis_labels[index]
+  end
+  for index = 1, #entry.after do
+    labels[#labels + 1] = entry.after:sub(index, index)
+  end
+  return expanded, labels
+end
+
+function numlua._einsum_util.prepare_repeated(tensor, labels, name)
+  local current_labels = {}
+  for index = 1, #labels do current_labels[index] = labels[index] end
+  while true do
+    local positions = {}
+    local repeated_label, first, second
+    for index = 1, #current_labels do
+      local label = current_labels[index]
+      if positions[label] then
+        repeated_label, first, second = label, positions[label], index
+        break
+      end
+      positions[label] = index
+    end
+    if repeated_label == nil then break end
+    if tensor:size(first) ~= tensor:size(second) then
+      error("numlua." .. name .. ": repeated subscript '" .. repeated_label ..
+        "' has inconsistent dimensions", 2)
+    end
+    tensor = numlua.diagonal(tensor, 0, first, second)
+    local updated = {}
+    for index = 1, #current_labels do
+      if index ~= first and index ~= second then
+        updated[#updated + 1] = current_labels[index]
+      end
+    end
+    updated[#updated + 1] = repeated_label
+    current_labels = updated
+  end
+  return tensor, current_labels
+end
+
+function numlua._einsum_util.parse_output(spec, ellipsis_labels, name)
+  if type(spec) ~= "string" then
+    error("numlua." .. name .. ": output subscript must be a string", 2)
+  end
+  local start = spec:find("...", 1, true)
+  local before, after
+  if start then
+    if spec:find("...", start + 3, true) then
+      error("numlua." .. name .. ": only one output ellipsis is allowed", 2)
+    end
+    before, after = spec:sub(1, start - 1), spec:sub(start + 3)
+  else
+    before, after = spec, ""
+  end
+  if not before:match("^%a*$") or not after:match("^%a*$") then
+    error("numlua." .. name ..
+      ": output subscripts must be letters or proper '...' ellipses", 2)
+  end
+  local labels, seen = {}, {}
+  local function add(label)
+    if seen[label] then
+      error("numlua." .. name .. ": repeated output subscript '" .. label ..
+        "'", 2)
+    end
+    seen[label] = true
+    labels[#labels + 1] = label
+  end
+  for index = 1, #before do add(before:sub(index, index)) end
+  if start then
+    for index = 1, #ellipsis_labels do add(ellipsis_labels[index]) end
+  end
+  for index = 1, #after do add(after:sub(index, index)) end
+  return labels
+end
+
+-- einsum supports one or two operands with letter subscripts, repeated
+-- subscripts (diagonal/trace), ellipses, and an explicit `->` output.
 function numlua.einsum(subscripts, a, b)
   a = shape_array_like(a, "einsum")
   if b ~= nil then b = shape_array_like(b, "einsum") end
   if type(subscripts) ~= "string" then
     error("numlua.einsum expects a subscript string", 2)
   end
+  local util = numlua._einsum_util
   local left, right, output_spec = subscripts:match(
-    "^([%a]*),([%a]*)%-%>([%a]*)$")
+    "^([%a%.]*),([%a%.]*)%-%>([%a%.]*)$")
   if left == nil then
-    left, output_spec = subscripts:match("^([%a]*)%-%>([%a]*)$")
+    left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
     if left == nil then
       error("numlua.einsum expects 'input->output' or 'a,b->output'", 2)
     end
-    local labels = einsum_labels(left, a:dim(), "einsum")
-    local output = einsum_labels(output_spec, #output_spec, "einsum")
+    local entry = util.parse_operand(a, left, "einsum")
+    local ell_shape = util.broadcast_ellipsis({ entry }, "einsum")
+    local ell_labels = util.ellipsis_labels(ell_shape, "einsum")
+    a, labels = util.materialize(entry, ell_shape, ell_labels)
+    a, labels = util.prepare_repeated(a, labels, "einsum")
+    local output = util.parse_output(output_spec, ell_labels, "einsum")
     local out_set = einsum_set(output)
     for index = 1, #output do
       local found = false
@@ -10096,12 +10304,18 @@ function numlua.einsum(subscripts, a, b)
   if not torch.is_tensor(b) then
     error("numlua.einsum expects a tensor as the second operand", 2)
   end
+  local entry_a = util.parse_operand(a, left, "einsum")
+  local entry_b = util.parse_operand(b, right, "einsum")
+  local ell_shape = util.broadcast_ellipsis({ entry_a, entry_b }, "einsum")
+  local ell_labels = util.ellipsis_labels(ell_shape, "einsum")
+  a, labels_a = util.materialize(entry_a, ell_shape, ell_labels)
+  b, labels_b = util.materialize(entry_b, ell_shape, ell_labels)
+  a, labels_a = util.prepare_repeated(a, labels_a, "einsum")
+  b, labels_b = util.prepare_repeated(b, labels_b, "einsum")
   local promoted = numlua.result_type(a:dtype(), b:dtype())
   if a:dtype() ~= promoted then a = a:to(promoted) end
   if b:dtype() ~= promoted then b = b:to(promoted) end
-  local labels_a = einsum_labels(left, a:dim(), "einsum")
-  local labels_b = einsum_labels(right, b:dim(), "einsum")
-  local output = einsum_labels(output_spec, #output_spec, "einsum")
+  local output = util.parse_output(output_spec, ell_labels, "einsum")
   local out_set = einsum_set(output)
   local set_a, set_b = einsum_set(labels_a), einsum_set(labels_b)
   for index = 1, #output do

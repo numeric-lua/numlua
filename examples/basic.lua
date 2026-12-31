@@ -386,6 +386,7 @@ print("complex fabs rejected: " .. tostring(not ok_fabs))
 local herm = numlua.array({ { 2, 0 }, { 0, 3 } }, { dtype = "float64" })
 local herm_values = numlua.linalg.eigvalsh(herm)
 print("eigvalsh values: " .. herm_values:dtype())
+print("einsum trace: " .. numlua.einsum("ii->", herm):item())
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

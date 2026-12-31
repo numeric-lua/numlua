@@ -26,7 +26,9 @@ test("einsum validates subscripts", function()
   local a = numlua.array({ { 1, 2 }, { 3, 4 } })
   local b = numlua.array({ { 1, 2 }, { 3, 4 } })
   assert_error(function() numlua.einsum("ij,jk", a, b) end, "->")
-  assert_error(function() numlua.einsum("ii,jk->ik", a, b) end, "repeated")
+  assert_error(function()
+    numlua.einsum("iij->ij", numlua.zeros(2, 3, 2))
+  end, "inconsistent dimensions")
   assert_error(function() numlua.einsum("ij,jk->iz", a, b) end,
     "output label")
   assert_error(function() numlua.einsum("ij,jk->ik", a, "x") end,

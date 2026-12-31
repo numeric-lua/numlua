@@ -1520,7 +1520,8 @@ well as `exp2`, `expm1`, `log2`, `log10`, `cbrt`, and the degree/radian
 conversions (`degrees`/`radians`/`deg2rad`/`rad2deg`). Real-only helpers
 reject complex tensors with explicit errors instead of silently discarding the
 imaginary part; this covers `modf`, `frexp`, `ldexp`, `copysign`, `heaviside`,
-`signbit`, `i0`, `fabs`, `hypot`, `logaddexp`/`logaddexp2`, and `fmod`.
+`signbit`, `i0`, `fabs`, `hypot`, `logaddexp`/`logaddexp2`, `fmod`,
+`maximum`/`minimum`, `fmax`/`fmin`, `remainder`/`divmod`/`floor_divide`.
 `abs`/`absolute` remain complex-aware.
 
 All elementwise functions return a luatorch tensor and leave their inputs
@@ -1729,10 +1730,12 @@ shape is `free(a) .. free(b)`.
 Accepts tensors, tables, or numbers as operands.
 
 Evaluates one- or two-operand letter-subscript expressions with an explicit
-`->` output, such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, or `"ij->ji"`.
-Subscripts within one operand must be distinct; ellipses, repeated labels, and
-implicit outputs are not supported. Two-operand inputs promote mixed dtypes with
-`numlua.result_type`. Free output axes retain the output order.
+`->` output, such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, `"ij->ji"`,
+`"ii->i"`, `"ii->"`, or `"...ij,...jk->...ik"`. Repeated labels within an
+operand extract diagonals/traces, and `...` ellipses broadcast batch dimensions
+between operands and may appear in the input/output subscripts; implicit
+outputs without `->` are not supported. Two-operand inputs promote mixed
+dtypes with `numlua.result_type`. Free output axes retain the output order.
 `numlua.einsum_path(subscripts, operands[, optimize])` validates the same
 one/two-operand expressions, returns a 1-based contraction path table (`{}` for
 a single operand or `{{1, 2}}` for two), and a short human-readable info string;
@@ -2640,8 +2643,8 @@ Supported NumPy scalar type names are exposed as dtype-string aliases:
 `Integer`, `Character`, `Complex` (`"FD"`), and `All` to facade type-character
 strings, and `sctypeDict` maps supported names and character aliases to dtype
 names. Complex tensors can be constructed from real inputs by
-`array`/`asarray`/`astype` using `complex64`/`complex128`; complex `.npy`/text
-I/O is not exposed.
+`array`/`asarray`/`astype` using `complex64`/`complex128`; text I/O supports
+complex dtypes, while complex `.npy`/`.npz` are not exposed.
 
 ### `numlua.mintypecode(typechars[, typeset[, default]])`, `numlua.find_common_type(array_types, scalar_types)`
 
@@ -3305,7 +3308,8 @@ default punctuation removed and spaces replaced through
 of 1-D tensors and cannot be combined with `unpack` or `ndmin=2`.
 `numlua.ndfromtxt` and `numlua.recfromtxt` are aliases for `numlua.genfromtxt`.
 Structured dtypes, string columns, and masked-array output are not supported;
-`usemask = true` raises an error; text I/O remains numeric/bool-only.
+`usemask = true` raises an error; text I/O supports real/integer/bool and
+`complex64`/`complex128` values.
 `max_rows = 0` returns an empty tensor, and `max_rows` together with
 `skip_footer` is rejected.
 
@@ -3594,8 +3598,8 @@ dtype, or backend constraints are forwarded as-is.
   Python slice syntax; `ndindex` yields 1-based C-order coordinate tables and
   `ndenumerate` adds values; `block` assembles 2-D tiles only.
 - `tensordot` contracts trailing/leading axes or explicit axis pairs; free axes
-  retain their original order. `einsum` supports one/two operands with distinct
-  labels and an explicit `->`, but not ellipses or repeated labels.
+  retain their original order. `einsum` supports one/two operands with repeated
+  labels and ellipses; implicit outputs without `->` are not supported.
   `binary_repr` widths are limited to 1..53 bits; `base_repr` supports 2..36.
 - `copy` clones and `ascontiguousarray` may reuse already-contiguous storage.
   `array`/`asarray` support `ndmin`, `copy`, and C/A/K order; Fortran order is
@@ -3646,9 +3650,9 @@ dtype, or backend constraints are forwarded as-is.
   recognizes them. `real`/`imag`/`conj`/`angle`/`real_if_close`,
   `sign`/`nan_to_num`/`isreal`/`iscomplex`/`isclose`/`allclose`, and
   `array2string` handle complex tensors; `mean`/`average` preserve complex dtypes
-  while `var`/`std` return real squared-magnitude deviations. Complex `.npy`/`.npz` and text I/O
-  are not exposed; complex literals/pairs in Lua tables are not interpreted
-  automatically. `isfortran` is always false. Non-floating FFT/`eig` inputs
+  while `var`/`std` return real squared-magnitude deviations. Text I/O supports
+  complex types, while complex `.npy`/`.npz` are not exposed; complex
+  literals/pairs in Lua tables are not interpreted automatically. `isfortran` is always false. Non-floating FFT/`eig` inputs
   promote to `float64`.
 - `copyto`/`putmask` mutate their destination; `copyto` accepts optional
   `where` and `casting` arguments (default `unsafe`), `putmask` requires
