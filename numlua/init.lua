@@ -21355,20 +21355,28 @@ function numlua.einsum_path(subscripts, ...)
   if #operands > 2 then
     error("numlua.einsum_path supports at most two operands", 2)
   end
+  local util = numlua._einsum_util
   local left, right, output_spec = subscripts:match(
-    "^([%a]*),([%a]*)%-%>([%a]*)$")
+    "^([%a%.]*),([%a%.]*)%-%>([%a%.]*)$")
   if left ~= nil then
     if #operands ~= 2 then
       error("numlua.einsum_path: two-operand subscripts need two operands",
         2)
     end
-    einsum_labels(left, operands[1]:dim(), "einsum_path")
-    einsum_labels(right, operands[2]:dim(), "einsum_path")
-    einsum_labels(output_spec, #output_spec, "einsum_path")
+    local entry_a = util.parse_operand(operands[1], left, "einsum_path")
+    local entry_b = util.parse_operand(operands[2], right, "einsum_path")
+    local ell_shape = util.broadcast_ellipsis({ entry_a, entry_b },
+      "einsum_path")
+    local ell_labels = util.ellipsis_labels(ell_shape, "einsum_path")
+    local a, labels_a = util.materialize(entry_a, ell_shape, ell_labels)
+    local b, labels_b = util.materialize(entry_b, ell_shape, ell_labels)
+    util.prepare_repeated(a, labels_a, "einsum_path")
+    util.prepare_repeated(b, labels_b, "einsum_path")
+    util.parse_output(output_spec, ell_labels, "einsum_path")
     return { { 1, 2 } },
       "einsum_path: contract operands 1 and 2 -> " .. output_spec
   end
-  left, output_spec = subscripts:match("^([%a]*)%-%>([%a]*)$")
+  left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
   if left == nil then
     error("numlua.einsum_path expects 'input->output' or " ..
       "'a,b->output'", 2)
@@ -21376,8 +21384,12 @@ function numlua.einsum_path(subscripts, ...)
   if #operands ~= 1 then
     error("numlua.einsum_path: one-operand subscripts need one operand", 2)
   end
-  einsum_labels(left, operands[1]:dim(), "einsum_path")
-  einsum_labels(output_spec, #output_spec, "einsum_path")
+  local entry = util.parse_operand(operands[1], left, "einsum_path")
+  local ell_shape = util.broadcast_ellipsis({ entry }, "einsum_path")
+  local ell_labels = util.ellipsis_labels(ell_shape, "einsum_path")
+  local materialized, labels = util.materialize(entry, ell_shape, ell_labels)
+  util.prepare_repeated(materialized, labels, "einsum_path")
+  util.parse_output(output_spec, ell_labels, "einsum_path")
   return {}, "einsum_path: single operand -> " .. output_spec
 end
 
