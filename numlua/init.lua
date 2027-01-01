@@ -24468,6 +24468,402 @@ function numlua.add_newdoc_ufunc(func, doc)
   return nil
 end
 
+numlua.warnings = {
+  __all__ = {
+    "warn", "warn_explicit", "showwarning", "formatwarning",
+    "filterwarnings", "simplefilter", "resetwarnings", "catch_warnings",
+  },
+  _filters = {
+    { action = "default", message = "", category = nil, module = "",
+      lineno = 0 },
+  },
+  _seen = {},
+}
+
+function numlua.warnings._category_name(category)
+  if category == nil then return "UserWarning" end
+  if type(category) == "string" then return category end
+  if type(category) == "table" then
+    return rawget(category, "__name") or rawget(category, "name") or
+      tostring(category)
+  end
+  return tostring(category)
+end
+
+function numlua.warnings._same_category(left, right)
+  if left == nil then return true end
+  if left == right then return true end
+  return numlua.warnings._category_name(left) ==
+    numlua.warnings._category_name(right)
+end
+
+function numlua.warnings.formatwarning(message, category, filename, lineno,
+    line)
+  if type(message) ~= "string" then message = tostring(message) end
+  local category_name = numlua.warnings._category_name(category)
+  filename = filename or "<unknown>"
+  lineno = lineno or 0
+  local result = string.format("%s:%s: %s: %s\n", tostring(filename),
+    tostring(lineno), category_name, message)
+  if line ~= nil and type(line) == "string" and line ~= "" then
+    result = result .. line .. "\n"
+  end
+  return result
+end
+
+function numlua.warnings.showwarning(message, category, filename, lineno,
+    file, line)
+  local text = numlua.warnings.formatwarning(message, category, filename,
+    lineno, line)
+  local output = file or io.stderr
+  if type(output) == "table" and type(output.write) == "function" then
+    output:write(text)
+  elseif type(output) == "userdata" then
+    output:write(text)
+  else
+    io.stderr:write(text)
+  end
+end
+
+function numlua.warnings._matches_warning(filter, message, category, filename,
+    lineno)
+  if not numlua.warnings._same_category(filter.category, category) then
+    return false
+  end
+  if filter.message ~= "" and filter.message ~= nil then
+    local ok, found = pcall(string.find, message, filter.message)
+    if not ok or not found then return false end
+  end
+  if filter.module ~= nil and filter.module ~= "" then
+    local ok, found = pcall(string.find, tostring(filename), filter.module)
+    if not ok or not found then return false end
+  end
+  if filter.lineno ~= nil and filter.lineno ~= 0 then
+    if filter.lineno ~= lineno then return false end
+  end
+  return true
+end
+
+function numlua.warnings._emit(message, category, filename, lineno, line)
+  local category_name = numlua.warnings._category_name(category)
+  local key_base = category_name .. ":" .. message
+  local function seen(key)
+    if numlua.warnings._seen[key] then return true end
+    numlua.warnings._seen[key] = true
+    return false
+  end
+  for index = 1, #numlua.warnings._filters do
+    local filter = numlua.warnings._filters[index]
+    if numlua.warnings._matches_warning(filter, message, category, filename,
+        lineno) then
+      local action = filter.action
+      if action == "error" then
+        error(string.format("%s: %s", category_name, message), 3)
+      elseif action == "ignore" then
+        return nil
+      elseif action == "always" then
+        numlua.warnings.showwarning(message, category, filename, lineno,
+          nil, line)
+        return nil
+      elseif action == "default" then
+        if not seen(category_name .. ":" .. tostring(filename) .. ":" ..
+            tostring(lineno) .. ":" .. message) then
+          numlua.warnings.showwarning(message, category, filename, lineno,
+            nil, line)
+        end
+        return nil
+      elseif action == "module" then
+        local module_name = tostring(filename):match("([^/\\]+)$") or
+          tostring(filename)
+        if not seen("module:" .. module_name .. ":" .. key_base) then
+          numlua.warnings.showwarning(message, category, filename, lineno,
+            nil, line)
+        end
+        return nil
+      elseif action == "once" then
+        if not seen("once:" .. key_base) then
+          numlua.warnings.showwarning(message, category, filename, lineno,
+            nil, line)
+        end
+        return nil
+      end
+    end
+  end
+  numlua.warnings.showwarning(message, category, filename, lineno, nil, line)
+end
+
+function numlua.warnings.warn(message, category, stacklevel, source)
+  if type(message) ~= "string" then message = tostring(message) end
+  if category == nil then category = "UserWarning" end
+  if stacklevel == nil then stacklevel = 1 end
+  if type(stacklevel) ~= "number" or stacklevel % 1 ~= 0 or stacklevel < 1 then
+    error("numlua.warnings.warn: stacklevel must be a positive integer", 2)
+  end
+  if source ~= nil and type(source) ~= "table" then
+    error("numlua.warnings.warn: source must be a table or nil", 2)
+  end
+  local filename, lineno, line = "?", 0, nil
+  if source ~= nil then
+    filename = source.filename or filename
+    lineno = source.lineno or lineno
+    line = source.line
+  else
+    local info = debug.getinfo(stacklevel + 1, "Sl")
+    if info ~= nil then
+      filename = info.short_src or info.source or filename
+      lineno = info.currentline or lineno
+    end
+  end
+  return numlua.warnings._emit(message, category, filename, lineno, line)
+end
+
+function numlua.warnings.warn_explicit(message, category, filename, lineno,
+    module, registry, source)
+  if type(message) ~= "string" then message = tostring(message) end
+  if category == nil then category = "UserWarning" end
+  if type(filename) ~= "string" then
+    error("numlua.warnings.warn_explicit: filename must be a string", 2)
+  end
+  if lineno ~= nil and (type(lineno) ~= "number" or lineno % 1 ~= 0 or
+      lineno < 0) then
+    error("numlua.warnings.warn_explicit: lineno must be a non-negative " ..
+      "integer or nil", 2)
+  end
+  return numlua.warnings._emit(message, category, filename, lineno or 0,
+    source)
+end
+
+function numlua.warnings.filterwarnings(action, message, category, module,
+    lineno, append)
+  local valid = {
+    default = true, error = true, ignore = true, always = true,
+    module = true, once = true,
+  }
+  if type(action) ~= "string" or not valid[action] then
+    error("numlua.warnings.filterwarnings: invalid action '" ..
+      tostring(action) .. "'", 2)
+  end
+  message = message == nil and "" or message
+  module = module == nil and "" or module
+  lineno = lineno == nil and 0 or lineno
+  if type(message) ~= "string" then
+    error("numlua.warnings.filterwarnings: message must be a string", 2)
+  end
+  if type(module) ~= "string" then
+    error("numlua.warnings.filterwarnings: module must be a string", 2)
+  end
+  if type(lineno) ~= "number" or lineno ~= lineno or lineno % 1 ~= 0 or
+      lineno < 0 then
+    error("numlua.warnings.filterwarnings: lineno must be a non-negative " ..
+      "integer", 2)
+  end
+  if append ~= nil and type(append) ~= "boolean" then
+    error("numlua.warnings.filterwarnings: append must be a boolean or nil",
+      2)
+  end
+  local filter = {
+    action = action, message = message, category = category,
+    module = module, lineno = lineno,
+  }
+  if append then
+    numlua.warnings._filters[#numlua.warnings._filters + 1] = filter
+  else
+    table.insert(numlua.warnings._filters, 1, filter)
+  end
+  return nil
+end
+
+function numlua.warnings.simplefilter(action, category, lineno, append)
+  return numlua.warnings.filterwarnings(action, "", category, "", lineno,
+    append)
+end
+
+function numlua.warnings.resetwarnings()
+  numlua.warnings._filters = {
+    { action = "default", message = "", category = nil, module = "",
+      lineno = 0 },
+  }
+  numlua.warnings._seen = {}
+  return nil
+end
+
+function numlua.warnings.catch_warnings(callback, options)
+  if type(callback) ~= "function" then
+    error("numlua.warnings.catch_warnings: callback must be a function", 2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.warnings.catch_warnings: options must be a table or nil",
+      2)
+  end
+  options = options or {}
+  if options.record ~= nil and type(options.record) ~= "boolean" then
+    error("numlua.warnings.catch_warnings: record must be a boolean or nil",
+      2)
+  end
+  if options.records ~= nil and type(options.records) ~= "table" then
+    error("numlua.warnings.catch_warnings: records must be a table or nil",
+      2)
+  end
+  local records
+  if options.records ~= nil then
+    records = options.records
+  elseif options.record then
+    records = {}
+  end
+  local saved_filters = {}
+  for index = 1, #numlua.warnings._filters do
+    local filter = numlua.warnings._filters[index]
+    saved_filters[index] = {
+      action = filter.action, message = filter.message,
+      category = filter.category, module = filter.module,
+      lineno = filter.lineno,
+    }
+  end
+  local saved_showwarning = numlua.warnings.showwarning
+  if records ~= nil then
+    numlua.warnings.showwarning = function(message, category, filename,
+        lineno, file, line)
+      records[#records + 1] = {
+        message = message, category = category, filename = filename,
+        lineno = lineno, line = line,
+      }
+    end
+  end
+  local packed = { pcall(callback) }
+  numlua.warnings._filters = saved_filters
+  numlua.warnings.showwarning = saved_showwarning
+  if not packed[1] then error(packed[2], 0) end
+  local returned = {}
+  for index = 2, table.maxn(packed) do
+    returned[#returned + 1] = packed[index]
+  end
+  if options.record and options.records == nil then
+    returned[#returned + 1] = records
+  end
+  return unpack(returned, 1, #returned)
+end
+
+function numlua.testing.assert_warns(callback, ...)
+  if type(callback) ~= "function" then
+    error("numlua.testing.assert_warns: callback must be a function", 2)
+  end
+  local arguments = { ... }
+  local count = select("#", ...)
+  local records = {}
+  local packed = { pcall(function()
+    return numlua.warnings.catch_warnings(function()
+      return callback(unpack(arguments, 1, count))
+    end, { records = records })
+  end) }
+  if not packed[1] then error(packed[2], 0) end
+  if #records == 0 then
+    error("numlua.testing.assert_warns: callback did not emit a warning", 2)
+  end
+  local returned = {}
+  for index = 2, table.maxn(packed) do returned[#returned + 1] = packed[index] end
+  return unpack(returned, 1, #returned)
+end
+
+function numlua.testing.assert_no_warnings(callback, ...)
+  if type(callback) ~= "function" then
+    error("numlua.testing.assert_no_warnings: callback must be a function", 2)
+  end
+  local arguments = { ... }
+  local count = select("#", ...)
+  local records = {}
+  local packed = { pcall(function()
+    return numlua.warnings.catch_warnings(function()
+      return callback(unpack(arguments, 1, count))
+    end, { records = records })
+  end) }
+  if not packed[1] then error(packed[2], 0) end
+  if #records > 0 then
+    error(string.format(
+      "numlua.testing.assert_no_warnings: callback emitted %d warning(s): %s",
+      #records, tostring(records[1].message)), 2)
+  end
+  local returned = {}
+  for index = 2, table.maxn(packed) do returned[#returned + 1] = packed[index] end
+  return unpack(returned, 1, #returned)
+end
+
+function numlua.testing.assert_array_compare(comparison, actual, desired,
+    options)
+  if type(comparison) ~= "function" then
+    error("numlua.testing.assert_array_compare: comparison must be a function",
+      2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.testing.assert_array_compare: options must be a table or " ..
+      "nil", 2)
+  end
+  options = options or {}
+  for key in pairs(options) do
+    if key ~= "err_msg" and key ~= "header" and key ~= "strict" and
+        key ~= "equal_nan" then
+      error("numlua.testing.assert_array_compare: unknown option '" ..
+        tostring(key) .. "'", 2)
+    end
+  end
+  if options.err_msg ~= nil and type(options.err_msg) ~= "string" then
+    error("numlua.testing.assert_array_compare: err_msg must be a string " ..
+      "or nil", 2)
+  end
+  if options.header ~= nil and type(options.header) ~= "string" then
+    error("numlua.testing.assert_array_compare: header must be a string " ..
+      "or nil", 2)
+  end
+  if options.strict ~= nil and type(options.strict) ~= "boolean" then
+    error("numlua.testing.assert_array_compare: strict must be a boolean " ..
+      "or nil", 2)
+  end
+  if options.equal_nan ~= nil and type(options.equal_nan) ~= "boolean" then
+    error("numlua.testing.assert_array_compare: equal_nan must be a " ..
+      "boolean or nil", 2)
+  end
+  local a = shape_array_like(actual, "testing.assert_array_compare")
+  local b = shape_array_like(desired, "testing.assert_array_compare")
+  local header = options.header or "Arrays are not equal"
+  local function fail(detail)
+    local extra = options.err_msg and (": " .. options.err_msg) or ""
+    error(header .. extra .. (detail and ("\n" .. detail) or ""), 2)
+  end
+  local ashape, bshape = a:sizes(), b:sizes()
+  if #ashape ~= #bshape then fail("shapes are not equal") end
+  for index = 1, #ashape do
+    if ashape[index] ~= bshape[index] then fail("shapes are not equal") end
+  end
+  if options.strict and a:dtype() ~= b:dtype() then
+    fail("dtypes are not equal")
+  end
+  local equal_nan = options.equal_nan
+  if equal_nan == nil then equal_nan = true end
+  local av = a:reshape(-1):totable()
+  local bv = b:reshape(-1):totable()
+  for index = 1, #av do
+    local left, right = av[index], bv[index]
+    local nan_pair = false
+    if equal_nan and type(left) == "number" and type(right) == "number" and
+        left ~= left and right ~= right then
+      nan_pair = true
+    end
+    if not nan_pair then
+      local ok, passed = pcall(comparison, left, right)
+      if not ok then
+        fail("comparison failed at index " .. index .. ": " .. tostring(passed))
+      end
+      if torch.is_tensor(passed) then
+        passed = passed:all():item() ~= false
+      end
+      if not passed then
+        fail(string.format("mismatch at index %d: %s vs %s", index,
+          tostring(left), tostring(right)))
+      end
+    end
+  end
+  return true
+end
+
 numlua.sctypes = {
   int = {
     numlua.dtypes.Int8DType,

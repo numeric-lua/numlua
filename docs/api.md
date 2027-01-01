@@ -3487,6 +3487,20 @@ matches the Lua pattern `pattern`, and returns the error message string.
 Asserts scalar numeric values agree to `significant` digits (default `7`),
 handling matching NaNs/infinities and returning `true` or raising.
 
+### `numlua.testing.assert_warns(callback, ...)`, `assert_no_warnings(callback, ...)`
+
+Execute `callback(...)` while recording warnings from `numlua.warnings`.
+`assert_warns` requires at least one warning and returns the callback results;
+`assert_no_warnings` fails if any warning is emitted and returns the callback
+results.
+
+### `numlua.testing.assert_array_compare(comparison, actual, desired[, options])`
+
+Compares same-shape arrays elementwise with `comparison(left, right)` (scalar
+comparator callback); options accept `header`, `err_msg`, `strict` (also require
+equal dtypes), and `equal_nan` (default `true`). Returns `true` on success and
+raises a descriptive mismatch error otherwise.
+
 ### `numlua.testing.assert_array_max_ulp(a, b[, maxulp[, dtype]])`
 
 Computes the ULP distance between corresponding elements of two same-shaped
@@ -3525,6 +3539,12 @@ with an ULP error when violated and returning `true` otherwise.
   `VisibleDeprecationWarning`, `ModuleDeprecationWarning`, and `RankWarning`.
   Instances stringify to their message; `AxisError(axis, ndim[, msg_prefix])`
   exposes `axis`, `ndim`, `msg_prefix`, and the NumPy-style message.
+- `numlua.warnings` — `warn`, `warn_explicit`, `formatwarning`,
+  `showwarning`, `filterwarnings(action, message, category, module, lineno,
+  append)`, `simplefilter`, `resetwarnings`, and scoped `catch_warnings(callback
+  [, options])` with `record = true`/`records` capture and filter/showwarning
+  restoration. Actions support `default`, `error`, `ignore`, `always`,
+  `module`, and `once`.
 - `numlua.dtypes` — dtype class tables for supported concrete dtypes
   (`BoolDType`, `Int8DType`/`ByteDType`, `UInt8DType`/`UByteDType`,
   `Int16DType`/`ShortDType`, `Int32DType`/`IntDType`, `Int64DType`/

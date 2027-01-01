@@ -79,10 +79,12 @@
   `bmat`/`asmatrix`/`mat`/`disp`/`sctypes`.
 - Add NumPy constants/newaxis, `geterrobj`/`seterrobj`, `deprecate` decorators,
   top-level `add_newdoc`/`add_newdoc_ufunc`, and row-level complex savetxt fmt.
+- Add `numlua.warnings` module with filters/capture and testing helpers
+  `assert_warns`/`assert_no_warnings`/`assert_array_compare`.
 
 ### Tests
 
-- 2021 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2026 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -126,7 +128,8 @@
   `test_einsum_repeated_ellipsis.lua` covers repeated/ellipsis einsum;
   `test_complex_rejections2.lua` covers max/min/div rejection errors;
   `test_block_nd_compat_round3.lua` covers N-D block/einsum/bmat/asmatrix/disp/sctypes;
-  `test_compat_round4.lua` covers constants/error objects/decorators/doc helpers/row fmt.
+  `test_compat_round4.lua` covers constants/error objects/decorators/doc helpers/row fmt;
+  `test_warnings_testing_round5.lua` covers warnings/testing helpers.
 
 ## [0.32.0] — 2026-12-26
 

@@ -392,6 +392,10 @@ print("asmatrix shape: " .. table.concat(numlua.asmatrix({ 1, 2 }):sizes(), "x")
 print("PINF: " .. tostring(numlua.PINF))
 local wrapped = numlua.deprecate("example")(function(x) return x + 1 end)
 print("deprecate: " .. tostring(wrapped(1)))
+local caught = numlua.warnings.catch_warnings(function()
+  numlua.warnings.warn("example warning")
+end, { record = true })
+print("warnings captured: " .. tostring(#caught))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
