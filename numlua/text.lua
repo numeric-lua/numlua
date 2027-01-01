@@ -1653,6 +1653,33 @@ function text.savetxt(path, tensor, options)
   local sizes = tensor:sizes()
   local columns = dim == 1 and 1 or sizes[2]
   local fmt = check_fmt(options.fmt, columns)
+  local complex_row_fmt
+  if is_complex_dtype(dtype) and type(fmt) == "string" then
+    local placeholders = 0
+    for _ in fmt:gmatch("%%") do placeholders = placeholders + 1 end
+    local entries = dim == 1 and sizes[1] or sizes[2]
+    if entries > 0 and placeholders == 2 * entries then
+      complex_row_fmt = fmt
+    end
+  end
+  local function complex_row_line(row)
+    local arguments = {}
+    for index = 1, #row do
+      local pair = complex_pair_value(row[index])
+      if pair == nil then
+        error("numlua.savetxt: complex value is not a number pair", 3)
+      end
+      arguments[#arguments + 1] = pair[1]
+      arguments[#arguments + 1] = pair[2]
+    end
+    local ok, line = pcall(string.format, complex_row_fmt, unpack(arguments))
+    if not ok then
+      error(string.format(
+        "numlua.savetxt: invalid fmt '%s' for complex row: %s",
+        complex_row_fmt, tostring(line)), 3)
+    end
+    return (line:gsub("%+%-", "-"))
+  end
 
   local handle, owns_handle = path, false
   local gzip_buffer
@@ -1692,29 +1719,39 @@ function text.savetxt(path, tensor, options)
     if dim == 1 then
       if sizes[1] > 0 then
         local values = tensor:totable()
-        local parts = {}
-        local column_fmt = type(fmt) == "table" and fmt[1] or fmt
-        for i = 1, sizes[1] do
-          parts[i] = format_value(values[i], dtype, column_fmt)
+        if complex_row_fmt ~= nil then
+          local line = complex_row_line(values)
+          write_ok, write_error = handle:write(line, newline)
+        else
+          local parts = {}
+          local column_fmt = type(fmt) == "table" and fmt[1] or fmt
+          for i = 1, sizes[1] do
+            parts[i] = format_value(values[i], dtype, column_fmt)
+          end
+          write_ok, write_error = write_row(
+            handle, parts, delimiter, newline)
         end
-        write_ok, write_error = write_row(
-          handle, parts, delimiter, newline)
       end
     else
       local rows = tensor:totable()
       for i = 1, sizes[1] do
         local row = rows[i]
-        local parts = {}
-        for j = 1, sizes[2] do
-          local column_fmt = type(fmt) == "table" and fmt[j] or fmt
-          parts[j] = format_value(row[j], dtype, column_fmt)
-        end
-        if sizes[2] == 0 then
-          local ok, err = handle:write(newline)
-          write_ok, write_error = ok, err
+        if complex_row_fmt ~= nil then
+          local line = complex_row_line(row)
+          write_ok, write_error = handle:write(line, newline)
         else
-          write_ok, write_error = write_row(
-            handle, parts, delimiter, newline)
+          local parts = {}
+          for j = 1, sizes[2] do
+            local column_fmt = type(fmt) == "table" and fmt[j] or fmt
+            parts[j] = format_value(row[j], dtype, column_fmt)
+          end
+          if sizes[2] == 0 then
+            local ok, err = handle:write(newline)
+            write_ok, write_error = ok, err
+          else
+            write_ok, write_error = handle:write(
+              table.concat(parts, delimiter), newline)
+          end
         end
         if write_ok == nil then
           break

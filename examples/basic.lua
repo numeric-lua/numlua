@@ -389,6 +389,9 @@ print("eigvalsh values: " .. herm_values:dtype())
 print("einsum trace: " .. numlua.einsum("ii->", herm):item())
 print("einsum implicit: " .. numlua.einsum("ii", herm):item())
 print("asmatrix shape: " .. table.concat(numlua.asmatrix({ 1, 2 }):sizes(), "x"))
+print("PINF: " .. tostring(numlua.PINF))
+local wrapped = numlua.deprecate("example")(function(x) return x + 1 end)
+print("deprecate: " .. tostring(wrapped(1)))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

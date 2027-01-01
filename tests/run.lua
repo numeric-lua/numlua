@@ -414,6 +414,7 @@ local files = {
   "test_einsum_repeated_ellipsis.lua",
   "test_complex_rejections2.lua",
   "test_block_nd_compat_round3.lua",
+  "test_compat_round4.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

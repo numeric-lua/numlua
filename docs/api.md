@@ -3080,8 +3080,9 @@ the real size mismatch instead.
 
 Text I/O supports `complex64` and `complex128` in addition to the real/integer
 and bool dtypes. `savetxt` writes complex entries in NumPy's parenthesized
-`(real+imagj)` form (`+-` collapsed to `-`), with a single `%` format applied to
-both components or a format containing both component placeholders; `loadtxt`
+`(real+imagj)` form (`+-` collapsed to `-`), with a single `%` format applied
+to both components, a format containing both component placeholders per value,
+or a row format containing `2*ncol` placeholders; `loadtxt`
 and `genfromtxt` parse complex literals such as `(1+2j)`, `3-4j`, `2j`, `-j`,
 and `nan+infj` when `dtype` is a complex dtype; `genfromtxt` accepts complex
 `filling_values` strings and uses `nan+0j` as the default complex fill.
@@ -3509,6 +3510,13 @@ with an ULP error when violated and returning `true` otherwise.
   `float`, `complex`, `others`).
 - `numlua.bmat`, `numlua.mat`, `numlua.asmatrix` provide matrix/block-matrix
   construction helpers documented with `block` above.
+- NumPy constants and sentinels are exposed as `Inf`/`Infinity`/`infty`/`PINF`,
+  `NINF`, `NAN`/`NaN`/`nan`, `PZERO`, `NZERO`, and `newaxis`.
+- `numlua.geterrobj()`/`numlua.seterrobj(obj)` expose the legacy
+  `{bufsize, errormask, errcallback}` view over `seterr`/`setbufsize`/
+  `seterrcall`; `numlua.deprecate(message)`/`deprecate_with_doc(message)`
+  return callback decorators; `numlua.add_newdoc`/`add_newdoc_ufunc` update the
+  docstring storage used by `numlua.lib.add_newdoc`.
 
 ## Compatibility modules
 

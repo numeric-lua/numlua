@@ -77,10 +77,12 @@
   reject complex maximum/minimum/fmax/fmin/remainder/divmod/floor_divide.
 - Add N-D `block`, einsum implicit outputs, and compatibility helpers
   `bmat`/`asmatrix`/`mat`/`disp`/`sctypes`.
+- Add NumPy constants/newaxis, `geterrobj`/`seterrobj`, `deprecate` decorators,
+  top-level `add_newdoc`/`add_newdoc_ufunc`, and row-level complex savetxt fmt.
 
 ### Tests
 
-- 2016 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2021 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -123,7 +125,8 @@
   `test_complex_eigh_rejections.lua` covers complex eigh and rejections;
   `test_einsum_repeated_ellipsis.lua` covers repeated/ellipsis einsum;
   `test_complex_rejections2.lua` covers max/min/div rejection errors;
-  `test_block_nd_compat_round3.lua` covers N-D block/einsum/bmat/asmatrix/disp/sctypes.
+  `test_block_nd_compat_round3.lua` covers N-D block/einsum/bmat/asmatrix/disp/sctypes;
+  `test_compat_round4.lua` covers constants/error objects/decorators/doc helpers/row fmt.
 
 ## [0.32.0] — 2026-12-26
 

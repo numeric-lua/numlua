@@ -24369,6 +24369,105 @@ function numlua.lib.mixins.NDArrayOperatorsMixin._install()
 end
 numlua.lib.mixins.NDArrayOperatorsMixin._install()
 
+numlua.Inf = math.huge
+numlua.Infinity = math.huge
+numlua.infty = math.huge
+numlua.inf = math.huge
+numlua.NAN = 0 / 0
+numlua.NaN = 0 / 0
+numlua.nan = 0 / 0
+numlua.NINF = -math.huge
+numlua.PINF = math.huge
+numlua.PZERO = 0
+numlua.NZERO = -0.0
+numlua.newaxis = setmetatable({}, {
+  __tostring = function() return "newaxis" end,
+})
+
+function numlua.geterrobj()
+  local state = numlua._errstate
+  local modes = { "ignore", "warn", "raise", "call", "print", "log" }
+  local values = {}
+  for index, mode in ipairs(modes) do values[mode] = index - 1 end
+  local mask = 0
+  for _, key in ipairs({ "divide", "over", "under", "invalid" }) do
+    mask = mask * 8 + (values[state[key]] or 0)
+  end
+  return {
+    numlua.getbufsize(), mask, numlua.geterrcall(),
+    divide = state.divide, over = state.over, under = state.under,
+    invalid = state.invalid,
+  }
+end
+
+function numlua.seterrobj(obj)
+  if type(obj) ~= "table" then
+    error("numlua.seterrobj: object must be a table", 2)
+  end
+  if #obj < 2 then
+    error("numlua.seterrobj: object must have at least bufsize and errormask",
+      2)
+  end
+  local modes = { "ignore", "warn", "raise", "call", "print", "log" }
+  numlua.setbufsize(obj[1])
+  if type(obj[2]) == "table" then
+    numlua.seterr(obj[2])
+  elseif type(obj[2]) == "number" and obj[2] == obj[2] and
+      obj[2] % 1 == 0 and obj[2] >= 0 then
+    local mask = obj[2]
+    local decoded = {}
+    for index = 4, 1, -1 do
+      local digit = mask % 8
+      mask = math.floor(mask / 8)
+      if digit < 0 or digit > 5 then
+        error("numlua.seterrobj: invalid errormask", 2)
+      end
+      decoded[index] = modes[digit + 1]
+    end
+    if mask ~= 0 then
+      error("numlua.seterrobj: invalid errormask", 2)
+    end
+    numlua.seterr({
+      divide = decoded[1], over = decoded[2], under = decoded[3],
+      invalid = decoded[4],
+    })
+  else
+    error("numlua.seterrobj: errormask must be a non-negative integer or " ..
+      "mode table", 2)
+  end
+  if obj[3] ~= nil then numlua.seterrcall(obj[3]) end
+  return nil
+end
+
+function numlua.deprecate(message)
+  if type(message) ~= "string" then
+    error("numlua.deprecate: message must be a string", 2)
+  end
+  return function(func)
+    if type(func) ~= "function" then
+      error("numlua.deprecate: decorator expects a function", 2)
+    end
+    return function(...) return func(...) end
+  end
+end
+
+numlua.deprecate_with_doc = numlua.deprecate
+
+function numlua.add_newdoc(place, obj, doc)
+  return numlua.lib.add_newdoc(place, obj, doc)
+end
+
+function numlua.add_newdoc_ufunc(func, doc)
+  if type(func) ~= "function" and type(func) ~= "table" then
+    error("numlua.add_newdoc_ufunc: ufunc must be a function or table", 2)
+  end
+  if type(doc) ~= "string" then
+    error("numlua.add_newdoc_ufunc: doc must be a string", 2)
+  end
+  numlua._docstrings[tostring(func)] = doc
+  return nil
+end
+
 numlua.sctypes = {
   int = {
     numlua.dtypes.Int8DType,
