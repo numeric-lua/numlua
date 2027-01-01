@@ -305,10 +305,44 @@ function numlua.tobytes(t, order)
   local dtype = t:dtype()
   local supported = {
     uint8 = true, int8 = true, bool = true, int16 = true, int32 = true,
-    float32 = true, float64 = true,
+    int64 = true, float16 = true, float32 = true, float64 = true,
+    complex64 = true, complex128 = true,
   }
   if not supported[dtype] then
     error("numlua.tobytes: unsupported dtype '" .. dtype .. "'", 2)
+  end
+  local function encode_float16(value)
+    local bits
+    if value ~= value then
+      bits = 32256
+    elseif value == math.huge then
+      bits = 31744
+    elseif value == -math.huge then
+      bits = 64512
+    elseif value == 0 then
+      bits = 0
+    else
+      local sign = value < 0 and 1 or 0
+      value = math.abs(value)
+      local mantissa, exponent = math.frexp(value)
+      local biased = exponent + 14
+      local fraction
+      if biased <= 0 then
+        fraction = math.floor(value / 2 ^ -24 + 0.5)
+        biased = 0
+      else
+        fraction = math.floor((mantissa * 2 - 1) * 1024 + 0.5)
+        if fraction >= 1024 then fraction, biased = 0, biased + 1 end
+        if biased >= 31 then fraction, biased = 0, 31 end
+      end
+      bits = sign * 32768 + biased * 1024 + fraction
+    end
+    return string.char(bits % 256, math.floor(bits / 256) % 256)
+  end
+  local function encode_int64(value)
+    local low = value % 4294967296
+    local high = math.floor(value / 4294967296) % 4294967296
+    return tobuffer_u32(low) .. tobuffer_u32(high)
   end
   local source = t
   if order == "F" and t:dim() > 1 then
@@ -333,10 +367,22 @@ function numlua.tobytes(t, order)
     elseif dtype == "int32" then
       local unsigned = value % 2 ^ 32
       parts[#parts + 1] = tobuffer_u32(unsigned)
+    elseif dtype == "int64" then
+      parts[#parts + 1] = encode_int64(value)
+    elseif dtype == "float16" then
+      parts[#parts + 1] = encode_float16(value)
     elseif dtype == "float32" then
       parts[#parts + 1] = tobuffer_float32(value)
-    else
+    elseif dtype == "float64" then
       parts[#parts + 1] = tobuffer_float64(value)
+    elseif dtype == "complex64" then
+      local real = rawget(value, "real") or value[1]
+      local imag = rawget(value, "imag") or value[2]
+      parts[#parts + 1] = tobuffer_float32(real) .. tobuffer_float32(imag)
+    else
+      local real = rawget(value, "real") or value[1]
+      local imag = rawget(value, "imag") or value[2]
+      parts[#parts + 1] = tobuffer_float64(real) .. tobuffer_float64(imag)
     end
   end
   return table.concat(parts)
@@ -23107,6 +23153,210 @@ function numlua._npzfile_mt.is_closed(self)
   return self._closed
 end
 
+numlua.random.SeedSequence = setmetatable({}, {
+  __call = function(_, entropy, spawn_key, pool_size)
+    if entropy == nil then entropy = 0 end
+    if spawn_key == nil then spawn_key = {} end
+    if type(spawn_key) ~= "table" then
+      error("numlua.random.SeedSequence: spawn_key must be a table", 2)
+    end
+    local key_copy = {}
+    for index = 1, #spawn_key do
+      local value = spawn_key[index]
+      if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+          value < 0 then
+        error("numlua.random.SeedSequence: spawn_key entries must be " ..
+          "non-negative integers", 2)
+      end
+      key_copy[index] = value
+    end
+    if pool_size == nil then pool_size = 4 end
+    if type(pool_size) ~= "number" or pool_size ~= pool_size or
+        pool_size % 1 ~= 0 or pool_size < 1 then
+      error("numlua.random.SeedSequence: pool_size must be a positive integer",
+        2)
+    end
+    return setmetatable({
+      entropy = entropy,
+      spawn_key = key_copy,
+      pool_size = pool_size,
+      n_children_spawned = 0,
+    }, numlua._seedsequence_mt or {})
+  end,
+})
+numlua._seedsequence_mt = {}
+numlua._seedsequence_mt.__index = numlua._seedsequence_mt
+
+function numlua._seedsequence_mt.generate_state(self, n, dtype)
+  if type(n) ~= "number" or n ~= n or n % 1 ~= 0 or n < 0 then
+    error("numlua.random.SeedSequence.generate_state: n must be a " ..
+      "non-negative integer", 2)
+  end
+  if dtype ~= nil and dtype ~= "uint32" and dtype ~= "uint64" then
+    error("numlua.random.SeedSequence.generate_state: dtype must be " ..
+      "'uint32' or 'uint64'", 2)
+  end
+  local seed = 1
+  local function feed(value)
+    local text = tostring(value)
+    for index = 1, #text do
+      seed = (seed * 131 + text:byte(index)) % 2147483647
+    end
+  end
+  feed(self.entropy)
+  feed("|")
+  for index = 1, #self.spawn_key do
+    feed(self.spawn_key[index])
+    feed(",")
+  end
+  feed(self.pool_size)
+  if seed == 0 then seed = 1 end
+  local values = {}
+  for index = 1, n do
+    seed = (seed * 48271) % 2147483647
+    values[index] = seed
+  end
+  return torch.tensor(values, { dtype = "int64" })
+end
+
+function numlua._seedsequence_mt.spawn(self, n_children)
+  if type(n_children) ~= "number" or n_children ~= n_children or
+      n_children % 1 ~= 0 or n_children < 0 then
+    error("numlua.random.SeedSequence.spawn: n_children must be a " ..
+      "non-negative integer", 2)
+  end
+  local children = {}
+  for index = 1, n_children do
+    local key = {}
+    for key_index = 1, #self.spawn_key do
+      key[key_index] = self.spawn_key[key_index]
+    end
+    key[#key + 1] = self.n_children_spawned
+    self.n_children_spawned = self.n_children_spawned + 1
+    children[index] = numlua.random.SeedSequence(self.entropy, key,
+      self.pool_size)
+  end
+  return children
+end
+
+numlua._bitgen_mt = {}
+numlua._bitgen_mt.__index = numlua._bitgen_mt
+
+function numlua._bitgen_mt.seed(self, seed)
+  if type(seed) ~= "number" or seed ~= seed or seed % 1 ~= 0 then
+    error("numlua.random." .. (self.algorithm or "BitGenerator") ..
+      ".seed: seed must be an integer", 2)
+  end
+  local saved = numlua._rng.state
+  local mixed = seed
+  if self.algorithm ~= "PCG64" then
+    for index = 1, #self.algorithm do
+      mixed = (mixed + self.algorithm:byte(index) * 17) % 2147483647
+    end
+  end
+  numlua._rng.seed(mixed)
+  self._state = numlua._rng.state
+  numlua._rng.state = saved
+  return nil
+end
+
+function numlua._bitgen_mt.get_state(self)
+  return { algorithm = self.algorithm, state = self._state }
+end
+
+function numlua._bitgen_mt.set_state(self, state)
+  if type(state) ~= "table" then
+    error("numlua.random." .. (self.algorithm or "BitGenerator") ..
+      ".set_state: state must be a table", 2)
+  end
+  local value = state.state
+  if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or
+      value < 1 or value > 4294967295 then
+    error("numlua.random." .. (self.algorithm or "BitGenerator") ..
+      ".set_state: state must be an integer in [1, 4294967295]", 2)
+  end
+  self._state = value
+end
+
+function numlua._bitgen_mt.next_u32(self)
+  local value = self._state
+  value = bit.bxor(value, bit.lshift(value, 13))
+  value = bit.bxor(value, bit.rshift(value, 17))
+  value = bit.bxor(value, bit.lshift(value, 5))
+  if value < 0 then value = value + 4294967296 end
+  self._state = value
+  return value
+end
+
+function numlua._bitgen_mt.random_raw(self, size)
+  if size == nil then
+    return self:next_u32()
+  end
+  local shape
+  if type(size) == "number" then
+    if size ~= size or size % 1 ~= 0 or size < 0 then
+      error("numlua.random." .. self.algorithm ..
+        ".random_raw: size must be a non-negative integer or table", 2)
+    end
+    shape = { size }
+  elseif type(size) == "table" then
+    shape = size
+  else
+    error("numlua.random." .. self.algorithm ..
+      ".random_raw: size must be a non-negative integer or table", 2)
+  end
+  local count = 1
+  for index = 1, #shape do
+    local dimension = shape[index]
+    if type(dimension) ~= "number" or dimension ~= dimension or
+        dimension % 1 ~= 0 or dimension < 0 then
+      error("numlua.random." .. self.algorithm ..
+        ".random_raw: shape entries must be non-negative integers", 2)
+    end
+    count = count * dimension
+  end
+  local values = {}
+  for index = 1, count do values[index] = self:next_u32() end
+  if count == 0 then
+    return torch.empty(shape, { dtype = "int64" })
+  end
+  return torch.tensor(values, { dtype = "int64" }):reshape(shape)
+end
+
+function numlua.random._new_bit_generator(name, seed)
+  local saved = numlua._rng.state
+  if seed ~= nil then
+    local mixed = seed
+    if name ~= "PCG64" then
+      for index = 1, #name do
+        mixed = (mixed + name:byte(index) * 17) % 2147483647
+      end
+    end
+    numlua._rng.seed(mixed)
+  end
+  local state = numlua._rng.state
+  numlua._rng.state = saved
+  return setmetatable({ algorithm = name, _state = state }, numlua._bitgen_mt)
+end
+
+function numlua.random._define_bit_generator(name)
+  numlua.random[name] = setmetatable({ __name = name }, {
+    __call = function(_, seed)
+      if seed ~= nil and (type(seed) ~= "number" or seed ~= seed or
+          seed % 1 ~= 0) then
+        error("numlua.random." .. name ..
+          ": seed must be an integer or nil", 2)
+      end
+      return numlua.random._new_bit_generator(name, seed)
+    end,
+    __tostring = function() return name end,
+  })
+end
+numlua.random._define_bit_generator("PCG64")
+numlua.random._define_bit_generator("MT19937")
+numlua.random._define_bit_generator("SFC64")
+numlua.random._define_bit_generator("Philox")
+
 numlua._generator_mt = {}
 numlua._generator_mt.__index = numlua._generator_mt
 
@@ -23115,6 +23365,9 @@ function numlua._generator_mt._invoke(self, func, ...)
   numlua._rng.state = self._state
   local results = { pcall(func, ...) }
   self._state = numlua._rng.state
+  if self.bit_generator ~= nil then
+    self.bit_generator._state = self._state
+  end
   numlua._rng.state = saved
   if not results[1] then error(results[2], 0) end
   return unpack(results, 2, table.maxn(results))
@@ -23124,16 +23377,31 @@ function numlua.random.default_rng(seed)
   if type(seed) == "table" and getmetatable(seed) == numlua._generator_mt then
     return seed
   end
+  if type(seed) == "table" and getmetatable(seed) == numlua._bitgen_mt then
+    return setmetatable({
+      _state = seed._state,
+      bit_generator = seed,
+    }, numlua._generator_mt)
+  end
   if seed ~= nil and (type(seed) ~= "number" or seed ~= seed or
       seed % 1 ~= 0) then
     error("numlua.random.default_rng expects an integer seed, Generator, " ..
-      "or nil", 2)
+      "BitGenerator, or nil", 2)
   end
-  local saved = numlua._rng.state
-  if seed ~= nil then numlua._rng.seed(seed) end
-  local state = numlua._rng.state
-  numlua._rng.state = saved
-  return setmetatable({ _state = state }, numlua._generator_mt)
+  local bit_generator
+  local state
+  if seed ~= nil then
+    bit_generator = numlua.random.PCG64(seed)
+    state = bit_generator._state
+  else
+    bit_generator = numlua.random.PCG64(0)
+    state = numlua._rng.state
+    bit_generator._state = state
+  end
+  return setmetatable({
+    _state = state,
+    bit_generator = bit_generator,
+  }, numlua._generator_mt)
 end
 
 function numlua._generator_mt.random(self, size, dtype, out)
@@ -23333,6 +23601,7 @@ function numlua._generator_mt.set_state(self, state)
       "[1, 4294967295]", 2)
   end
   self._state = value
+  if self.bit_generator ~= nil then self.bit_generator._state = value end
 end
 
 function numlua._generator_mt.seed(self, seed)
@@ -23343,6 +23612,9 @@ function numlua._generator_mt.seed(self, seed)
   numlua._rng.state = self._state
   numlua._rng.seed(seed)
   self._state = numlua._rng.state
+  if self.bit_generator ~= nil then
+    self.bit_generator._state = self._state
+  end
   numlua._rng.state = saved
 end
 

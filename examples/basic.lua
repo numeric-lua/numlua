@@ -401,6 +401,8 @@ print("unwrap int: " .. tostring(numlua.unwrap(
 local permed = numlua.random.default_rng(7):permuted(
   numlua.array({ 1, 2, 3, 4 }, { dtype = "int64" }))
 print("permuted sum: " .. tostring(permed:sum():item()))
+print("tobytes complex: " .. tostring(#numlua.tobytes(spectrum):sub(1, 1)))
+print("seed seq: " .. tostring(numlua.random.SeedSequence(1):generate_state(2):dtype()))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

@@ -3108,9 +3108,9 @@ elements. Bounds and trailing partial elements are validated.
 Accepts a tensor, table, or number.
 
 Encodes a tensor in C (default) or Fortran (`order = "F"`) order as a
-little-endian Lua byte string. Supported
-dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`, `float64`, and
-`bool`; other dtypes raise an error.
+little-endian Lua byte string. Supported dtypes are `uint8`, `int8`, `int16`,
+`int32`, `int64`, `float16`, `float32`, `float64`, `complex64`, `complex128`,
+and `bool`; other dtypes raise an error.
 
 ### `numlua.fromstring(data, dtype, count, sep[, options])`
 
