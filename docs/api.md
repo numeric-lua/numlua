@@ -1840,7 +1840,7 @@ local q, r = la.qr(a)
 | `numlua.linalg.multi_dot(arrays)` | tensor/table/number elements; left-to-right product of 2-D matrices or aligned batches |
 | `numlua.linalg.matrix_rank(t[, tolerance])` | tensor/table/number; SVD-based numerical rank |
 | `numlua.linalg.slogdet(t)` | tensor/table/number; sign/log-absolute determinant |
-| `numlua.linalg.kron(a, b)` | 1-D/2-D Kronecker product with promoted dtype |
+| `numlua.linalg.kron(a, b)` | N-D/mixed-rank Kronecker product with promoted dtype (complex-aware) |
 | `numlua.linalg.matmul(a, b)` | linalg alias for matrix multiplication |
 | `numlua.linalg.matvec(a, b)` / `numlua.matvec` | matrix-vector product with batch broadcasting (array-like inputs) |
 | `numlua.linalg.vecmat(a, b)` / `numlua.vecmat` | vector-matrix product with batch broadcasting (array-like inputs) |
@@ -3517,6 +3517,16 @@ comparator callback); options accept `header`, `err_msg`, `strict` (also require
 equal dtypes), and `equal_nan` (default `true`). Returns `true` on success and
 raises a descriptive mismatch error otherwise.
 
+### `numlua.testing.build_err_msg`, `print_assert_equal`, `jiffies`, `memusage`, `decorate_methods`, `break_cycles`, `assert_no_gc_cycles`
+
+Compatibility test utilities: `build_err_msg(arrays[, options])` formats
+header/error/shape/dtype/value diagnostics; `print_assert_equal(text, actual,
+desired)` prints that diagnostic; `jiffies()` returns `os.clock()` and
+`memusage()` returns `collectgarbage("count")`; `decorate_methods(class_table,
+decorator[, testmatch])` wraps matching `test*` functions; `break_cycles()`
+runs full Lua GC collections; `assert_no_gc_cycles(callback, ...)` invokes the
+callback and forces GC before returning its results.
+
 ### `numlua.testing.assert_array_max_ulp(a, b[, maxulp[, dtype]])`
 
 Computes the ULP distance between corresponding elements of two same-shaped
@@ -3531,6 +3541,15 @@ single NaN or infinities produce an infinite distance unless identical.
 Checks NumPy's spacing formula `abs(x - y) <= nulp * spacing(max(abs(x),
 abs(y)))` elementwise (after promoting to a common floating dtype), raising
 with an ULP error when violated and returning `true` otherwise.
+
+### `numlua.format_parser(formats[, names[, titles[, aligned[, byteorder]]]])`
+
+Builds a structured-format metadata parser for NumPy-style format lists such as
+`"i4,f8,c16"` or `{"f4", "f8"}`. Exposed fields are `formats` (normalized
+facade dtype names), `names`, `titles`, `aligned`, `byteorder`, `delimiter`,
+and `dtype` (a metadata table). `parser:parse(data[, delimiter])` /
+`parser.parse(data[, delimiter])` parses delimited text into a table of 1-D
+column tensors keyed by `names`, supporting numeric, bool, and complex columns.
 
 ## Top-level compatibility helpers
 
@@ -3616,8 +3635,9 @@ dtype, or backend constraints are forwarded as-is.
 - `linalg.vdot` flattens and promotes both operands; `linalg.multi_dot`
   promotes and chains 2-D matrices left-to-right or aligned batches; `linalg.matrix_rank` uses the SVD with an optional absolute
   tolerance; `linalg.slogdet` returns Lua sign/log numbers for one matrix and
-  tensors for batches; `linalg.kron` supports 1-D/2-D operands and promotes
-  mixed dtypes with `numlua.result_type`. `linalg.cholesky` needs positive-definite input,
+  tensors for batches; `linalg.kron` supports N-D and mixed-rank operands
+  (including complex tensors) and promotes mixed dtypes with
+  `numlua.result_type`. `linalg.cholesky` needs positive-definite input,
   `eigh`/`eigvalsh` need symmetric/Hermitian input, `matrix_power` takes integer
   exponents, and `cond` supports p = 2, -2, 1, infinity, or `"fro"`; `lu`
   returns ATen's `P, L, U`, `lu_solve` solves from those factors, `svdvals`

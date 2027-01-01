@@ -25328,6 +25328,262 @@ end
 numlua.byte_bounds = numlua.lib.array_utils.byte_bounds
 numlua.tracemalloc_domain = numlua.lib.tracemalloc_domain
 
+numlua.format_parser = function(formats, names, titles, aligned, byteorder)
+  local aliases = {
+    i1 = "int8", i2 = "int16", i4 = "int32", i8 = "int64",
+    u1 = "uint8", u2 = "uint16", u4 = "uint32", u8 = "uint64",
+    f2 = "float16", f4 = "float32", f8 = "float64",
+    c8 = "complex64", c16 = "complex128", b1 = "bool", ["?"] = "bool",
+  }
+  local function split_list(value)
+    if type(value) == "string" then
+      local list = {}
+      for item in value:gmatch("[^,]+") do
+        list[#list + 1] = item:gsub("^%s+", ""):gsub("%s+$", "")
+      end
+      return list
+    end
+    return value
+  end
+  local function normalize_format(value)
+    if type(value) ~= "string" then
+      error("numlua.format_parser: formats must be strings", 2)
+    end
+    local trimmed = value:gsub("^%s+", ""):gsub("%s+$", "")
+    local mapped = aliases[trimmed] or trimmed
+    if numlua.typename ~= nil then
+      local ok, name = pcall(numlua.typename, mapped)
+      if ok and type(name) == "string" then mapped = name end
+    end
+    if type(mapped) == "string" and
+        pcall(torch.empty, { 0 }, { dtype = mapped }) then
+      return mapped
+    end
+    error("numlua.format_parser: unsupported format '" .. trimmed .. "'", 2)
+  end
+  local format_list = split_list(formats)
+  if type(format_list) ~= "table" or #format_list == 0 then
+    error("numlua.format_parser: formats must be a non-empty string or table",
+      2)
+  end
+  local normalized = {}
+  for index = 1, #format_list do
+    normalized[index] = normalize_format(format_list[index])
+  end
+  local name_list = names == nil and {} or split_list(names)
+  if names == nil then
+    for index = 1, #normalized do name_list[index] = "f" .. (index - 1) end
+  end
+  if type(name_list) ~= "table" or #name_list ~= #normalized then
+    error("numlua.format_parser: names must match formats length", 2)
+  end
+  local seen_names = {}
+  for index = 1, #name_list do
+    local name = name_list[index]
+    if type(name) ~= "string" or name == "" then
+      error("numlua.format_parser: names must be non-empty strings", 2)
+    end
+    if seen_names[name] then
+      error("numlua.format_parser: duplicate name '" .. name .. "'", 2)
+    end
+    seen_names[name] = true
+  end
+  local title_list = titles == nil and {} or split_list(titles)
+  if titles == nil then
+    for index = 1, #normalized do title_list[index] = name_list[index] end
+  end
+  if type(title_list) ~= "table" or #title_list ~= #normalized then
+    error("numlua.format_parser: titles must match formats length", 2)
+  end
+  if aligned ~= nil and type(aligned) ~= "boolean" then
+    error("numlua.format_parser: aligned must be a boolean or nil", 2)
+  end
+  if byteorder ~= nil and byteorder ~= "=" and byteorder ~= "<" and
+      byteorder ~= ">" and byteorder ~= "|" then
+    error("numlua.format_parser: byteorder must be '=', '<', '>', '|', or nil",
+      2)
+  end
+  local parser = {
+    formats = normalized,
+    names = name_list,
+    titles = title_list,
+    aligned = aligned == true,
+    byteorder = byteorder or "=",
+    delimiter = ",",
+  }
+  parser.dtype = {
+    names = name_list,
+    titles = title_list,
+    formats = normalized,
+  }
+  function parser.parse(first, second, third)
+    local data, delimiter
+    if type(first) == "string" then
+      data, delimiter = first, second
+    else
+      data, delimiter = second, third
+    end
+    if type(data) ~= "string" then
+      error("numlua.format_parser.parse: data must be a string", 2)
+    end
+    if delimiter == nil then delimiter = parser.delimiter end
+    if type(delimiter) ~= "string" or delimiter == "" then
+      error("numlua.format_parser.parse: delimiter must be a non-empty string",
+        2)
+    end
+    local rows = {}
+    for line in data:gmatch("[^\r\n]+") do
+      if line:match("%S") then
+        local fields = {}
+        if delimiter:match("^%s+$") then
+          for item in line:gmatch("%S+") do fields[#fields + 1] = item end
+        else
+          local start = 1
+          while true do
+            local found = line:find(delimiter, start, true)
+            if not found then
+              fields[#fields + 1] = line:sub(start):gsub("^%s+", ""):gsub(
+                "%s+$", "")
+              break
+            end
+            fields[#fields + 1] = line:sub(start, found - 1):gsub("^%s+", ""):
+              gsub("%s+$", "")
+            start = found + #delimiter
+          end
+        end
+        if #fields ~= #parser.names then
+          error("numlua.format_parser.parse: row has " .. #fields ..
+            " fields, expected " .. #parser.names, 2)
+        end
+        rows[#rows + 1] = fields
+      end
+    end
+    local columns = {}
+    for column = 1, #parser.names do
+      local raw = {}
+      for row = 1, #rows do raw[row] = rows[row][column] end
+      local joined = table.concat(raw, "\001")
+      local values = #raw == 0 and torch.empty({ 0 }, {
+        dtype = parser.formats[column] }) or
+        numlua.fromstring(joined, parser.formats[column], nil, "\001")
+      columns[parser.names[column]] = values
+    end
+    return columns
+  end
+  return parser
+end
+
+function numlua.testing.build_err_msg(arrays, options, header, names,
+    precision, verbose)
+  local err_msg, names_list = "", nil
+  if type(options) == "table" then
+    err_msg = options.err_msg or ""
+    header = options.header or header or ""
+    names_list = options.names or names
+    precision = options.precision or precision
+    verbose = options.verbose
+  else
+    err_msg = options or ""
+  end
+  if type(err_msg) ~= "string" then
+    error("numlua.testing.build_err_msg: err_msg must be a string", 2)
+  end
+  local lines = {}
+  if header ~= nil and header ~= "" then lines[#lines + 1] = tostring(header) end
+  if err_msg ~= "" then lines[#lines + 1] = tostring(err_msg) end
+  local list = {}
+  if type(arrays) == "table" and not torch.is_tensor(arrays) then
+    for index = 1, #arrays do list[index] = arrays[index] end
+  else
+    list[1] = arrays
+  end
+  for index = 1, #list do
+    local tensor = shape_array_like(list[index], "testing.build_err_msg")
+    local label = names_list and names_list[index] or
+      (index == 1 and "x" or (index == 2 and "y" or "array" .. index))
+    lines[#lines + 1] = string.format("%s shape %s dtype %s", tostring(label),
+      table.concat(tensor:sizes(), "x"), tensor:dtype())
+    if verbose ~= false then
+      local opts = {}
+      if precision ~= nil then opts.precision = precision end
+      lines[#lines + 1] = numlua.array2string(tensor, opts)
+    end
+  end
+  return table.concat(lines, "\n")
+end
+
+function numlua.testing.print_assert_equal(test_string, actual, desired)
+  if type(test_string) ~= "string" then
+    error("numlua.testing.print_assert_equal: test_string must be a string",
+      2)
+  end
+  local text = numlua.testing.build_err_msg({ actual, desired },
+    { err_msg = test_string, header = "", verbose = true })
+  print(text)
+  return nil
+end
+
+function numlua.testing.jiffies()
+  return os.clock()
+end
+
+function numlua.testing.memusage()
+  return collectgarbage("count")
+end
+
+function numlua.testing.decorate_methods(class_table, decorator, testmatch)
+  if type(class_table) ~= "table" then
+    error("numlua.testing.decorate_methods: class must be a table", 2)
+  end
+  if type(decorator) ~= "function" then
+    error("numlua.testing.decorate_methods: decorator must be a function", 2)
+  end
+  if testmatch ~= nil and type(testmatch) ~= "string" and
+      type(testmatch) ~= "function" then
+    error("numlua.testing.decorate_methods: testmatch must be a string, " ..
+      "function, or nil", 2)
+  end
+  local keys = {}
+  for key in pairs(class_table) do
+    if type(key) == "string" and type(class_table[key]) == "function" and
+        key:sub(1, 4) == "test" then
+      if testmatch == nil or
+          (type(testmatch) == "string" and key:find(testmatch, 1, true)) or
+          (type(testmatch) == "function" and testmatch(key)) then
+        keys[#keys + 1] = key
+      end
+    end
+  end
+  table.sort(keys)
+  for index = 1, #keys do
+    local key = keys[index]
+    class_table[key] = decorator(class_table[key])
+  end
+  return nil
+end
+
+function numlua.testing.break_cycles()
+  collectgarbage("collect")
+  collectgarbage("collect")
+  return nil
+end
+
+function numlua.testing.assert_no_gc_cycles(callback, ...)
+  if type(callback) ~= "function" then
+    error("numlua.testing.assert_no_gc_cycles: callback must be a function",
+      2)
+  end
+  local arguments = { ... }
+  local count = select("#", ...)
+  local packed = { pcall(callback, unpack(arguments, 1, count)) }
+  collectgarbage("collect")
+  collectgarbage("collect")
+  if not packed[1] then error(packed[2], 0) end
+  local returned = {}
+  for index = 2, table.maxn(packed) do returned[#returned + 1] = packed[index] end
+  return unpack(returned, 1, #returned)
+end
+
 numlua.sctypes = {
   int = {
     numlua.dtypes.Int8DType,

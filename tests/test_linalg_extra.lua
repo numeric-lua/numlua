@@ -76,10 +76,11 @@ test("kron handles 1-D and 2-D operands", function()
     { 0, 15, 0, 20 },
     { 18, 21, 24, 28 },
   })
+  assert_shape(numlua.linalg.kron(numlua.zeros(2),
+    numlua.zeros(2, 2)), { 2, 4 })
+  assert_shape(numlua.linalg.kron(numlua.zeros(2, 2, 2),
+    numlua.zeros(2, 2, 2)), { 4, 4, 4 })
   assert_error(function()
-    numlua.linalg.kron(numlua.zeros(2), numlua.zeros(2, 2))
-  end, "same rank")
-  assert_error(function()
-    numlua.linalg.kron(numlua.zeros(2, 2, 2), numlua.zeros(2, 2, 2))
-  end, "1-D and 2-D")
+    numlua.linalg.kron(numlua.zeros(2), "bad")
+  end, "expects a tensor")
 end)

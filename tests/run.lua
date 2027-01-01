@@ -420,6 +420,7 @@ local files = {
   "test_buffer_random_round7.lua",
   "test_tobytes_random_round8.lua",
   "test_eig_rawio_round9.lua",
+  "test_kron_format_parser_round10.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",

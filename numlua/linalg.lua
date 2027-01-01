@@ -1631,35 +1631,21 @@ end
 function linalg.kron(a, b)
   tensor(a, "kron")
   tensor(b, "kron")
-  if a:dim() > 2 or b:dim() > 2 then
-    error("numlua.linalg.kron supports 1-D and 2-D operands", 2)
-  end
   a, b = promote_pair(a, b)
-  if a:dim() == 1 and b:dim() == 1 then
-    if a:numel() == 0 or b:numel() == 0 then
-      return torch.empty({ 0 }, { dtype = b:dtype() })
-    end
-    local parts = {}
-    for index = 1, a:numel() do
-      parts[index] = b:mul(a:get(index))
-    end
-    return torch.cat(parts, 1)
-  elseif a:dim() == 2 and b:dim() == 2 then
-    local rows, columns = a:size(1) * b:size(1), a:size(2) * b:size(2)
-    if rows == 0 or columns == 0 then
-      return torch.empty({ rows, columns }, { dtype = b:dtype() })
-    end
-    local result_rows = {}
-    for i = 1, a:size(1) do
-      local pieces = {}
-      for j = 1, a:size(2) do
-        pieces[j] = b:mul(a:get(i, j))
-      end
-      result_rows[i] = torch.cat(pieces, 2)
-    end
-    return torch.cat(result_rows, 1)
+  local rank = math.max(a:dim(), b:dim())
+  if rank == 0 then return a:mul(b) end
+  local ashape, bshape, result_shape = {}, {}, {}
+  local aoffset, boffset = rank - a:dim(), rank - b:dim()
+  for axis = 1, rank do
+    local asize = axis <= aoffset and 1 or a:size(axis - aoffset)
+    local bsize = axis <= boffset and 1 or b:size(axis - boffset)
+    ashape[2 * axis - 1] = asize
+    ashape[2 * axis] = 1
+    bshape[2 * axis - 1] = 1
+    bshape[2 * axis] = bsize
+    result_shape[axis] = asize * bsize
   end
-  error("numlua.linalg.kron requires both operands to have the same rank", 2)
+  return a:reshape(ashape):mul(b:reshape(bshape)):reshape(result_shape)
 end
 
 return linalg
