@@ -81,10 +81,12 @@
   top-level `add_newdoc`/`add_newdoc_ufunc`, and row-level complex savetxt fmt.
 - Add `numlua.warnings` module with filters/capture and testing helpers
   `assert_warns`/`assert_no_warnings`/`assert_array_compare`.
+- Reject complex `unwrap`, preserve integer dtypes for integer periods, add
+  `testing.suppress_warnings`, and top-level `byte_bounds`/`tracemalloc_domain`.
 
 ### Tests
 
-- 2026 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2031 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -129,7 +131,8 @@
   `test_complex_rejections2.lua` covers max/min/div rejection errors;
   `test_block_nd_compat_round3.lua` covers N-D block/einsum/bmat/asmatrix/disp/sctypes;
   `test_compat_round4.lua` covers constants/error objects/decorators/doc helpers/row fmt;
-  `test_warnings_testing_round5.lua` covers warnings/testing helpers.
+  `test_warnings_testing_round5.lua` covers warnings/testing helpers;
+  `test_unwrap_round6.lua` covers unwrap/suppress_warnings/aliases.
 
 ## [0.32.0] — 2026-12-26
 

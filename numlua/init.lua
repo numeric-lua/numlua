@@ -7176,6 +7176,9 @@ end
 -- float64; the default period is 2*pi and the default discont is period/2.
 function numlua.unwrap(t, discont, axis_value, period)
   t = shape_array_like(t, "unwrap")
+  if t.is_complex and t:is_complex() then
+    error("numlua.unwrap: complex inputs are not supported", 2)
+  end
   check_axis(axis_value, "unwrap")
   period = period == nil and (2 * math.pi) or period
   if type(period) ~= "number" or period ~= period or
@@ -7188,8 +7191,13 @@ function numlua.unwrap(t, discont, axis_value, period)
     error("numlua.unwrap: discont must be a finite non-negative number", 2)
   end
 
-  if not t:is_floating_point() then
-    t = t:to("float64")
+  local original_dtype = t:dtype()
+  local preserve_integer = not t:is_floating_point() and
+    period % 1 == 0
+  if preserve_integer and (original_dtype:match("^uint") or
+      original_dtype == "bool") then
+    error("numlua.unwrap: unsigned/bool inputs with an integer period are " ..
+      "not supported", 2)
   end
   local ndim = t:dim()
   if ndim == 0 then
@@ -7206,6 +7214,9 @@ function numlua.unwrap(t, discont, axis_value, period)
   if size <= 1 then
     return t:clone()
   end
+  if not t:is_floating_point() then
+    t = t:to("float64")
+  end
 
   local difference = numlua.diff(t, 1, axis)
   local half = period / 2
@@ -7219,6 +7230,9 @@ function numlua.unwrap(t, discont, axis_value, period)
   local cumulative = numlua.cumsum(correction, axis)
   local result = t:clone()
   result:narrow(axis, 2, size - 1):add_(cumulative)
+  if preserve_integer then
+    return result:to(original_dtype)
+  end
   return result
 end
 
@@ -24863,6 +24877,21 @@ function numlua.testing.assert_array_compare(comparison, actual, desired,
   end
   return true
 end
+
+function numlua.testing.suppress_warnings(callback, ...)
+  if type(callback) ~= "function" then
+    error("numlua.testing.suppress_warnings: callback must be a function", 2)
+  end
+  local arguments = { ... }
+  local count = select("#", ...)
+  return numlua.warnings.catch_warnings(function()
+    numlua.warnings.simplefilter("ignore")
+    return callback(unpack(arguments, 1, count))
+  end)
+end
+
+numlua.byte_bounds = numlua.lib.array_utils.byte_bounds
+numlua.tracemalloc_domain = numlua.lib.tracemalloc_domain
 
 numlua.sctypes = {
   int = {

@@ -3494,6 +3494,12 @@ Execute `callback(...)` while recording warnings from `numlua.warnings`.
 `assert_no_warnings` fails if any warning is emitted and returns the callback
 results.
 
+### `numlua.testing.suppress_warnings(callback, ...)`
+
+Runs `callback(...)` under a scoped warnings filter that ignores all warnings,
+restores the previous filter stack afterward, and returns the callback results.
+Errors raised by the callback propagate after filters are restored.
+
 ### `numlua.testing.assert_array_compare(comparison, actual, desired[, options])`
 
 Compares same-shape arrays elementwise with `comparison(left, right)` (scalar
@@ -3524,6 +3530,8 @@ with an ULP error when violated and returning `true` otherwise.
   `float`, `complex`, `others`).
 - `numlua.bmat`, `numlua.mat`, `numlua.asmatrix` provide matrix/block-matrix
   construction helpers documented with `block` above.
+- Top-level `numlua.byte_bounds(t)` and `numlua.tracemalloc_domain` mirror the
+  `numlua.lib.array_utils` and `numlua.lib` metadata helpers.
 - NumPy constants and sentinels are exposed as `Inf`/`Infinity`/`infty`/`PINF`,
   `NINF`, `NAN`/`NaN`/`nan`, `PZERO`, `NZERO`, and `newaxis`.
 - `numlua.geterrobj()`/`numlua.seterrobj(obj)` expose the legacy
@@ -3633,8 +3641,10 @@ dtype, or backend constraints are forwarded as-is.
   `left`/`right`/`period` are positional scalars and default to the first/last
   `fp` value and no wrapping.
 - `unwrap` takes `discont`, `axis`, and `period` positionally (NumPy exposes
-  `discont`/`axis`/`period` as keywords), promotes integer input to `float64`,
-  and returns independent storage.
+  `discont`/`axis`/`period` as keywords), rejects complex input, preserves
+  integer dtypes when `period` is integer-valued (unsigned/bool inputs with
+  integer period are rejected), promotes to `float64` for floating periods, and
+  returns independent storage.
 - `average` accepts no weights, 1-D weights along one axis, or full-shape
   weights; a zero weighted sum raises an error.
 - `nanargmin`/`nanargmax` ignore NaNs and raise on all-NaN slices.

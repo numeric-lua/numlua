@@ -396,6 +396,8 @@ local caught = numlua.warnings.catch_warnings(function()
   numlua.warnings.warn("example warning")
 end, { record = true })
 print("warnings captured: " .. tostring(#caught))
+print("unwrap int: " .. tostring(numlua.unwrap(
+  numlua.array({ 0, 1, 2, -1, 0 }, { dtype = "int32" }), nil, nil, 4):dtype()))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(
