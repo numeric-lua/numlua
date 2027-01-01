@@ -403,6 +403,8 @@ local permed = numlua.random.default_rng(7):permuted(
 print("permuted sum: " .. tostring(permed:sum():item()))
 print("tobytes complex: " .. tostring(#numlua.tobytes(spectrum):sub(1, 1)))
 print("seed seq: " .. tostring(numlua.random.SeedSequence(1):generate_state(2):dtype()))
+print("complex eigvals: " .. tostring(numlua.linalg.eigvals(
+  numlua.array({ { 2, 0 }, { 0, 3 } }, { dtype = "complex128" })):dtype()))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

@@ -527,10 +527,23 @@ end
 -- raw binary array I/O (NumPy fromfile/tofile)
 -- ---------------------------------------------------------------------------
 
+local COMPLEX_IO_DTYPES = {
+  complex64 = { name = "complex64", descr = "<c8", size = 8 },
+  complex128 = { name = "complex128", descr = "<c16", size = 16 },
+}
+local COMPLEX_IO_BY_NAME = {
+  complex64 = COMPLEX_IO_DTYPES.complex64,
+  complex128 = COMPLEX_IO_DTYPES.complex128,
+  ["<c8"] = COMPLEX_IO_DTYPES.complex64,
+  ["<c16"] = COMPLEX_IO_DTYPES.complex128,
+}
 local IO_DTYPE_BY_NAME = {}
 for _, info in pairs(DTYPES) do
   IO_DTYPE_BY_NAME[info.name] = info
   IO_DTYPE_BY_NAME[info.descr] = info
+end
+for name, info in pairs(COMPLEX_IO_BY_NAME) do
+  IO_DTYPE_BY_NAME[name] = info
 end
 
 local function io_dtype(value, name, default_id)
@@ -546,11 +559,14 @@ local function io_dtype(value, name, default_id)
   end
   if info == nil then
     error(string.format(
-      "numlua.%s: unsupported dtype %s (supported: %s)", name,
+      "numlua.%s: unsupported dtype %s (supported: %s, complex64, " ..
+      "complex128)", name,
       type(value) == "string" and ("'" .. value .. "'") or tostring(value),
       SUPPORTED_NAMES), 3)
   end
-  return { name = info.name, size = LOAD_DTYPES[info.descr].size }
+  local size = info.size
+  if size == nil then size = LOAD_DTYPES[info.descr].size end
+  return { name = info.name, size = size }
 end
 
 local function io_options(options, name, allowed)
@@ -609,7 +625,83 @@ end
 -- Parse one numeric or boolean text field.  NumPy's text readers accept nan
 -- and infinity spellings for floating dtypes; integer tokens truncate toward
 -- zero, matching numlua's other integer casts, and reject non-finite values.
+local function parse_complex_text_value(token, name, label)
+  local body = token:gsub("%s+", "")
+  if body == "" then
+    error(string.format(
+      "numlua.%s: cannot parse text value %q as complex in %s", name, token,
+      text_label(label)), 3)
+  end
+  if body:sub(1, 1) == "(" and body:sub(-1) == ")" then
+    body = body:sub(2, -2)
+  end
+  local lower = body:lower()
+  if lower == "j" or lower == "+j" then return { 0, 1 } end
+  if lower == "-j" then return { 0, -1 } end
+  local last = body:sub(-1)
+  local function component(text)
+    local lower_text = text:lower()
+    if lower_text == "nan" or lower_text == "+nan" or
+        lower_text == "-nan" then return 0 / 0 end
+    if lower_text == "inf" or lower_text == "+inf" or
+        lower_text == "infinity" or lower_text == "+infinity" then
+      return math.huge
+    end
+    if lower_text == "-inf" or lower_text == "-infinity" then
+      return -math.huge
+    end
+    return tonumber(text)
+  end
+  if last ~= "j" and last ~= "J" then
+    local real = component(body)
+    if real == nil then
+      error(string.format(
+        "numlua.%s: cannot parse text value %q as complex in %s", name, token,
+        text_label(label)), 3)
+    end
+    return { real, 0 }
+  end
+  local core = body:sub(1, -2)
+  if core == "" or core == "+" then return { 0, 1 } end
+  if core == "-" then return { 0, -1 } end
+  local split
+  for position = #core, 2, -1 do
+    local char = core:sub(position, position)
+    if char == "+" or char == "-" then
+      local previous = core:sub(position - 1, position - 1)
+      if previous ~= "e" and previous ~= "E" then
+        split = position
+        break
+      end
+    end
+  end
+  if split == nil then
+    local imaginary = component(core)
+    if imaginary == nil then
+      error(string.format(
+        "numlua.%s: cannot parse text value %q as complex in %s", name, token,
+        text_label(label)), 3)
+    end
+    return { 0, imaginary }
+  end
+  local real = component(core:sub(1, split - 1))
+  local imaginary_text = core:sub(split)
+  local imaginary
+  if imaginary_text == "+" then imaginary = 1
+  elseif imaginary_text == "-" then imaginary = -1
+  else imaginary = component(imaginary_text) end
+  if real == nil or imaginary == nil then
+    error(string.format(
+      "numlua.%s: cannot parse text value %q as complex in %s", name, token,
+      text_label(label)), 3)
+  end
+  return { real, imaginary }
+end
+
 local function parse_text_value(token, info, name, label)
+  if info.name == "complex64" or info.name == "complex128" then
+    return parse_complex_text_value(token, name, label)
+  end
   local lower = token:lower()
   if info.name == "bool" then
     if lower == "true" or token == "1" then return true end
@@ -686,6 +778,17 @@ local function read_text_data(handle, info, sep, count, name, label)
   local fields = split_text_fields(data, sep, name, label)
   local limit = count < 0 and #fields or math.min(count, #fields)
   local values = {}
+  if info.name == "complex64" or info.name == "complex128" then
+    local real_values, imag_values = {}, {}
+    for index = 1, limit do
+      local pair = parse_text_value(fields[index], info, name, label)
+      real_values[index], imag_values[index] = pair[1], pair[2]
+    end
+    local real_dtype = info.name == "complex64" and "float32" or "float64"
+    return torch.complex(
+      torch.tensor(real_values, { dtype = real_dtype }),
+      torch.tensor(imag_values, { dtype = real_dtype }))
+  end
   for index = 1, limit do
     values[index] = parse_text_value(fields[index], info, name, label)
   end
@@ -696,6 +799,23 @@ local function read_text_data(handle, info, sep, count, name, label)
 end
 
 local function format_text_value(value, info, format, name)
+  if info.name == "complex64" or info.name == "complex128" then
+    local real = rawget(value, "real") or value[1]
+    local imag = rawget(value, "imag") or value[2]
+    local pattern = format or TEXT_FORMATS[
+      info.name == "complex64" and "float32" or "float64"]
+    local function format_part(component)
+      local ok, out = pcall(string.format, pattern, component)
+      if not ok then
+        error("numlua." .. name .. ": invalid text format '" .. pattern ..
+          "': " .. tostring(out), 3)
+      end
+      return out
+    end
+    local result = "(" .. format_part(real) .. "+" .. format_part(imag) ..
+      "j)"
+    return (result:gsub("%+%-", "-"))
+  end
   if info.name == "bool" and format == nil then
     return value and "True" or "False"
   end
@@ -908,10 +1028,11 @@ function npy.tofile(target, tensor, options)
   end
 
   local info = DTYPES[tensor:dtype_id()]
+  if info == nil then info = COMPLEX_IO_DTYPES[tensor:dtype()] end
   if info == nil then
     error(string.format(
-      "numlua.tofile: unsupported dtype '%s' (supported: %s)",
-      tensor:dtype(), SUPPORTED_NAMES), 2)
+      "numlua.tofile: unsupported dtype '%s' (supported: %s, complex64, " ..
+      "complex128)", tensor:dtype(), SUPPORTED_NAMES), 2)
   end
 
   local handle, owns_handle = target, false

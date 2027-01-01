@@ -144,7 +144,7 @@ test("raw I/O validates options, dtypes, and targets", function()
   assert_true(numlua.tofile(path, values))
 
   assert_error(function()
-    numlua.fromfile(path, { dtype = "complex64" })
+    numlua.fromfile(path, { dtype = "complex256" })
   end, "unsupported dtype")
   assert_error(function() numlua.fromfile(path, { count = -2 }) end,
     "count must be an integer >= -1")

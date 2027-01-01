@@ -88,10 +88,12 @@
   dtype/out options.
 - Extend `tobytes` to int64/float16/complex dtypes; add `SeedSequence`, bit
   generator constructors, and synchronized `Generator.bit_generator`.
+- Support complex `linalg.eig`/`eigvals`, complex raw/text `fromfile`/`tofile`,
+  and reject complex `isposinf`/`isneginf`.
 
 ### Tests
 
-- 2041 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2046 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -139,7 +141,8 @@
   `test_warnings_testing_round5.lua` covers warnings/testing helpers;
   `test_unwrap_round6.lua` covers unwrap/suppress_warnings/aliases;
   `test_buffer_random_round7.lua` covers buffer dtypes/Generator helpers;
-  `test_tobytes_random_round8.lua` covers tobytes/SeedSequence/bit generators.
+  `test_tobytes_random_round8.lua` covers tobytes/SeedSequence/bit generators;
+  `test_eig_rawio_round9.lua` covers complex eig/fromfile/tofile/rejections.
 
 ## [0.32.0] — 2026-12-26
 

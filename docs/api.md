@@ -1530,7 +1530,8 @@ conversions (`degrees`/`radians`/`deg2rad`/`rad2deg`). Real-only helpers
 reject complex tensors with explicit errors instead of silently discarding the
 imaginary part; this covers `modf`, `frexp`, `ldexp`, `copysign`, `heaviside`,
 `signbit`, `i0`, `fabs`, `hypot`, `logaddexp`/`logaddexp2`, `fmod`,
-`maximum`/`minimum`, `fmax`/`fmin`, `remainder`/`divmod`/`floor_divide`.
+`maximum`/`minimum`, `fmax`/`fmin`, `remainder`/`divmod`/`floor_divide`,
+`isposinf`/`isneginf`.
 `abs`/`absolute` remain complex-aware.
 
 All elementwise functions return a luatorch tensor and leave their inputs
@@ -1829,9 +1830,9 @@ local q, r = la.qr(a)
 | `numlua.linalg.sqrtm(t)` | tensor/table/number; principal square root (batched; eig-based real, Newton complex) |
 | `numlua.linalg.vector_norm(t[, ord[, axis[, keepdims]]])` | tensor/table/number; vector norm wrapper |
 | `numlua.linalg.cholesky(t)` (tensor/table/number) | lower Cholesky factor (batched) |
-| `numlua.linalg.eigvals(t)` (tensor/table/number) | general real-matrix eigenvalues as complex tensors (batched) |
+| `numlua.linalg.eigvals(t)` (tensor/table/number) | general real/complex-matrix eigenvalues as complex tensors (batched) |
 | `numlua.linalg.eigh(t)` (tensor/table/number) | symmetric eigenvalues/eigenvectors (batched) |
-| `numlua.linalg.eig(t)` (tensor/table/number) | general real-matrix eigenvalues/eigenvectors as complex tensors (batched) |
+| `numlua.linalg.eig(t)` (tensor/table/number) | general real/complex-matrix eigenvalues/eigenvectors as complex tensors (batched) |
 | `numlua.linalg.eigvalsh(t)` (tensor/table/number) | symmetric eigenvalues only (batched) |
 | `numlua.linalg.matrix_power(t, n)` | tensor/table/number; integer matrix power (batched) |
 | `numlua.linalg.cond(t[, p])` | tensor/table/number; condition number (2/-2/1/inf/fro), batched |
@@ -1864,9 +1865,11 @@ matrix/right-hand-side pairs use `numlua.result_type` first (and then `float64`
 when the common dtype is neither floating nor complex). Singular systems and shape errors are reported by luatorch/ATen; the
 facade adds clear errors for non-tensors, non-square inverses/determinants,
 zero dimensions, and mismatched `solve` shapes. `eig` and `eigvals` operate on
-real square matrices (batched), promote non-floating dtypes to `float64`, and
-return luatorch complex tensors; eigenvectors are columns of the returned
-complex matrix.
+real and complex square matrices (batched), promote non-floating real dtypes to
+`float64`, preserve `complex64`/`complex128` for complex inputs, and return
+luatorch complex tensors; eigenvectors are columns of the returned complex
+matrix. Complex inputs use shifted QR iterations with inverse-iteration
+eigenvectors.
 
 Additional matrix helpers:
 
@@ -2914,8 +2917,9 @@ shape metadata: pass the matching `dtype` option. Options:
 | `sep` | `""` | `""` reads raw little-endian bytes; a non-empty string reads text |
 | `like` | none | accepted for NumPy compatibility; must be a table or nil |
 
-The supported dtypes are the same as `save`: `float16`, `float32`, `float64`,
-`int8`, `int16`, `int32`, `int64`, `uint8`, and `bool`.
+The supported dtypes are the same as `save` plus `complex64` and `complex128`:
+`float16`, `float32`, `float64`, `int8`, `int16`, `int32`, `int64`, `uint8`,
+`bool`, `complex64`, and `complex128`.
 
 With the default binary `sep = ""`, `fromfile` consumes exactly
 `offset + count * itemsize` bytes from a caller-owned handle (or to the end
@@ -2931,9 +2935,11 @@ any other separator is matched literally, with surrounding whitespace trimmed
 from each field. `count` limits how many fields are parsed (extra data is
 ignored, and fewer fields than `count` is not an error). Text mode reads to EOF
 even when `count` is given, so a caller-owned handle ends at EOF. Floating
-dtypes accept `nan`, `inf`, `-inf`, and `infinity` spellings; integers
+dtypes accept `nan`, `inf`, `-inf`, and `infinity` spellings; complex dtypes
+parse NumPy-style `(real+imagj)`/`real±imagj` tokens; integers
 truncate toward zero and reject non-finite values; `bool` accepts
-`True`/`False` (case-insensitive) and `1`/`0`. Empty interior fields, invalid
+`True`/`False` (case-insensitive) and `1`/`0`. `tofile` text mode writes
+complex values as `(real+imagj)` using `format` for each component. Empty interior fields, invalid
 tokens, and unsupported dtypes raise a `numlua.fromfile:` error. Text files
 still carry no shape or dtype metadata.
 
@@ -3834,7 +3840,7 @@ dtype, or backend constraints are forwarded as-is.
   rule; `allclose`, `array_equal`, and `array_equiv` return Lua booleans rather
   than tensors.
 - `fromfile`/`tofile` default to binary (`sep = ""`) and carry no shape/dtype
-  metadata. A non-empty `sep` selects simple numeric text mode, not
+  metadata; both binary and text modes support `complex64`/`complex128`. A non-empty `sep` selects simple numeric text mode, not
   `loadtxt`/`savetxt`: text mode has no headers, comments, quoting, or column
   selection, and it reads a caller-owned handle to EOF. `fromfile` defaults to
   `float64`, so pass the dtype written by `tofile`. Use `.npy` for

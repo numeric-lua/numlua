@@ -136,8 +136,13 @@ local UNARY_METHODS = {
 local function unary(value, name)
   local method = UNARY_METHODS[name]
   local function apply(tensor)
-    if name == "sign" and tensor.is_complex and tensor:is_complex() then
-      return tensor:sgn()
+    if tensor.is_complex and tensor:is_complex() then
+      if name == "isposinf" or name == "isneginf" then
+        error("numlua." .. name .. ": complex inputs are not supported", 3)
+      end
+      if name == "sign" then
+        return tensor:sgn()
+      end
     end
     return tensor[method](tensor)
   end

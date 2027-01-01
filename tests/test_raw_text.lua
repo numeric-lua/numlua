@@ -191,7 +191,7 @@ test("text mode validates options, formats, and write failures", function()
     numlua.tofile(path, values, { nope = true })
   end, "unknown option")
   assert_error(function()
-    numlua.fromfile(path, { sep = ",", dtype = "complex64" })
+    numlua.fromfile(path, { sep = ",", dtype = "complex256" })
   end, "unsupported dtype")
 
   local readonly = assert(io.open(path, "rb"))

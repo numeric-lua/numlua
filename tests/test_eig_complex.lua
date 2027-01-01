@@ -40,9 +40,12 @@ test("linalg.eig returns complex eigenvalues and eigenvectors", function()
     la.eig(numlua.array({ { 1, 2, 3 }, { 4, 5, 6 } },
       { dtype = "float64" }))
   end, "square")
-  assert_error(function()
-    la.eig(la.eig(rotation))
-  end, "real tensor")
+  local complex_matrix = numlua.array({ { 2, 0 }, { 0, 4 } },
+    { dtype = "complex128" })
+  local cv, cw = la.eig(complex_matrix)
+  assert_shape(cv, { 2 })
+  assert_shape(cw, { 2, 2 })
+  assert_true(cv:is_complex())
 end)
 
 test("linalg.eigvals returns complex eigenvalues with promotion", function()

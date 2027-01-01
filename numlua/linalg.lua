@@ -728,6 +728,346 @@ function linalg.cholesky(t)
   return working_float(square(t, "cholesky")):cholesky()
 end
 
+local function complex_qr_eig(input, want_vectors)
+  local ndim = input:dim()
+  if ndim < 2 or input:size(ndim - 1) ~= input:size(ndim) then
+    error("numlua.linalg.eig expects square matrices", 2)
+  end
+  local function one(matrix)
+    local n = matrix:size(1)
+    local real_in, imag_in = matrix:real():totable(), matrix:imag():totable()
+    local ar, ai = {}, {}
+    for i = 1, n do
+      ar[i], ai[i] = {}, {}
+      for j = 1, n do
+        ar[i][j], ai[i][j] = real_in[i][j], imag_in[i][j]
+      end
+    end
+    local orig_ar, orig_ai = {}, {}
+    for i = 1, n do
+      orig_ar[i], orig_ai[i] = {}, {}
+      for j = 1, n do
+        orig_ar[i][j], orig_ai[i][j] = ar[i][j], ai[i][j]
+      end
+    end
+    local vr, vi = {}, {}
+    for i = 1, n do
+      vr[i], vi[i] = {}, {}
+      for j = 1, n do
+        vr[i][j] = i == j and 1 or 0
+        vi[i][j] = 0
+      end
+    end
+    local function cmul(ar1, ai1, ar2, ai2)
+      return ar1 * ar2 - ai1 * ai2, ar1 * ai2 + ai1 * ar2
+    end
+    local function cdiv(ar1, ai1, ar2, ai2)
+      local denom = ar2 * ar2 + ai2 * ai2
+      return (ar1 * ar2 + ai1 * ai2) / denom,
+        (ai1 * ar2 - ar1 * ai2) / denom
+    end
+    local function cabs(ar1, ai1)
+      return math.sqrt(ar1 * ar1 + ai1 * ai1)
+    end
+    local function csqrt(ar1, ai1)
+      local magnitude = cabs(ar1, ai1)
+      if magnitude == 0 then return 0, 0 end
+      local real_part = math.sqrt((magnitude + ar1) / 2)
+      local imag_part = math.sqrt((magnitude - ar1) / 2)
+      if ai1 < 0 then imag_part = -imag_part end
+      return real_part, imag_part
+    end
+    local scale = 0
+    for i = 1, n do
+      for j = 1, n do
+        local value = cabs(ar[i][j], ai[i][j])
+        if value > scale then scale = value end
+      end
+    end
+    if scale == 0 then scale = 1 end
+    local tolerance = matrix:dtype() == "complex64" and 1e-5 or 1e-12
+    local max_iterations = math.max(1000, 500 * n)
+    for _ = 1, max_iterations do
+      local below = 0
+      for i = 2, n do
+        for j = 1, i - 1 do
+          local value = cabs(ar[i][j], ai[i][j])
+          if value > below then below = value end
+        end
+      end
+      if below <= tolerance * scale then break end
+      local shift_real, shift_imag
+      if n == 1 then
+        shift_real, shift_imag = ar[1][1], ai[1][1]
+      else
+        local a_r, a_i = ar[n - 1][n - 1], ai[n - 1][n - 1]
+        local b_r, b_i = ar[n - 1][n], ai[n - 1][n]
+        local c_r, c_i = ar[n][n - 1], ai[n][n - 1]
+        local d_r, d_i = ar[n][n], ai[n][n]
+        local diff_r, diff_i = a_r - d_r, a_i - d_i
+        local diff2_r, diff2_i = cmul(diff_r, diff_i, diff_r, diff_i)
+        local bc_r, bc_i = cmul(b_r, b_i, c_r, c_i)
+        local disc_r, disc_i = diff2_r + 4 * bc_r, diff2_i + 4 * bc_i
+        local sqrt_r, sqrt_i = csqrt(disc_r, disc_i)
+        local tr_r, tr_i = a_r + d_r, a_i + d_i
+        local l1_r, l1_i = (tr_r + sqrt_r) / 2, (tr_i + sqrt_i) / 2
+        local l2_r, l2_i = (tr_r - sqrt_r) / 2, (tr_i - sqrt_i) / 2
+        local d1 = cabs(l1_r - d_r, l1_i - d_i)
+        local d2 = cabs(l2_r - d_r, l2_i - d_i)
+        if d1 <= d2 then shift_real, shift_imag = l1_r, l1_i
+        else shift_real, shift_imag = l2_r, l2_i end
+      end
+      -- Orthonormal basis of (A - shift I) by modified Gram-Schmidt.
+      local qr_r, qr_i = {}, {}
+      for row = 1, n do qr_r[row], qr_i[row] = {}, {} end
+      for column = 1, n do
+        local v_r, v_i = {}, {}
+        for row = 1, n do
+          v_r[row] = ar[row][column]
+          v_i[row] = ai[row][column]
+          if row == column then
+            v_r[row] = v_r[row] - shift_real
+            v_i[row] = v_i[row] - shift_imag
+          end
+        end
+        for _ = 1, 2 do
+          for previous = 1, column - 1 do
+            local dot_r, dot_i = 0, 0
+            for row = 1, n do
+              local cr, ci = cmul(qr_r[row][previous],
+                -qr_i[row][previous], v_r[row], v_i[row])
+              dot_r, dot_i = dot_r + cr, dot_i + ci
+            end
+            for row = 1, n do
+              local pr, pi = cmul(qr_r[row][previous],
+                qr_i[row][previous], dot_r, dot_i)
+              v_r[row], v_i[row] = v_r[row] - pr, v_i[row] - pi
+            end
+          end
+        end
+        local norm = 0
+        for row = 1, n do
+          norm = norm + v_r[row] * v_r[row] + v_i[row] * v_i[row]
+        end
+        norm = math.sqrt(norm)
+        if norm <= 1e-14 then
+          for basis = 1, n do
+            local w_r, w_i = {}, {}
+            for row = 1, n do
+              w_r[row] = row == basis and 1 or 0
+              w_i[row] = 0
+            end
+            for previous = 1, column - 1 do
+              local dot_r, dot_i = 0, 0
+              for row = 1, n do
+                local cr, ci = cmul(qr_r[row][previous],
+                  -qr_i[row][previous], w_r[row], w_i[row])
+                dot_r, dot_i = dot_r + cr, dot_i + ci
+              end
+              for row = 1, n do
+                local pr, pi = cmul(qr_r[row][previous],
+                  qr_i[row][previous], dot_r, dot_i)
+                w_r[row], w_i[row] = w_r[row] - pr, w_i[row] - pi
+              end
+            end
+            local candidate = 0
+            for row = 1, n do
+              candidate = candidate + w_r[row] * w_r[row] +
+                w_i[row] * w_i[row]
+            end
+            if candidate > 1e-24 then
+              v_r, v_i = w_r, w_i
+              norm = math.sqrt(candidate)
+              break
+            end
+          end
+        end
+        if norm <= 1e-14 then norm = 1 end
+        for row = 1, n do
+          qr_r[row][column] = v_r[row] / norm
+          qr_i[row][column] = v_i[row] / norm
+        end
+      end
+      -- A_new = Q^H A Q, computed directly to preserve similarity.
+      local temp_r, temp_i = {}, {}
+      for row = 1, n do
+        temp_r[row], temp_i[row] = {}, {}
+        for column = 1, n do
+          local sr, si = 0, 0
+          for k = 1, n do
+            local pr, pi = cmul(ar[row][k], ai[row][k],
+              qr_r[k][column], qr_i[k][column])
+            sr, si = sr + pr, si + pi
+          end
+          temp_r[row][column], temp_i[row][column] = sr, si
+        end
+      end
+      local new_r, new_i = {}, {}
+      for row = 1, n do
+        new_r[row], new_i[row] = {}, {}
+        for column = 1, n do
+          local sr, si = 0, 0
+          for k = 1, n do
+            local pr, pi = cmul(qr_r[k][row], -qr_i[k][row],
+              temp_r[k][column], temp_i[k][column])
+            sr, si = sr + pr, si + pi
+          end
+          new_r[row][column], new_i[row][column] = sr, si
+        end
+      end
+      ar, ai = new_r, new_i
+      -- V = V Q
+      local new_vr, new_vi = {}, {}
+      for row = 1, n do
+        new_vr[row], new_vi[row] = {}, {}
+        for column = 1, n do
+          local sr, si = 0, 0
+          for k = 1, n do
+            local pr, pi = cmul(vr[row][k], vi[row][k],
+              qr_r[k][column], qr_i[k][column])
+            sr, si = sr + pr, si + pi
+          end
+          new_vr[row][column], new_vi[row][column] = sr, si
+        end
+      end
+      vr, vi = new_vr, new_vi
+    end
+    local order = {}
+    for index = 1, n do order[index] = index end
+    table.sort(order, function(left, right)
+      if ar[left][left] == ar[right][right] then
+        if ai[left][left] == ai[right][right] then return left < right end
+        return ai[left][left] < ai[right][right]
+      end
+      return ar[left][left] < ar[right][right]
+    end)
+    local value_real, value_imag = {}, {}
+    for index = 1, n do
+      local source = order[index]
+      value_real[index], value_imag[index] = ar[source][source],
+        ai[source][source]
+    end
+    local dtype = matrix:dtype() == "complex64" and "complex64" or
+      "complex128"
+    local real_dtype = dtype == "complex64" and "float32" or "float64"
+    local result_values = torch.complex(
+      torch.tensor(value_real, { dtype = real_dtype }),
+      torch.tensor(value_imag, { dtype = real_dtype }))
+    if not want_vectors then return result_values end
+    local function solve_system(matrix_r, matrix_i, rhs_r, rhs_i)
+      local m_r, m_i = {}, {}
+      for row = 1, n do
+        m_r[row], m_i[row] = {}, {}
+        for column = 1, n do
+          m_r[row][column] = matrix_r[row][column]
+          m_i[row][column] = matrix_i[row][column]
+        end
+      end
+      local x_r, x_i = {}, {}
+      for row = 1, n do x_r[row], x_i[row] = rhs_r[row], rhs_i[row] end
+      for column = 1, n do
+        local pivot, pivot_magnitude = column, -1
+        for row = column, n do
+          local magnitude = cabs(m_r[row][column], m_i[row][column])
+          if magnitude > pivot_magnitude then
+            pivot, pivot_magnitude = row, magnitude
+          end
+        end
+        if pivot_magnitude <= 1e-300 then return nil end
+        if pivot ~= column then
+          m_r[column], m_r[pivot] = m_r[pivot], m_r[column]
+          m_i[column], m_i[pivot] = m_i[pivot], m_i[column]
+          x_r[column], x_r[pivot] = x_r[pivot], x_r[column]
+          x_i[column], x_i[pivot] = x_i[pivot], x_i[column]
+        end
+        for row = column + 1, n do
+          local fr, fi = cdiv(m_r[row][column], m_i[row][column],
+            m_r[column][column], m_i[column][column])
+          for k = column + 1, n do
+            local pr, pi = cmul(fr, fi, m_r[column][k], m_i[column][k])
+            m_r[row][k], m_i[row][k] = m_r[row][k] - pr, m_i[row][k] - pi
+          end
+          m_r[row][column], m_i[row][column] = 0, 0
+          local br, bi = cmul(fr, fi, x_r[column], x_i[column])
+          x_r[row], x_i[row] = x_r[row] - br, x_i[row] - bi
+        end
+      end
+      for row = n, 1, -1 do
+        local sr, si = x_r[row], x_i[row]
+        for k = row + 1, n do
+          local pr, pi = cmul(m_r[row][k], m_i[row][k], x_r[k], x_i[k])
+          sr, si = sr - pr, si - pi
+        end
+        x_r[row], x_i[row] = cdiv(sr, si, m_r[row][row], m_i[row][row])
+      end
+      return x_r, x_i
+    end
+    local vector_real, vector_imag = {}, {}
+    for index = 1, n do
+      local lambda_real, lambda_imag = value_real[index], value_imag[index]
+      local vec_r, vec_i = {}, {}
+      for row = 1, n do vec_r[row], vec_i[row] = 1, (row % 2) * 0.5 end
+      local perturb = tolerance * scale
+      for _ = 1, 4 do
+        local shifted_r, shifted_i = {}, {}
+        for row = 1, n do
+          shifted_r[row], shifted_i[row] = {}, {}
+          for column = 1, n do
+            shifted_r[row][column] = orig_ar[row][column]
+            shifted_i[row][column] = orig_ai[row][column]
+            if row == column then
+              shifted_r[row][column] = shifted_r[row][column] -
+                lambda_real + perturb
+              shifted_i[row][column] = shifted_i[row][column] - lambda_imag
+            end
+          end
+        end
+        local solved_r, solved_i = solve_system(shifted_r, shifted_i,
+          vec_r, vec_i)
+        if solved_r == nil then break end
+        vec_r, vec_i = solved_r, solved_i
+        local norm = 0
+        for row = 1, n do norm = norm + vec_r[row] * vec_r[row] +
+          vec_i[row] * vec_i[row] end
+        norm = math.sqrt(norm)
+        if norm == 0 then norm = 1 end
+        for row = 1, n do vec_r[row], vec_i[row] = vec_r[row] / norm,
+          vec_i[row] / norm end
+      end
+      for row = 1, n do
+        vector_real[row] = vector_real[row] or {}
+        vector_imag[row] = vector_imag[row] or {}
+        vector_real[row][index] = vec_r[row]
+        vector_imag[row][index] = vec_i[row]
+      end
+    end
+    local result_vectors = torch.complex(
+      torch.tensor(vector_real, { dtype = real_dtype }),
+      torch.tensor(vector_imag, { dtype = real_dtype }))
+    return result_values, result_vectors
+  end
+  if ndim > 2 then
+    local count = batch_count(input)
+    local size = input:size(ndim)
+    local flat = input:reshape(count, size, size)
+    local value_list, vector_list = {}, {}
+    for index = 1, count do
+      local v, w = one(flat:select(1, index))
+      value_list[index] = v
+      if want_vectors then vector_list[index] = w end
+    end
+    local value_shape = batch_shape(input)
+    value_shape[#value_shape + 1] = size
+    local result = torch.stack(value_list, 1):reshape(value_shape)
+    if not want_vectors then return result end
+    local vector_shape = batch_shape(input)
+    vector_shape[#vector_shape + 1] = size
+    vector_shape[#vector_shape + 1] = size
+    return result, torch.stack(vector_list, 1):reshape(vector_shape)
+  end
+  return one(input)
+end
+
 local function complex_jacobi_eigh(input, want_vectors)
   local ndim = input:dim()
   if ndim < 2 or input:size(ndim - 1) ~= input:size(ndim) then
@@ -932,7 +1272,7 @@ end
 function linalg.eig(t)
   local input = array_input(t, "eig")
   if input.is_complex and input:is_complex() then
-    error("numlua.linalg.eig expects a real tensor", 2)
+    return complex_qr_eig(square(input, "eig"), true)
   end
   input = working_float(square(input, "eig"))
   local values, vectors = torch.linalg.eig(input)
@@ -942,7 +1282,7 @@ end
 function linalg.eigvals(t)
   local input = array_input(t, "eigvals")
   if input.is_complex and input:is_complex() then
-    error("numlua.linalg.eigvals expects a real tensor", 2)
+    return complex_qr_eig(square(input, "eigvals"), false)
   end
   input = working_float(square(input, "eigvals"))
   return eig_pair_to_complex(torch.linalg.eigvals(input))
