@@ -398,6 +398,9 @@ end, { record = true })
 print("warnings captured: " .. tostring(#caught))
 print("unwrap int: " .. tostring(numlua.unwrap(
   numlua.array({ 0, 1, 2, -1, 0 }, { dtype = "int32" }), nil, nil, 4):dtype()))
+local permed = numlua.random.default_rng(7):permuted(
+  numlua.array({ 1, 2, 3, 4 }, { dtype = "int64" }))
+print("permuted sum: " .. tostring(permed:sum():item()))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

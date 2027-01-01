@@ -25,6 +25,6 @@ test("frombuffer accepts <f4 and <f8", function()
 end)
 
 test("frombuffer validates aliases", function()
-  assert_error(function() numlua.frombuffer("\1", "<i8") end, "supported")
+  assert_error(function() numlua.frombuffer("\1", "<u2") end, "supported")
   assert_error(function() numlua.frombuffer("\1", "|u1", 2) end, "exceed")
 end)

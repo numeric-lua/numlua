@@ -2745,7 +2745,7 @@ uses `gamma(df/2, 2)`. `standard_exponential` is `exponential(1)`.
 Creates an independent Generator backed by the internal xorshift32 state.
 `seed` may be an integer, another Generator (returned unchanged), or `nil`
 (copies the current global PRNG state without disturbing it). Methods use Lua
-colon syntax: `rng:random(size)` (and `random_sample`/`ranf`/`sample`),
+colon syntax: `rng:random(size[, dtype[, out]])` (and `random_sample`/`ranf`/`sample`),
 `rng:uniform(low, high, size)`, `rng:integers(low[, high[, size[, endpoint[,
 dtype]]]])`, `rng:bytes(length)`, `rng:normal(loc, scale, size)`,
 `rng:standard_normal(size)`, `rng:exponential(scale, size)`,
@@ -2753,7 +2753,8 @@ dtype]]]])`, `rng:bytes(length)`, `rng:normal(loc, scale, size)`,
 `rng:gamma(shape, scale, size)`, `rng:beta(alpha, beta, size)`,
 `rng:geometric(probability, size)`, `rng:choice(source[, size[, replace[,
 probabilities]]])`, `rng:shuffle(t[, axis])`,
-`rng:permutation(source[, axis])`, `rng:get_state()`, `rng:set_state(state)`, and
+`rng:permutation(source[, axis])`, `rng:permuted(x[, axis[, out]])`,
+`rng:spawn(n_children)`, `rng:get_state()`, `rng:set_state(state)`, and
 `rng:seed(seed)`. It also exposes the remaining distribution wrappers:
 `standard_gamma`, `chisquare`, `standard_exponential`, `logistic`, `laplace`,
 `rayleigh`, `gumbel`, `standard_cauchy`, `standard_t`, `f`, `pareto`, `weibull`,
@@ -2761,8 +2762,10 @@ probabilities]]])`, `rng:shuffle(t[, axis])`,
 `multinomial`, `multivariate_normal`, `multivariate_hypergeometric`,
 `hypergeometric`, `zipf`, `logseries`, `negative_binomial`,
 `noncentral_chisquare`, `noncentral_f`, `random_integers`, and `tomaxint`.
-Calls temporarily swap the global PRNG state so each Generator advances
-independently.
+`random` accepts `float16`/`float32`/`float64` dtype and optional `out`;
+`permuted` shuffles copies, independently per slice when `axis` is given, and
+`spawn` returns deterministic independent child generators. Calls temporarily
+swap the global PRNG state so each Generator advances independently.
 
 ## NumPy `.npy` / `.npz` I/O## NumPy `.npy` / `.npz` I/O
 
@@ -3092,10 +3095,11 @@ and `nan+infj` when `dtype` is a complex dtype; `genfromtxt` accepts complex
 
 Decodes a little-endian Lua byte string into a 1-D tensor. The default dtype
 is `float64`. `like` is accepted for NumPy compatibility and must be a table or
-`nil`. Supported dtypes are `uint8`, `int8`, `int16`, `int32`, `float32`,
-`float64`, and `bool`, including NumPy spellings such as `|u1`, `<i2`, `<f4`,
-and `<f8`. Big-endian `>i2`, `>i4`, `>f4`, and `>f8` spellings are decoded by
-byte reversal. `offset` is in bytes and
+`nil`. Supported dtypes are `uint8`, `int8`, `int16`, `int32`, `int64`, `float16`,
+`float32`, `float64`, `complex64`, `complex128`, and `bool`, including NumPy
+spellings such as `|u1`, `<i2`, `<i8`, `<f2`, `<f4`, `<f8`, `<c8`, and `<c16`.
+Big-endian `>i2`, `>i4`, `>i8`, `>f2`, `>f4`, `>f8`, `>c8`, and `>c16`
+spellings are decoded by byte reversal. `offset` is in bytes and
 defaults to 0; `count` is in elements and defaults to the remaining complete
 elements. Bounds and trailing partial elements are validated.
 

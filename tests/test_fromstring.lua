@@ -45,6 +45,6 @@ test("fromstring validates dtype, count, and fields", function()
     end, "cannot parse")
   assert_error(function() numlua.fromstring(1, "float64", nil, " ")
     end, "string")
-  assert_error(function() numlua.fromstring("\0\0\128\63", "complex64") end,
+  assert_error(function() numlua.fromstring("\0\0\0\0", "uint16") end,
     "supported dtypes")
 end)

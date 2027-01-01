@@ -355,21 +355,26 @@ function numlua.frombuffer(data, dtype, count, offset, like)
     ["|i1"] = { "int8" }, ["<i1"] = { "int8" }, [">i1"] = { "int8" },
     ["<i2"] = { "int16", false }, [">i2"] = { "int16", true },
     ["<i4"] = { "int32", false }, [">i4"] = { "int32", true },
+    ["<i8"] = { "int64", false }, [">i8"] = { "int64", true },
+    ["<f2"] = { "float16", false }, [">f2"] = { "float16", true },
     ["<f4"] = { "float32", false }, [">f4"] = { "float32", true },
     ["<f8"] = { "float64", false }, [">f8"] = { "float64", true },
+    ["<c8"] = { "complex64", false }, [">c8"] = { "complex64", true },
+    ["<c16"] = { "complex128", false }, [">c16"] = { "complex128", true },
     ["|b1"] = { "bool" }, ["?"] = { "bool" },
   }
   local alias = aliases[dtype]
   local big_endian = false
   if alias ~= nil then dtype, big_endian = alias[1], alias[2] == true end
   local widths = {
-    uint8 = 1, int8 = 1, bool = 1, int16 = 2, int32 = 4,
-    float32 = 4, float64 = 8,
+    uint8 = 1, int8 = 1, bool = 1, int16 = 2, int32 = 4, int64 = 8,
+    float16 = 2, float32 = 4, float64 = 8, complex64 = 8, complex128 = 16,
   }
   local width = widths[dtype]
   if width == nil then
     error("numlua.frombuffer: supported dtypes are 'uint8', 'int8', " ..
-      "'int16', 'int32', 'float32', 'float64', and 'bool'", 2)
+      "'int16', 'int32', 'int64', 'float16', 'float32', 'float64', " ..
+      "'complex64', 'complex128', and 'bool'", 2)
   end
   offset = offset or 0
   if type(offset) ~= "number" or offset % 1 ~= 0 or offset < 0 then
@@ -389,10 +394,82 @@ function numlua.frombuffer(data, dtype, count, offset, like)
   if count > elements then
     error("numlua.frombuffer: requested elements exceed the buffer length", 2)
   end
-  local values = {}
+  local function decode_float32(start, big)
+    local bits = 0
+    for byte_index = 1, 4 do
+      local position = big and (5 - byte_index) or byte_index
+      bits = bits + data:byte(start + position) * 256 ^ (byte_index - 1)
+    end
+    local sign = bits >= 2 ^ 31 and -1 or 1
+    local exponent = math.floor(bits / 2 ^ 23) % 256
+    local fraction = bits % 2 ^ 23
+    local value
+    if exponent == 0 then
+      value = fraction * 2 ^ -149
+    elseif exponent == 255 then
+      value = fraction == 0 and math.huge or 0 / 0
+    else
+      value = (1 + fraction / 2 ^ 23) * 2 ^ (exponent - 127)
+    end
+    return sign * value
+  end
+  local function decode_float64(start, big)
+    local low, high = 0, 0
+    for byte_index = 1, 4 do
+      local position = big and (9 - byte_index) or byte_index
+      low = low + data:byte(start + position) * 256 ^ (byte_index - 1)
+    end
+    for byte_index = 1, 4 do
+      local position = big and (5 - byte_index) or (4 + byte_index)
+      high = high + data:byte(start + position) *
+        256 ^ (byte_index - 1)
+    end
+    local sign = high >= 2 ^ 31 and -1 or 1
+    local exponent = math.floor(high / 2 ^ 20) % 2048
+    local fraction_high = high % 2 ^ 20
+    local value
+    if exponent == 0 then
+      value = (fraction_high * 2 ^ 32 + low) * 2 ^ -1074
+    elseif exponent == 2047 then
+      value = (fraction_high == 0 and low == 0) and math.huge or 0 / 0
+    else
+      value = (1 + fraction_high / 2 ^ 20 + low / 2 ^ 52) *
+        2 ^ (exponent - 1023)
+    end
+    return sign * value
+  end
+  local function decode_float16(start, big)
+    local bits = 0
+    for byte_index = 1, 2 do
+      local position = big and (3 - byte_index) or byte_index
+      bits = bits + data:byte(start + position) * 256 ^ (byte_index - 1)
+    end
+    local sign = bits >= 32768 and -1 or 1
+    local exponent = math.floor(bits / 1024) % 32
+    local fraction = bits % 1024
+    local value
+    if exponent == 0 then
+      value = fraction * 2 ^ -24
+    elseif exponent == 31 then
+      value = fraction == 0 and math.huge or 0 / 0
+    else
+      value = (1 + fraction / 1024) * 2 ^ (exponent - 15)
+    end
+    return sign * value
+  end
+  local complex = dtype == "complex64" or dtype == "complex128"
+  local values, real_values, imag_values = {}, {}, {}
   for index = 1, count do
     local start = offset + (index - 1) * width
-    if width == 1 then
+    if complex then
+      if dtype == "complex64" then
+        real_values[index] = decode_float32(start, big_endian)
+        imag_values[index] = decode_float32(start + 4, big_endian)
+      else
+        real_values[index] = decode_float64(start, big_endian)
+        imag_values[index] = decode_float64(start + 8, big_endian)
+      end
+    elseif width == 1 then
       local byte = data:byte(start + 1)
       if dtype == "uint8" then
         values[index] = byte
@@ -401,25 +478,13 @@ function numlua.frombuffer(data, dtype, count, offset, like)
       else
         values[index] = byte ~= 0
       end
+    elseif dtype == "float16" then
+      values[index] = decode_float16(start, big_endian)
     elseif dtype == "float32" then
-      local bits = 0
-      for byte_index = 1, 4 do
-        local position = big_endian and (5 - byte_index) or byte_index
-        bits = bits + data:byte(start + position) * 256 ^ (byte_index - 1)
-      end
-      local sign = bits >= 2 ^ 31 and -1 or 1
-      local exponent = math.floor(bits / 2 ^ 23) % 256
-      local fraction = bits % 2 ^ 23
-      local value
-      if exponent == 0 then
-        value = fraction * 2 ^ -149
-      elseif exponent == 255 then
-        value = fraction == 0 and math.huge or 0 / 0
-      else
-        value = (1 + fraction / 2 ^ 23) * 2 ^ (exponent - 127)
-      end
-      values[index] = sign * value
+      values[index] = decode_float32(start, big_endian)
     elseif dtype == "float64" then
+      values[index] = decode_float64(start, big_endian)
+    elseif dtype == "int64" then
       local low, high = 0, 0
       for byte_index = 1, 4 do
         local position = big_endian and (9 - byte_index) or byte_index
@@ -430,19 +495,8 @@ function numlua.frombuffer(data, dtype, count, offset, like)
         high = high + data:byte(start + position) *
           256 ^ (byte_index - 1)
       end
-      local sign = high >= 2 ^ 31 and -1 or 1
-      local exponent = math.floor(high / 2 ^ 20) % 2048
-      local fraction_high = high % 2 ^ 20
-      local value
-      if exponent == 0 then
-        value = (fraction_high * 2 ^ 32 + low) * 2 ^ -1074
-      elseif exponent == 2047 then
-        value = (fraction_high == 0 and low == 0) and math.huge or 0 / 0
-      else
-        value = (1 + fraction_high / 2 ^ 20 + low / 2 ^ 52) *
-          2 ^ (exponent - 1023)
-      end
-      values[index] = sign * value
+      if high >= 2 ^ 31 then high = high - 2 ^ 32 end
+      values[index] = high * 4294967296 + low
     else
       local value = 0
       for byte_index = 1, width do
@@ -453,6 +507,12 @@ function numlua.frombuffer(data, dtype, count, offset, like)
       if value >= limit then value = value - 2 ^ (8 * width) end
       values[index] = value
     end
+  end
+  if complex then
+    local real_dtype = dtype == "complex64" and "float32" or "float64"
+    return torch.complex(
+      torch.tensor(real_values, { dtype = real_dtype }),
+      torch.tensor(imag_values, { dtype = real_dtype }))
   end
   return torch.tensor(values, { dtype = dtype })
 end
@@ -23076,8 +23136,43 @@ function numlua.random.default_rng(seed)
   return setmetatable({ _state = state }, numlua._generator_mt)
 end
 
-function numlua._generator_mt.random(self, size)
-  return self:_invoke(random_api.random_sample, size)
+function numlua._generator_mt.random(self, size, dtype, out)
+  local result = self:_invoke(random_api.random_sample, size)
+  if dtype ~= nil then
+    if type(dtype) ~= "string" and type(dtype) ~= "number" then
+      error("numlua.random.Generator.random: dtype must be a floating " ..
+        "dtype or nil", 2)
+    end
+    local ok, converted = pcall(numlua.astype, result, dtype)
+    if not ok then
+      error("numlua.random.Generator.random: unsupported dtype " ..
+        tostring(dtype), 2)
+    end
+    result = converted
+    local name = result:dtype()
+    if name ~= "float16" and name ~= "float32" and name ~= "float64" then
+      error("numlua.random.Generator.random: dtype must be float16, " ..
+        "float32, or float64", 2)
+    end
+  end
+  if out ~= nil then
+    if not torch.is_tensor(out) then
+      error("numlua.random.Generator.random: out must be a tensor or nil", 2)
+    end
+    local expected = result:sizes()
+    local actual = out:sizes()
+    if #expected ~= #actual then
+      error("numlua.random.Generator.random: out shape mismatch", 2)
+    end
+    for index = 1, #expected do
+      if expected[index] ~= actual[index] then
+        error("numlua.random.Generator.random: out shape mismatch", 2)
+      end
+    end
+    out:copy_(result)
+    return out
+  end
+  return result
 end
 
 function numlua._generator_mt.random_sample(self, size)
@@ -23153,6 +23248,74 @@ end
 
 function numlua._generator_mt.permutation(self, source, axis)
   return self:_invoke(random_api.permutation, source, axis)
+end
+
+function numlua._generator_mt.permuted(self, x, axis, out)
+  local t = shape_array_like(x, "random.Generator.permuted")
+  if t:dim() < 1 then
+    error("numlua.random.Generator.permuted: x must be at least 1-D", 2)
+  end
+  if out ~= nil then
+    if not torch.is_tensor(out) then
+      error("numlua.random.Generator.permuted: out must be a tensor or nil",
+        2)
+    end
+    local expected, actual = t:sizes(), out:sizes()
+    if #expected ~= #actual then
+      error("numlua.random.Generator.permuted: out shape mismatch", 2)
+    end
+    for index = 1, #expected do
+      if expected[index] ~= actual[index] then
+        error("numlua.random.Generator.permuted: out shape mismatch", 2)
+      end
+    end
+  end
+  local result = t:clone()
+  local ndim = result:dim()
+  if axis == nil then
+    local flat = result:reshape(-1)
+    self:_invoke(random_api.shuffle, flat, 1)
+    result = flat:reshape(t:sizes())
+  else
+    if type(axis) ~= "number" or axis ~= axis or axis % 1 ~= 0 or
+        axis == 0 then
+      error("numlua.random.Generator.permuted: axis must be a non-zero " ..
+        "integer or nil", 2)
+    end
+    local normalized = axis > 0 and axis or ndim + axis + 1
+    if normalized < 1 or normalized > ndim then
+      error("numlua.random.Generator.permuted: axis is out of range", 2)
+    end
+    if result:size(normalized) > 1 then
+      local moved = numlua.moveaxis(result, normalized, ndim):clone()
+      local moved_shape = moved:sizes()
+      local rows = moved:reshape(-1, moved_shape[ndim])
+      for row = 1, rows:size(1) do
+        self:_invoke(random_api.shuffle, rows:select(1, row), 1)
+      end
+      result = numlua.moveaxis(
+        rows:reshape(moved_shape), ndim, normalized):clone()
+    end
+  end
+  if out ~= nil then
+    out:copy_(result)
+    return out
+  end
+  return result
+end
+
+function numlua._generator_mt.spawn(self, n_children)
+  if type(n_children) ~= "number" or n_children ~= n_children or
+      n_children % 1 ~= 0 or n_children < 0 then
+    error("numlua.random.Generator.spawn: n_children must be a " ..
+      "non-negative integer", 2)
+  end
+  local children = {}
+  for index = 1, n_children do
+    local seed = self:_invoke(random_api.randint, 1, 2147483647, nil):item()
+    children[index] = numlua.random.default_rng(seed)
+  end
+  return children
 end
 
 function numlua._generator_mt.get_state(self)

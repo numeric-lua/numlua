@@ -25,6 +25,6 @@ end)
 test("frombuffer decodes float infinity and validates dtype", function()
   local value = numlua.frombuffer("\0\0\128\127", "float32")
   assert_true(value:get(1) == math.huge)
-  assert_error(function() numlua.frombuffer("\0", "complex64") end,
+  assert_error(function() numlua.frombuffer("\0", "complex256") end,
     "supported")
 end)

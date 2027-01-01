@@ -83,10 +83,13 @@
   `assert_warns`/`assert_no_warnings`/`assert_array_compare`.
 - Reject complex `unwrap`, preserve integer dtypes for integer periods, add
   `testing.suppress_warnings`, and top-level `byte_bounds`/`tracemalloc_domain`.
+- Extend `frombuffer`/binary `fromstring` to complex64/complex128/int64/float16
+  and add `Generator.permuted`, `Generator.spawn`, and `Generator.random`
+  dtype/out options.
 
 ### Tests
 
-- 2031 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2036 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -132,7 +135,8 @@
   `test_block_nd_compat_round3.lua` covers N-D block/einsum/bmat/asmatrix/disp/sctypes;
   `test_compat_round4.lua` covers constants/error objects/decorators/doc helpers/row fmt;
   `test_warnings_testing_round5.lua` covers warnings/testing helpers;
-  `test_unwrap_round6.lua` covers unwrap/suppress_warnings/aliases.
+  `test_unwrap_round6.lua` covers unwrap/suppress_warnings/aliases;
+  `test_buffer_random_round7.lua` covers buffer dtypes/Generator helpers.
 
 ## [0.32.0] — 2026-12-26
 

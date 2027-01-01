@@ -417,6 +417,7 @@ local files = {
   "test_compat_round4.lua",
   "test_warnings_testing_round5.lua",
   "test_unwrap_round6.lua",
+  "test_buffer_random_round7.lua",
   "test_atleast_nd_constants.lua",
   "test_array_repr.lua",
   "test_issubdtype.lua",
