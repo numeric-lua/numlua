@@ -794,10 +794,13 @@ zeros trimmed.
 
 ### `numlua.poly1d(coefficients[, r[, variable]])`
 
-Legacy callable polynomial object using descending-degree `float64`
-coefficients. With `r = true`, the first argument is treated as roots and the
-coefficients are built with `numlua.poly`. Leading zeros are trimmed; an
-all-zero input becomes `{0}`. Fields/aliases include `c`, `coef`, `coeffs`,
+Legacy callable polynomial object using descending-degree coefficients:
+real input is converted to `float64`, while complex input preserves
+`complex64`/`complex128` through construction, evaluation, arithmetic, powers,
+calculus, string formatting, equality, and roots. With `r = true`, the first
+argument is treated as roots and the coefficients are built with
+`numlua.poly`. Leading zeros are trimmed; an all-zero input becomes `{0}` of
+the matching real/complex dtype. Fields/aliases include `c`, `coef`, `coeffs`,
 `coefficients`, `order`/`o`, `variable`, and lazy `roots`. Indexing with
 `p[k]` returns the coefficient of `x^k` (0 outside `0..order`), and calling
 `p(x)` evaluates through `numlua.polyval` (tensor result). Operators `+`, `-`,
@@ -809,8 +812,8 @@ extends with leading zeros when `k > order`; negative powers raise an error.
 Methods `deriv([order])` and `integ([order[, constant]])` return new `poly1d`
 objects.
 Lua 5.1/LuaJIT tables do not honor a `__len` metamethod here, so use
-`p.order` rather than `#p`. Complex roots are unsupported through the shared
-real-root solver. As with NumPy's `__array__`, `poly1d` objects are accepted as
+`p.order` rather than `#p`. Complex coefficients and complex roots are
+supported. As with NumPy's `__array__`, `poly1d` objects are accepted as
 array-like inputs by `array`/`asarray`, core shape/reduction helpers,
 manipulation helpers (including `concatenate`/`stack`/`broadcast_arrays`/
 `meshgrid`), `linalg` array-input helpers, comparison helpers
@@ -1739,18 +1742,18 @@ shape is `free(a) .. free(b)`.
 
 Accepts tensors, tables, or numbers as operands.
 
-Evaluates one- or two-operand letter-subscript expressions, with explicit
-output such as `"ij,jk->ik"`, `"i,i->"`, `"ij,ij->ij"`, `"ij->ji"`, `"ii->i"`,
-`"ii->"`, or `"...ij,...jk->...ik"`, or implicit output without `->` (labels
-occurring once are sorted alphabetically, with ellipsis labels first when
-present). Repeated labels within an operand extract diagonals/traces, and `...`
-ellipses broadcast batch dimensions between operands and may appear in the
-input/output subscripts. Two-operand inputs promote mixed
-dtypes with `numlua.result_type`. Free output axes retain the output order.
-`numlua.einsum_path(subscripts, operands[, optimize])` validates the same
-one/two-operand expressions, returns a 1-based contraction path table (`{}` for
-a single operand or `{{1, 2}}` for two), and a short human-readable info string;
-`optimize` accepts `"greedy"`, `"optimal"`, `"auto"`, or `nil`.
+Evaluates arbitrary-operand letter-subscript expressions (one or more
+operands), with explicit output such as `"ij,jk,kl->il"`, `"ij,jk->ik"`,
+`"i,i->"`, `"ii->i"`, or `"...ij,...jk->...ik"`, or implicit output without
+`->` (labels occurring once are sorted alphabetically, with ellipsis labels
+first when present). Repeated labels within an operand extract
+diagonals/traces, ellipses broadcast batch dimensions across operands, and
+mixed dtypes are promoted with `numlua.result_type` as each pair is
+contracted. Free output axes retain the output order. `numlua.einsum_path(
+subscripts, operands[, optimize])` validates the same expressions, returns a
+1-based contraction path table (pairwise chain for multiple operands), and a
+short human-readable info string; `optimize` accepts `"greedy"`, `"optimal"`,
+`"auto"`, or `nil`.
 
 ### `numlua.inner(a, b)`
 
@@ -3555,6 +3558,10 @@ column tensors keyed by `names`, supporting numeric, bool, and complex columns.
 
 - `numlua.disp(obj[, max_line_width[, precision[, suppress_small]]])` prints
   `array2string` output and returns `nil`.
+- `numlua.info(object[, maxwidth[, output[, toplevel]]])` prints/writes tensor,
+  function, table, or module summaries; `numlua.source(object[, output])`
+  extracts Lua function source when available; `numlua.lookfor(what[, module])`
+  returns sorted `{name, doc}` matches by name/docstring substring.
 - `numlua.sctypes` groups dtype class tables by category (`int`, `uint`,
   `float`, `complex`, `others`).
 - `numlua.bmat`, `numlua.mat`, `numlua.asmatrix` provide matrix/block-matrix

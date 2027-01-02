@@ -406,6 +406,7 @@ print("seed seq: " .. tostring(numlua.random.SeedSequence(1):generate_state(2):d
 print("complex eigvals: " .. tostring(numlua.linalg.eigvals(
   numlua.array({ { 2, 0 }, { 0, 3 } }, { dtype = "complex128" })):dtype()))
 print("format parser: " .. numlua.format_parser("i4,f8", "a,b").titles[2])
+print("lookfor complex: " .. tostring(#numlua.lookfor("complex")))
 print("testing equal: " .. tostring(numlua.testing.assert_equal(
   { 1, 2 }, { 1, 2 })))
 print("testing approx: " .. tostring(numlua.testing.assert_approx_equal(

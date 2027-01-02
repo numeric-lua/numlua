@@ -92,10 +92,12 @@
   and reject complex `isposinf`/`isneginf`.
 - Generalize `linalg.kron` to N-D/mixed-rank/complex, add `format_parser`, and
   add testing utilities (`build_err_msg`, `jiffies`, decorate/GC helpers).
+- Add multi-operand einsum/einsum_path, complex poly1d preservation/ops, and
+  top-level `info`/`source`/`lookfor` introspection helpers.
 
 ### Tests
 
-- 2051 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2056 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -145,7 +147,8 @@
   `test_buffer_random_round7.lua` covers buffer dtypes/Generator helpers;
   `test_tobytes_random_round8.lua` covers tobytes/SeedSequence/bit generators;
   `test_eig_rawio_round9.lua` covers complex eig/fromfile/tofile/rejections;
-  `test_kron_format_parser_round10.lua` covers kron/format_parser/testing.
+  `test_kron_format_parser_round10.lua` covers kron/format_parser/testing;
+  `test_einsum_poly_info_round11.lua` covers multi-einsum/poly1d/info helpers.
 
 ## [0.32.0] — 2026-12-26
 

@@ -10517,98 +10517,36 @@ end
 
 -- einsum supports one or two operands with letter subscripts, repeated
 -- subscripts (diagonal/trace), ellipses, and an explicit `->` output.
-function numlua.einsum(subscripts, a, b)
-  a = shape_array_like(a, "einsum")
-  if b ~= nil then b = shape_array_like(b, "einsum") end
-  if type(subscripts) ~= "string" then
-    error("numlua.einsum expects a subscript string", 2)
-  end
-  local util = numlua._einsum_util
-  local left, right, output_spec = subscripts:match(
-    "^([%a%.]*),([%a%.]*)%-%>([%a%.]*)$")
-  local explicit_output = left ~= nil
-  if left == nil then
-    left, right = subscripts:match("^([%a%.]*),([%a%.]*)$")
-    if left ~= nil then
-      explicit_output = false
-    else
-      left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
-      if left ~= nil then
-        explicit_output = true
-        right = nil
-      else
-        left = subscripts:match("^([%a%.]*)$")
-        if left == nil then
-          error("numlua.einsum expects 'input->output' or 'a,b->output'", 2)
-        end
-        explicit_output = false
-        right = nil
-      end
+function numlua._einsum_util.split_inputs(spec, name)
+  local specs = {}
+  local start = 1
+  while true do
+    local found = spec:find(",", start, true)
+    if not found then
+      specs[#specs + 1] = spec:sub(start)
+      break
     end
+    specs[#specs + 1] = spec:sub(start, found - 1)
+    start = found + 1
   end
-  if right == nil then
-    local entry = util.parse_operand(a, left, "einsum")
-    local ell_shape = util.broadcast_ellipsis({ entry }, "einsum")
-    local ell_labels = util.ellipsis_labels(ell_shape, "einsum")
-    a, labels = util.materialize(entry, ell_shape, ell_labels)
-    a, labels = util.prepare_repeated(a, labels, "einsum")
-    local output
-    if explicit_output then
-      output = util.parse_output(output_spec, ell_labels, "einsum")
-    else
-      output = util.build_implicit_output({ entry }, ell_labels, "einsum")
-    end
-    local out_set = einsum_set(output)
-    for index = 1, #output do
-      local found = false
-      for label_index = 1, #labels do
-        if labels[label_index] == output[index] then found = true break end
-      end
-      if not found then
-        error("numlua.einsum: output label not present in input", 2)
-      end
-    end
-    local reduced, remaining = einsum_reduce(a, labels, out_set, {})
-    local order, positions = {}, {}
-    for index = 1, #remaining do positions[remaining[index]] = index end
-    for index = 1, #output do order[#order + 1] = positions[output[index]] end
-    if #order == 0 then return reduced:reshape({}) end
-    return reduced:permute(order)
+  if #specs == 0 then
+    error("numlua." .. name .. ": empty input subscript", 2)
   end
+  return specs
+end
 
-  if not torch.is_tensor(b) then
-    error("numlua.einsum expects a tensor as the second operand", 2)
-  end
-  local entry_a = util.parse_operand(a, left, "einsum")
-  local entry_b = util.parse_operand(b, right, "einsum")
-  local ell_shape = util.broadcast_ellipsis({ entry_a, entry_b }, "einsum")
-  local ell_labels = util.ellipsis_labels(ell_shape, "einsum")
-  a, labels_a = util.materialize(entry_a, ell_shape, ell_labels)
-  b, labels_b = util.materialize(entry_b, ell_shape, ell_labels)
-  a, labels_a = util.prepare_repeated(a, labels_a, "einsum")
-  b, labels_b = util.prepare_repeated(b, labels_b, "einsum")
-  local promoted = numlua.result_type(a:dtype(), b:dtype())
-  if a:dtype() ~= promoted then a = a:to(promoted) end
-  if b:dtype() ~= promoted then b = b:to(promoted) end
-  local output
-  if explicit_output then
-    output = util.parse_output(output_spec, ell_labels, "einsum")
-  else
-    output = util.build_implicit_output({ entry_a, entry_b }, ell_labels,
-      "einsum")
-  end
-  local out_set = einsum_set(output)
-  local set_a, set_b = einsum_set(labels_a), einsum_set(labels_b)
-  for index = 1, #output do
-    if not set_a[output[index]] and not set_b[output[index]] then
-      error("numlua.einsum: output label not present in inputs", 2)
-    end
-  end
-
+function numlua._einsum_util.contract_pair(a, labels_a, b, labels_b,
+    result_labels, name)
+  local out_set = {}
+  for index = 1, #result_labels do out_set[result_labels[index]] = true end
+  local set_a, set_b = {}, {}
+  for index = 1, #labels_a do set_a[labels_a[index]] = true end
+  for index = 1, #labels_b do set_b[labels_b[index]] = true end
   a, labels_a = einsum_reduce(a, labels_a, out_set, set_b)
   b, labels_b = einsum_reduce(b, labels_b, out_set, set_a)
-  set_a, set_b = einsum_set(labels_a), einsum_set(labels_b)
-
+  set_a, set_b = {}, {}
+  for index = 1, #labels_a do set_a[labels_a[index]] = true end
+  for index = 1, #labels_b do set_b[labels_b[index]] = true end
   local contract = {}
   for index = 1, #labels_a do
     local label = labels_a[index]
@@ -10617,42 +10555,172 @@ function numlua.einsum(subscripts, a, b)
     end
   end
   local all_labels = {}
-  for index = 1, #output do all_labels[#all_labels + 1] = output[index] end
+  for index = 1, #result_labels do all_labels[#all_labels + 1] =
+    result_labels[index] end
   for index = 1, #contract do all_labels[#all_labels + 1] = contract[index] end
-
   local sizes = {}
   for index = 1, #labels_a do
     local label = labels_a[index]
     if sizes[label] ~= nil and sizes[label] ~= a:size(index) then
-      error("numlua.einsum: inconsistent size for label '" .. label .. "'", 2)
+      error("numlua." .. name .. ": inconsistent size for label '" .. label ..
+        "'", 2)
     end
     sizes[label] = a:size(index)
   end
   for index = 1, #labels_b do
     local label = labels_b[index]
     if sizes[label] ~= nil and sizes[label] ~= b:size(index) then
-      error("numlua.einsum: inconsistent size for label '" .. label .. "'", 2)
+      error("numlua." .. name .. ": inconsistent size for label '" .. label ..
+        "'", 2)
     end
     sizes[label] = b:size(index)
   end
   for index = 1, #all_labels do
     if sizes[all_labels[index]] == nil then
-      error("numlua.einsum: missing size for label '" ..
+      error("numlua." .. name .. ": missing size for label '" ..
         all_labels[index] .. "'", 2)
     end
   end
-
   local expanded_a = einsum_expand(a, labels_a, all_labels, sizes)
   local expanded_b = einsum_expand(b, labels_b, all_labels, sizes)
   local product = expanded_a:mul(expanded_b)
   for index = 1, #contract do
-    product = numlua.sum(product, #output + index, true)
+    product = numlua.sum(product, #result_labels + index, true)
   end
   for index = #contract, 1, -1 do
-    product = product:squeeze(#output + index)
+    product = product:squeeze(#result_labels + index)
   end
-  if #output == 0 then return product:reshape({}) end
+  if #result_labels == 0 then return product:reshape({}) end
   return product
+end
+
+-- einsum supports arbitrary operands with letter subscripts, repeated
+-- subscripts (diagonal/trace), ellipses, and explicit or implicit output.
+function numlua.einsum(subscripts, ...)
+  if type(subscripts) ~= "string" then
+    error("numlua.einsum expects a subscript string", 2)
+  end
+  local util = numlua._einsum_util
+  local total = select("#", ...)
+  local operands = {}
+  for index = 1, total do
+    operands[index] = shape_array_like(select(index, ...), "einsum")
+  end
+  if #operands == 0 then
+    error("numlua.einsum expects at least one operand", 2)
+  end
+  local arrow = subscripts:find("->", 1, true)
+  local input_spec, output_spec, explicit_output
+  if arrow then
+    input_spec = subscripts:sub(1, arrow - 1)
+    output_spec = subscripts:sub(arrow + 2)
+    explicit_output = true
+  else
+    input_spec = subscripts
+    explicit_output = false
+  end
+  local specs = util.split_inputs(input_spec, "einsum")
+  if #specs ~= #operands then
+    error(string.format(
+      "numlua.einsum: %d input subscripts but %d operands", #specs,
+      #operands), 2)
+  end
+  local entries = {}
+  for index = 1, #operands do
+    entries[index] = util.parse_operand(operands[index], specs[index],
+      "einsum")
+  end
+  local ell_shape = util.broadcast_ellipsis(entries, "einsum")
+  local ell_labels = util.ellipsis_labels(ell_shape, "einsum")
+  local tensors, labels_list = {}, {}
+  for index = 1, #entries do
+    local tensor, labels = util.materialize(entries[index], ell_shape,
+      ell_labels)
+    tensor, labels = util.prepare_repeated(tensor, labels, "einsum")
+    tensors[index], labels_list[index] = tensor, labels
+  end
+  local output
+  if explicit_output then
+    output = util.parse_output(output_spec, ell_labels, "einsum")
+  else
+    output = util.build_implicit_output(entries, ell_labels, "einsum")
+  end
+  local out_set = einsum_set(output)
+  local present = {}
+  for index = 1, #labels_list do
+    for label_index = 1, #labels_list[index] do
+      present[labels_list[index][label_index]] = true
+    end
+  end
+  for index = 1, #output do
+    if not present[output[index]] then
+      error("numlua.einsum: output label not present in inputs", 2)
+    end
+  end
+  if #tensors == 1 then
+    local reduced, remaining = einsum_reduce(tensors[1], labels_list[1],
+      out_set, {})
+    local order, positions = {}, {}
+    for index = 1, #remaining do positions[remaining[index]] = index end
+    for index = 1, #output do order[#order + 1] = positions[output[index]] end
+    if #order == 0 then return reduced:reshape({}) end
+    return reduced:permute(order)
+  end
+  while #tensors > 1 do
+    local first, second = tensors[1], tensors[2]
+    local labels_first, labels_second = labels_list[1], labels_list[2]
+    local desired = {}
+    local desired_set = {}
+    for index = 1, #output do
+      if not desired_set[output[index]] then
+        desired_set[output[index]] = true
+        desired[#desired + 1] = output[index]
+      end
+    end
+    for index = 3, #labels_list do
+      for label_index = 1, #labels_list[index] do
+        local label = labels_list[index][label_index]
+        if not desired_set[label] then
+          desired_set[label] = true
+          desired[#desired + 1] = label
+        end
+      end
+    end
+    -- Keep any label in either operand that is needed later or in output.
+    local pair_labels, pair_set = {}, {}
+    for _, source in ipairs({ labels_first, labels_second }) do
+      for index = 1, #source do
+        local label = source[index]
+        if desired_set[label] and not pair_set[label] then
+          pair_set[label] = true
+          pair_labels[#pair_labels + 1] = label
+        end
+      end
+    end
+    local promoted = numlua.result_type(first:dtype(), second:dtype())
+    if first:dtype() ~= promoted then first = first:to(promoted) end
+    if second:dtype() ~= promoted then second = second:to(promoted) end
+    local combined = util.contract_pair(first, labels_first, second,
+      labels_second, pair_labels, "einsum")
+    table.remove(tensors, 1)
+    table.remove(tensors, 1)
+    table.remove(labels_list, 1)
+    table.remove(labels_list, 1)
+    table.insert(tensors, 1, combined)
+    table.insert(labels_list, 1, pair_labels)
+  end
+  local result = tensors[1]
+  local labels = labels_list[1]
+  local order, positions = {}, {}
+  for index = 1, #labels do positions[labels[index]] = index end
+  for index = 1, #output do
+    if positions[output[index]] ~= nil then
+      order[#order + 1] = positions[output[index]]
+    end
+  end
+  if #labels == 0 then return result:reshape({}) end
+  if #order == #labels then return result:permute(order) end
+  return result:permute(order)
 end
 
 -- inner sums the product over the last axis of each operand and keeps the
@@ -21633,74 +21701,50 @@ function numlua.einsum_path(subscripts, ...)
   if #operands == 0 then
     error("numlua.einsum_path expects at least one operand", 2)
   end
-  if #operands > 2 then
-    error("numlua.einsum_path supports at most two operands", 2)
-  end
   local util = numlua._einsum_util
-  local left, right, output_spec = subscripts:match(
-    "^([%a%.]*),([%a%.]*)%-%>([%a%.]*)$")
-  local explicit_output = left ~= nil
-  if left == nil then
-    left, right = subscripts:match("^([%a%.]*),([%a%.]*)$")
-    if left ~= nil then
-      explicit_output = false
-    else
-      left, output_spec = subscripts:match("^([%a%.]*)%-%>([%a%.]*)$")
-      if left ~= nil then
-        explicit_output = true
-        right = nil
-      else
-        left = subscripts:match("^([%a%.]*)$")
-        if left == nil then
-          error("numlua.einsum_path expects 'input->output' or " ..
-            "'a,b->output'", 2)
-        end
-        explicit_output = false
-        right = nil
-      end
-    end
-  end
-  if right ~= nil then
-    if #operands ~= 2 then
-      error("numlua.einsum_path: two-operand subscripts need two operands",
-        2)
-    end
-    local entry_a = util.parse_operand(operands[1], left, "einsum_path")
-    local entry_b = util.parse_operand(operands[2], right, "einsum_path")
-    local ell_shape = util.broadcast_ellipsis({ entry_a, entry_b },
-      "einsum_path")
-    local ell_labels = util.ellipsis_labels(ell_shape, "einsum_path")
-    local a, labels_a = util.materialize(entry_a, ell_shape, ell_labels)
-    local b, labels_b = util.materialize(entry_b, ell_shape, ell_labels)
-    util.prepare_repeated(a, labels_a, "einsum_path")
-    util.prepare_repeated(b, labels_b, "einsum_path")
-    local output
-    if explicit_output then
-      output = util.parse_output(output_spec, ell_labels, "einsum_path")
-    else
-      output = util.build_implicit_output({ entry_a, entry_b }, ell_labels,
-        "einsum_path")
-      output_spec = table.concat(output, "")
-    end
-    return { { 1, 2 } },
-      "einsum_path: contract operands 1 and 2 -> " .. output_spec
-  end
-  if #operands ~= 1 then
-    error("numlua.einsum_path: one-operand subscripts need one operand", 2)
-  end
-  local entry = util.parse_operand(operands[1], left, "einsum_path")
-  local ell_shape = util.broadcast_ellipsis({ entry }, "einsum_path")
-  local ell_labels = util.ellipsis_labels(ell_shape, "einsum_path")
-  local materialized, labels = util.materialize(entry, ell_shape, ell_labels)
-  util.prepare_repeated(materialized, labels, "einsum_path")
-  local output
-  if explicit_output then
-    output = util.parse_output(output_spec, ell_labels, "einsum_path")
+  local arrow = subscripts:find("->", 1, true)
+  local input_spec, output_spec, explicit_output
+  if arrow then
+    input_spec = subscripts:sub(1, arrow - 1)
+    output_spec = subscripts:sub(arrow + 2)
+    explicit_output = true
   else
-    output = util.build_implicit_output({ entry }, ell_labels, "einsum_path")
+    input_spec = subscripts
+    explicit_output = false
+  end
+  local specs = util.split_inputs(input_spec, "einsum_path")
+  if #specs ~= #operands then
+    error(string.format(
+      "numlua.einsum_path: %d input subscripts but %d operands", #specs,
+      #operands), 2)
+  end
+  local entries = {}
+  for index = 1, #operands do
+    entries[index] = util.parse_operand(operands[index], specs[index],
+      "einsum_path")
+  end
+  local ell_shape = util.broadcast_ellipsis(entries, "einsum_path")
+  local ell_labels = util.ellipsis_labels(ell_shape, "einsum_path")
+  for index = 1, #entries do
+    local tensor, labels = util.materialize(entries[index], ell_shape,
+      ell_labels)
+    util.prepare_repeated(tensor, labels, "einsum_path")
+  end
+  if explicit_output then
+    util.parse_output(output_spec, ell_labels, "einsum_path")
+  else
+    local output = util.build_implicit_output(entries, ell_labels,
+      "einsum_path")
     output_spec = table.concat(output, "")
   end
-  return {}, "einsum_path: single operand -> " .. output_spec
+  if #operands == 1 then
+    return {}, "einsum_path: single operand -> " .. output_spec
+  end
+  local path = {}
+  path[1] = { 1, 2 }
+  for index = 3, #operands do path[#path + 1] = { 1, index } end
+  return path, string.format(
+    "einsum_path: contract %d operands -> %s", #operands, output_spec)
 end
 
 numlua.lib.tracemalloc_domain = 389047
@@ -22203,18 +22247,31 @@ function numlua.poly1d(coefficients, from_roots, variable)
     error("numlua.poly1d: r must be a boolean or nil", 2)
   end
   local coeffs
+  local function zero_like_dtype(dtype)
+    if dtype == "complex64" or dtype == "complex128" then
+      local real_dtype = dtype == "complex64" and "float32" or "float64"
+      return torch.complex(torch.zeros({ 1 }, { dtype = real_dtype }),
+        torch.zeros({ 1 }, { dtype = real_dtype }))
+    end
+    return torch.tensor({ 0 }, { dtype = "float64" })
+  end
   if from_roots then
-    coeffs = numlua.poly(source):to("float64")
+    coeffs = numlua.poly(source)
+    local complex = coeffs.is_complex and coeffs:is_complex()
+    if not complex then coeffs = coeffs:to("float64") end
+    coeffs = numlua.trim_zeros(coeffs, "f")
+    if coeffs:numel() == 0 then coeffs = zero_like_dtype(coeffs:dtype()) end
   else
     local tensor = shape_array_like(source, "poly1d")
     if tensor:dim() == 0 then tensor = tensor:reshape({ 1 }) end
     if tensor:dim() ~= 1 then
       error("numlua.poly1d: Polynomial must be 1d only.", 2)
     end
-    tensor = tensor:to("float64")
+    local complex = tensor.is_complex and tensor:is_complex()
+    if not complex then tensor = tensor:to("float64") end
     coeffs = numlua.trim_zeros(tensor, "f")
     if coeffs:numel() == 0 then
-      coeffs = torch.tensor({ 0 }, { dtype = "float64" })
+      coeffs = zero_like_dtype(tensor:dtype())
     end
   end
   if variable == nil then variable = inherited_variable or "x" end
@@ -22245,8 +22302,18 @@ end
 function numlua._poly1d_mt.__tostring(self)
   local values = self._c:totable()
   local parts = {}
+  local complex = self._c.is_complex and self._c:is_complex()
   for index = 1, #values do
-    parts[index] = string.format("%.12g", values[index])
+    if complex then
+      local value = values[index]
+      local real = rawget(value, "real") or value[1]
+      local imag = rawget(value, "imag") or value[2]
+      local sign = imag < 0 and "-" or "+"
+      parts[index] = string.format("%.12g%s%.12gj", real, sign,
+        math.abs(imag))
+    else
+      parts[index] = string.format("%.12g", values[index])
+    end
   end
   return "poly1d([" .. table.concat(parts, ", ") .. "])"
 end
@@ -22254,8 +22321,25 @@ end
 function numlua._poly1d_mt.__eq(left, right)
   if getmetatable(right) ~= numlua._poly1d_mt then return false end
   if left._c:numel() ~= right._c:numel() then return false end
+  local left_complex = left._c.is_complex and left._c:is_complex()
+  local right_complex = right._c.is_complex and right._c:is_complex()
   for index = 1, left._c:numel() do
-    if left._c:get(index) ~= right._c:get(index) then return false end
+    if left_complex or right_complex then
+      local lr, li, rr, ri
+      if left_complex then
+        lr, li = left._c:real():get(index), left._c:imag():get(index)
+      else
+        lr, li = left._c:get(index), 0
+      end
+      if right_complex then
+        rr, ri = right._c:real():get(index), right._c:imag():get(index)
+      else
+        rr, ri = right._c:get(index), 0
+      end
+      if lr ~= rr or li ~= ri then return false end
+    elseif left._c:get(index) ~= right._c:get(index) then
+      return false
+    end
   end
   return true
 end
@@ -22342,7 +22426,7 @@ function numlua._poly1d_mt.__pow(self, exponent)
       exponent % 1 ~= 0 or exponent < 0 then
     error("numlua.poly1d: Power to non-negative integers only.", 2)
   end
-  local result = torch.tensor({ 1 }, { dtype = "float64" })
+  local result = torch.ones({ 1 }, { dtype = self._c:dtype() })
   for _ = 1, exponent do result = numlua.polymul(result, self._c) end
   return numlua.poly1d(result)
 end
@@ -25582,6 +25666,160 @@ function numlua.testing.assert_no_gc_cycles(callback, ...)
   local returned = {}
   for index = 2, table.maxn(packed) do returned[#returned + 1] = packed[index] end
   return unpack(returned, 1, #returned)
+end
+
+function numlua._introspection_write(text, output)
+  if output == nil then
+    print(text)
+    return nil
+  end
+  if type(output) == "function" then
+    output(text)
+    return nil
+  end
+  if type(output) == "table" and type(output.write) == "function" then
+    output:write(text)
+    return nil
+  end
+  if io.type(output) == "file" then
+    output:write(text)
+    return nil
+  end
+  if type(output) == "string" and output ~= "" then
+    local handle, open_error = io.open(output, "w")
+    if handle == nil then
+      error("numlua._introspection_write: cannot open '" .. output ..
+        "': " .. tostring(open_error), 2)
+    end
+    handle:write(text)
+    handle:close()
+    return nil
+  end
+  error("numlua._introspection_write: output must be nil, a function, a " ..
+    "file handle, a table with write, or a path string", 2)
+end
+
+function numlua.info(object, maxwidth, output, toplevel)
+  if maxwidth ~= nil and (type(maxwidth) ~= "number" or maxwidth ~= maxwidth or
+      maxwidth <= 0) then
+    error("numlua.info: maxwidth must be a positive number or nil", 2)
+  end
+  local lines = {}
+  if object == nil then
+    lines[#lines + 1] = "numlua NumPy-compatible facade"
+    local count = 0
+    for _ in pairs(numlua) do count = count + 1 end
+    lines[#lines + 1] = string.format("%d top-level entries", count)
+  elseif torch.is_tensor(object) then
+    lines[#lines + 1] = "tensor"
+    lines[#lines + 1] = "dtype: " .. object:dtype()
+    lines[#lines + 1] = "shape: " .. table.concat(object:sizes(), " x ")
+    lines[#lines + 1] = "numel: " .. tostring(object:numel())
+    local opts = {}
+    if maxwidth ~= nil then opts.max_line_width = maxwidth end
+    lines[#lines + 1] = numlua.array2string(object, opts)
+  elseif type(object) == "function" then
+    local info = debug.getinfo(object, "Sln")
+    lines[#lines + 1] = "function " .. tostring(info and info.name or
+      "<anonymous>")
+    if info ~= nil then
+      lines[#lines + 1] = string.format("source: %s:%d", tostring(
+        info.short_src or info.source), tonumber(info.linedefined) or 0)
+    end
+  elseif type(object) == "table" then
+    local mt = getmetatable(object)
+    if mt ~= nil and rawget(mt, "__numlua_poly1d") then
+      lines[#lines + 1] = "poly1d"
+      lines[#lines + 1] = tostring(object)
+    elseif rawget(object, "__name") ~= nil then
+      lines[#lines + 1] = tostring(rawget(object, "__name"))
+    elseif rawget(object, "dtype") ~= nil then
+      lines[#lines + 1] = "dtype metadata: " ..
+        tostring(type(rawget(object, "dtype")) == "table" and
+          rawget(object, "dtype").name or rawget(object, "dtype"))
+    else
+      local count = 0
+      for _ in pairs(object) do count = count + 1 end
+      lines[#lines + 1] = string.format("table (%d entries)", count)
+    end
+  else
+    lines[#lines + 1] = type(object)
+    lines[#lines + 1] = tostring(object)
+  end
+  return numlua._introspection_write(table.concat(lines, "\n") .. "\n",
+    output)
+end
+
+function numlua.source(object, output)
+  local text
+  if type(object) == "function" then
+    local info = debug.getinfo(object, "Sln")
+    local source = info and info.source or ""
+    local first = info and info.linedefined or -1
+    local last = info and info.lastlinedefined or -1
+    if source:sub(1, 1) == "@" and first > 0 and last >= first then
+      local path = source:sub(2)
+      local handle = io.open(path, "r")
+      if handle ~= nil then
+        local all = handle:read("*a") or ""
+        handle:close()
+        local lines = {}
+        local number = 0
+        for line in all:gmatch("([^\n]*)\n") do
+          number = number + 1
+          if number >= first and number <= last then
+            lines[#lines + 1] = line
+          end
+        end
+        if #lines > 0 then text = table.concat(lines, "\n") .. "\n" end
+      end
+    end
+    if text == nil then
+      text = string.format("function %s at %s:%d (source unavailable)\n",
+        tostring(info and info.name or "<anonymous>"), tostring(source),
+        tonumber(first) or 0)
+    end
+  elseif type(object) == "table" and getmetatable(object) ~= nil and
+      rawget(getmetatable(object), "__numlua_poly1d") then
+    text = tostring(object) .. "\n"
+  elseif type(object) == "table" or type(object) == "string" or
+      type(object) == "number" then
+    text = tostring(object) .. "\n"
+  else
+    error("numlua.source: unsupported object type " .. type(object), 2)
+  end
+  return numlua._introspection_write(text, output)
+end
+
+function numlua.lookfor(what, module)
+  if type(what) ~= "string" or what == "" then
+    error("numlua.lookfor: what must be a non-empty string", 2)
+  end
+  if module == nil then module = numlua end
+  if type(module) ~= "table" then
+    error("numlua.lookfor: module must be a table or nil", 2)
+  end
+  local needle = what:lower()
+  local keys = {}
+  for key in pairs(module) do
+    if type(key) == "string" then keys[#keys + 1] = key end
+  end
+  table.sort(keys)
+  local results = {}
+  for index = 1, #keys do
+    local key = keys[index]
+    local value = module[key]
+    local doc = nil
+    if type(value) == "table" then doc = rawget(value, "__doc__") end
+    if doc == nil then doc = numlua._docstrings[key] end
+    local matches_name = key:lower():find(needle, 1, true) ~= nil
+    local matches_doc = type(doc) == "string" and
+      doc:lower():find(needle, 1, true) ~= nil
+    if matches_name or matches_doc then
+      results[#results + 1] = { name = key, doc = doc }
+    end
+  end
+  return results
 end
 
 numlua.sctypes = {
