@@ -807,8 +807,10 @@ the matching real/complex dtype. Fields/aliases include `c`, `coef`, `coeffs`,
 `*`, unary `-`, scalar `/`, polynomial `/` (quotient only in the operator; use
 `p:divmod(q)` for quotient/remainder), and `^` are supported, including scalar
 left operands (`2 + p`, `2 - p`, `2 * p`, and coefficient-wise `2 / p`).
-Numeric coefficient assignment `p[k] = value` updates existing degrees and
-extends with leading zeros when `k > order`; negative powers raise an error.
+Coefficient assignment `p[k] = value` updates existing degrees and extends with
+leading zeros when `k > order`; negative powers raise an error. Assigning a
+complex pair table `{real, imag}` preserves/promotes complex dtype, and
+scalar-left division supports complex coefficient-wise division.
 Methods `deriv([order])` and `integ([order[, constant]])` return new `poly1d`
 objects.
 Lua 5.1/LuaJIT tables do not honor a `__len` metamethod here, so use
@@ -3524,11 +3526,16 @@ raises a descriptive mismatch error otherwise.
 
 Compatibility test utilities: `build_err_msg(arrays[, options])` formats
 header/error/shape/dtype/value diagnostics; `print_assert_equal(text, actual,
-desired)` prints that diagnostic; `jiffies()` returns `os.clock()` and
-`memusage()` returns `collectgarbage("count")`; `decorate_methods(class_table,
-decorator[, testmatch])` wraps matching `test*` functions; `break_cycles()`
-runs full Lua GC collections; `assert_no_gc_cycles(callback, ...)` invokes the
-callback and forces GC before returning its results.
+desired)` prints that diagnostic; `jiffies()` returns centisecond ticks based
+on `os.clock()` and `memusage()` reads `/proc/self/stat` virtual memory bytes
+(falling back to GC KiB); `decorate_methods(class_table, decorator[,
+testmatch])` wraps matching `test*` functions; `measure(code[, times[, label]])`
+loads and times a Lua code string; `runstring(code, environment)` executes code
+with `environment` as its Lua environment; `temppath(callback)` provides and
+cleans a temporary file path; `clear_and_catch_warnings(callback[, options])`
+scopes warning filters and clears/restores the warning seen registry;
+`break_cycles()` runs full Lua GC collections; `assert_no_gc_cycles(callback,
+...)` invokes the callback and forces GC before returning its results.
 
 ### `numlua.testing.assert_array_max_ulp(a, b[, maxulp[, dtype]])`
 

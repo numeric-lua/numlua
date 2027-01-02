@@ -22373,6 +22373,25 @@ function numlua._poly1d_mt.__div(left, right)
   end
   if type(left) == "number" then
     local divisor = numlua.poly1d(right)
+    if divisor._c.is_complex and divisor._c:is_complex() then
+      local real_in = divisor._c:real():totable()
+      local imag_in = divisor._c:imag():totable()
+      local real_out, imag_out = {}, {}
+      for index = 1, #real_in do
+        local vr, vi = real_in[index], imag_in[index]
+        local denominator = vr * vr + vi * vi
+        if denominator == 0 then
+          error("numlua.poly1d: division by zero coefficient", 2)
+        end
+        real_out[index] = left * vr / denominator
+        imag_out[index] = -left * vi / denominator
+      end
+      local real_dtype = divisor._c:dtype() == "complex64" and "float32" or
+        "float64"
+      return numlua.poly1d(torch.complex(
+        torch.tensor(real_out, { dtype = real_dtype }),
+        torch.tensor(imag_out, { dtype = real_dtype })))
+    end
     local values = divisor._c:totable()
     local result = {}
     for index = 1, #values do
@@ -22399,19 +22418,54 @@ function numlua._poly1d_mt.__newindex(self, key, value)
   if key < 0 then
     error("numlua.poly1d: Does not support negative powers.", 2)
   end
-  if type(value) ~= "number" then
-    error("numlua.poly1d: coefficient value must be a number", 2)
-  end
-  local order = self._c:numel() - 1
-  if key > order then
-    local values = self._c:totable()
-    local result = {}
-    for _ = 1, key - order do result[#result + 1] = 0 end
-    for index = 1, #values do result[#result + 1] = values[index] end
-    result[1] = value
-    self._c = torch.tensor(result, { dtype = "float64" })
+  local pair
+  if type(value) == "number" then
+    pair = { value, 0 }
+  elseif type(value) == "table" then
+    local real = rawget(value, "real") or rawget(value, 1)
+    local imag = rawget(value, "imag") or rawget(value, 2)
+    if type(real) ~= "number" or type(imag) ~= "number" then
+      error("numlua.poly1d: coefficient value must be a number or complex pair",
+        2)
+    end
+    pair = { real, imag }
   else
-    self._c:set(order - key + 1, value)
+    error("numlua.poly1d: coefficient value must be a number or complex pair",
+      2)
+  end
+  local complex = self._c.is_complex and self._c:is_complex()
+  if pair[2] ~= 0 then complex = true end
+  local order = self._c:numel() - 1
+  local size = key > order and key + 1 or order + 1
+  local real_values, imag_values = {}, {}
+  for index = 1, size do real_values[index], imag_values[index] = 0, 0 end
+  local existing = self._c:totable()
+  local shift = size - #existing
+  for index = 1, #existing do
+    local source = existing[index]
+    if self._c.is_complex and self._c:is_complex() then
+      real_values[shift + index] = rawget(source, "real") or source[1]
+      imag_values[shift + index] = rawget(source, "imag") or source[2]
+    else
+      real_values[shift + index] = source
+      imag_values[shift + index] = 0
+    end
+  end
+  local position = size - key
+  real_values[position] = pair[1]
+  imag_values[position] = pair[2]
+  if complex then
+    local source_dtype = self._c:dtype()
+    local dtype = source_dtype == "complex64" and "complex64" or "complex128"
+    local real_dtype = dtype == "complex64" and "float32" or "float64"
+    self._c = torch.complex(
+      torch.tensor(real_values, { dtype = real_dtype }),
+      torch.tensor(imag_values, { dtype = real_dtype }))
+  else
+    local source_dtype = self._c:dtype()
+    local dtype = source_dtype == "complex64" and "float32" or
+      (source_dtype == "complex128" and "float64" or source_dtype)
+    self._c = torch.tensor(real_values, { dtype = dtype })
   end
 end
 
@@ -25820,6 +25874,105 @@ function numlua.lookfor(what, module)
     end
   end
   return results
+end
+
+function numlua.testing.jiffies()
+  return math.floor(os.clock() * 100)
+end
+
+function numlua.testing.memusage()
+  local handle = io.open("/proc/self/stat", "r")
+  if handle ~= nil then
+    local line = handle:read("*l") or ""
+    handle:close()
+    local fields = {}
+    for field in line:gmatch("%S+") do fields[#fields + 1] = field end
+    if fields[23] ~= nil then
+      local value = tonumber(fields[23])
+      if value ~= nil then return value end
+    end
+  end
+  return math.floor(collectgarbage("count") * 1024)
+end
+
+function numlua.testing.measure(code_string, times, label)
+  if type(code_string) ~= "string" then
+    error("numlua.testing.measure: code must be a string", 2)
+  end
+  times = times == nil and 1 or times
+  if type(times) ~= "number" or times ~= times or times % 1 ~= 0 or
+      times < 1 then
+    error("numlua.testing.measure: times must be a positive integer", 2)
+  end
+  if label ~= nil and type(label) ~= "string" then
+    error("numlua.testing.measure: label must be a string or nil", 2)
+  end
+  local chunk, load_error = loadstring(code_string,
+    label and (tostring(label)) or nil)
+  if chunk == nil then
+    error("numlua.testing.measure: syntax error: " .. tostring(load_error), 2)
+  end
+  local started = os.clock()
+  for _ = 1, times do chunk() end
+  return os.clock() - started
+end
+
+function numlua.testing.runstring(code_string, environment)
+  if type(code_string) ~= "string" then
+    error("numlua.testing.runstring: code must be a string", 2)
+  end
+  if type(environment) ~= "table" then
+    error("numlua.testing.runstring: environment must be a table", 2)
+  end
+  local chunk, load_error = loadstring(code_string)
+  if chunk == nil then
+    error("numlua.testing.runstring: syntax error: " .. tostring(load_error),
+      2)
+  end
+  if getmetatable(environment) == nil then
+    setmetatable(environment, { __index = _G })
+  end
+  setfenv(chunk, environment)
+  chunk()
+  return nil
+end
+
+function numlua.testing.temppath(callback)
+  if type(callback) ~= "function" then
+    error("numlua.testing.temppath: callback must be a function", 2)
+  end
+  local path = os.tmpname()
+  local packed = { pcall(callback, path) }
+  os.remove(path)
+  if not packed[1] then error(packed[2], 0) end
+  local returned = {}
+  for index = 2, table.maxn(packed) do returned[#returned + 1] = packed[index] end
+  return unpack(returned, 1, #returned)
+end
+
+function numlua.testing.clear_and_catch_warnings(callback, options)
+  if type(callback) ~= "function" then
+    error("numlua.testing.clear_and_catch_warnings: callback must be a " ..
+      "function", 2)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("numlua.testing.clear_and_catch_warnings: options must be a " ..
+      "table or nil", 2)
+  end
+  local saved_seen = numlua.warnings._seen
+  local result_pack = { pcall(function()
+    return numlua.warnings.catch_warnings(function()
+      numlua.warnings._seen = {}
+      return callback()
+    end, options)
+  end) }
+  numlua.warnings._seen = saved_seen
+  if not result_pack[1] then error(result_pack[2], 0) end
+  local returned = {}
+  for index = 2, table.maxn(result_pack) do
+    returned[#returned + 1] = result_pack[index]
+  end
+  return unpack(returned, 1, #returned)
 end
 
 numlua.sctypes = {

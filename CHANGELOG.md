@@ -94,10 +94,12 @@
   add testing utilities (`build_err_msg`, `jiffies`, decorate/GC helpers).
 - Add multi-operand einsum/einsum_path, complex poly1d preservation/ops, and
   top-level `info`/`source`/`lookfor` introspection helpers.
+- Support complex poly1d coefficient assignment/scalar division and add
+  testing jiffies/memusage/measure/runstring/temppath/clear_and_catch_warnings.
 
 ### Tests
 
-- 2056 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
+- 2061 tests, passing with system zlib and with `NUMLUA_DISABLE_ZLIB=1`;
   `test_fft_api.lua` covers FFT transform families;
   `test_eig_complex.lua` covers eig/eigvals and complex dtype support;
   `test_complex_helpers.lua` covers complex-aware reductions and helpers;
@@ -148,7 +150,8 @@
   `test_tobytes_random_round8.lua` covers tobytes/SeedSequence/bit generators;
   `test_eig_rawio_round9.lua` covers complex eig/fromfile/tofile/rejections;
   `test_kron_format_parser_round10.lua` covers kron/format_parser/testing;
-  `test_einsum_poly_info_round11.lua` covers multi-einsum/poly1d/info helpers.
+  `test_einsum_poly_info_round11.lua` covers multi-einsum/poly1d/info helpers;
+  `test_poly1d_testing_round12.lua` covers poly1d complex/testing helpers.
 
 ## [0.32.0] — 2026-12-26
 
